@@ -3272,3 +3272,37 @@ body {
     margin-top: 16px;
   }
 }
+.entry-copy .quick-login {
+  width: 100%;
+  min-height: 52px;
+  margin-bottom: 12px;
+  gap: 10px;
+}
+#key-offer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 14px;
+  background: #e2f2f7;
+  color: #204252;
+  padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+  text-align: center;
+}
+#key-status:empty {
+  display: none;
+}
+#key-status,
+#key-list {
+  color: #435264;
+  line-height: 1.55;
+}
+.key-row {
+  border-block-end: 1px solid #dfe5eb;
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+.key-row button {
+  color: #983d43;
+  flex-shrink: 0;
+}
