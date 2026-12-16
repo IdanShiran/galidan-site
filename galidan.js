@@ -8396,15 +8396,77 @@ ${suffix}`;
   var defaultMonth = () => state.mode === "demo" ? demoMonth : now;
   var data = () => state[state.mode];
   var cat = (k) => data().cats.find((c) => c.key === k);
-  var rows = (m = month) => data().rows.filter((r) => !m || r.date.startsWith(m)).reverse().sort((a, b) => b.date.localeCompare(a.date));
+  var salaryKeys = ["i", "g"];
+  var isSalary = (k) => salaryKeys.includes(k);
+  function salaryBook() {
+    const d = data(), book = { i: {}, g: {} };
+    for (const r of d.rows)
+      if (isSalary(r.cat)) {
+        const m = r.date.slice(0, 7), rates = book[r.cat];
+        rates[m] = (rates[m] ?? 0) + r.amount;
+      }
+    book.lastRecorded = Object.fromEntries(
+      salaryKeys.map((k) => [k, Object.keys(book[k]).sort().at(-1)])
+    );
+    for (const [m, changes] of Object.entries(d.salaries ?? {}))
+      for (const k of salaryKeys)
+        if (Object.hasOwn(changes, k)) book[k][m] = changes[k];
+    return book;
+  }
+  function salaryAt(m = month, book = salaryBook()) {
+    const values = {};
+    for (const k of salaryKeys) {
+      const dates = Object.keys(book[k]).sort(), from = dates.filter((date) => date <= m).at(-1);
+      const explicit = Object.hasOwn(data().salaries?.[from] ?? {}, k);
+      values[k] = from && (from === m || explicit || from === book.lastRecorded[k]) ? book[k][from] : 0;
+    }
+    return values;
+  }
+  function setSalary(k, amount, m = month) {
+    const d = data();
+    d.salaries ??= {};
+    d.salaries[m] = { ...d.salaries[m], [k]: amount };
+  }
+  function rows(m = month) {
+    const d = data(), book = salaryBook();
+    const list = d.rows.filter(
+      (r) => (!m || r.date.startsWith(m)) && !(isSalary(r.cat) && Object.hasOwn(d.salaries?.[r.date.slice(0, 7)] ?? {}, r.cat))
+    );
+    const dates = new Set(m ? [m] : Object.keys(d.salaries ?? {}));
+    if (!m) {
+      const end = month > defaultMonth() ? month : defaultMonth();
+      const first = [...Object.keys(book.i), ...Object.keys(book.g)].sort()[0];
+      if (first)
+        for (let d2 = first < "1900-01" ? "1900-01" : first; d2 <= end && d2 <= "2200-12"; d2 = shift(d2, 1))
+          dates.add(d2);
+    }
+    for (const date of dates) {
+      const rates = salaryAt(date, book);
+      for (const k of salaryKeys) {
+        if (!rates[k] || Object.hasOwn(book[k], date) && !Object.hasOwn(d.salaries?.[date] ?? {}, k))
+          continue;
+        list.push({
+          id: "salary-" + k + "-" + date,
+          date: date + "-01",
+          cat: k,
+          person: k === "i" ? 1 : 2,
+          method: 1,
+          name: cat(k).name,
+          amount: rates[k],
+          recurring: true
+        });
+      }
+    }
+    return list.reverse().sort((a, b) => b.date.localeCompare(a.date));
+  }
   var isAuto = (m = month) => !data().manual?.[m];
   var plan = (m = month) => {
     const d = data();
-    if (!isAuto(m)) return d.plans[m] || {};
+    if (!isAuto(m)) return { ...d.plans[m], ...salaryAt(m) };
     const out = {};
     for (const k of Object.keys(d.plans).sort())
       if (k <= m && (k === m || isAuto(k))) Object.assign(out, d.plans[k]);
-    return out;
+    return { ...out, ...salaryAt(m) };
   };
   var setPlan = (k, c, m = month) => {
     const d = data();
@@ -8421,8 +8483,10 @@ ${suffix}`;
   function totals(m = month, forecast = false) {
     let a = { inc: 0, out: 0, sav: 0 };
     const add = (c, v) => a[c.type === "income" ? "inc" : expense(c) ? "out" : "sav"] += v;
-    if (forecast) data().cats.forEach((c) => add(c, plan(m)[c.key] || 0));
-    else rows(m).forEach((r) => add(cat(r.cat), r.amount));
+    if (forecast) {
+      const p = plan(m);
+      data().cats.forEach((c) => add(c, p[c.key] || 0));
+    } else rows(m).forEach((r) => add(cat(r.cat), r.amount));
     return {
       ...a,
       net: a.inc - a.out - a.sav,
@@ -8437,7 +8501,11 @@ ${suffix}`;
         (c) => key(c.key) && safe(c.name) && Object.hasOwn(types, c.type) && Object.hasOwn(icons, c.icon) && amt(c.goal) && amt(c.opening) && who(c) && (!c.segment || Object.hasOwn(segments, c.segment))
       ) && new Set(x.rows.map((r) => r.id)).size === x.rows.length && x.rows.every(
         (r) => keys.has(r.cat) && key(r.id) && safe(r.name) && amt(r.amount) && who(r) && ym(r.date.slice(0, 7)) && new Date(r.date).toISOString().slice(0, 10) === r.date
-      ) && Object.entries(x.plans).every(
+      ) && (x.salaries === void 0 || x.salaries && typeof x.salaries === "object" && !Array.isArray(x.salaries) && Object.entries(x.salaries).every(
+        ([m, rates]) => ym(m) && m >= "1900-01" && m <= "2200-12" && rates && typeof rates === "object" && !Array.isArray(rates) && Object.entries(rates).every(
+          ([k, v]) => isSalary(k) && amt(v) && v >= 0 && v <= 99999999900
+        )
+      )) && Object.entries(x.plans).every(
         ([m, p]) => ym(m) && Object.entries(p).every(([k, v]) => keys.has(k) && amt(v))
       ) && Object.values(x.rules).every((k) => keys.has(k));
     } catch {
@@ -8609,14 +8677,18 @@ ${suffix}`;
       data().rows.filter((r) => ["i", "g"].includes(r.cat)).map((r) => r.date.slice(0, 7) + r.cat)
     );
     for (let x of items) {
-      let k = duplicateKey(x), s = x.date.slice(0, 7) + x.cat, isSalary = ["i", "g"].includes(x.cat);
-      if (known.has(k) || isSalary && sal.has(s)) {
+      let k = duplicateKey(x), s = x.date.slice(0, 7) + x.cat, isSalary2 = ["i", "g"].includes(x.cat);
+      if (x.cat === "otherin" && /משכורת|משכורות|שכר|salary|payroll/i.test(x.name)) {
+        x.skip = true;
+        x.flag = "\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E7\u05D1\u05D5\u05E2\u05D5\u05EA \u05E0\u05DB\u05DC\u05DC\u05D5\u05EA \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA. \u05E1\u05DE\u05E0\u05D5 \u05E8\u05E7 \u05D0\u05DD \u05D6\u05D5 \u05D4\u05DB\u05E0\u05E1\u05D4 \u05E0\u05D5\u05E1\u05E4\u05EA.";
+      }
+      if (known.has(k) || isSalary2 && sal.has(s)) {
         x.flag = "\u05DB\u05E4\u05D9\u05DC\u05D5\u05EA \u05D0\u05E4\u05E9\u05E8\u05D9\u05EA \xB7 " + (x.flag || "\u05DB\u05D1\u05E8 \u05E7\u05D9\u05D9\u05DE\u05EA \u05EA\u05E0\u05D5\u05E2\u05D4 \u05D3\u05D5\u05DE\u05D4");
         x.skip = true;
         x.dup = true;
       }
       known.add(k);
-      if (isSalary) sal.add(s);
+      if (isSalary2) sal.add(s);
     }
   }
   var bundles = /* @__PURE__ */ new Map();
@@ -8783,9 +8855,9 @@ ${suffix}`;
     else if (!result?.items.length) result = statementText(text, p, invert);
     return { ...result, text };
   }
-  function importer(start = "card", onlyMonth = "") {
+  function importer(start = "card") {
     modal(
-      onlyMonth ? "\u05D9\u05D9\u05D1\u05D5\u05D0 \u05DC" + label(onlyMonth) : "\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05D1\u05E5",
+      "\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05D1\u05E5",
       `
  ${state.mode === "demo" ? btn("profile", "\u05DE\u05E6\u05D1 \u05D3\u05D5\u05D2\u05DE\u05D4 \xB7 \u05DE\u05E2\u05D1\u05E8 \u05DC\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5 \u05DC\u05E4\u05E0\u05D9 \u05D9\u05D9\u05D1\u05D5\u05D0 \u05D0\u05DE\u05D9\u05EA\u05D9", "demo") : ""}
  <div class="fields">${field("\u05E1\u05D5\u05D2 \u05D4\u05E7\u05D5\u05D1\u05E5", select("mode", opt("card", "\u05E4\u05D9\u05E8\u05D5\u05D8 \u05D0\u05E9\u05E8\u05D0\u05D9 / \u05D1\u05E0\u05E7", "card") + opt("salary", "\u05EA\u05DC\u05D5\u05E9 \u05E9\u05DB\u05E8", "")))}${field("\u05E9\u05D9\u05D5\u05DA", select("owner", options(people, 0)))}</div>
@@ -8794,10 +8866,10 @@ ${suffix}`;
  <p id="hint">\u05D4\u05E2\u05D3\u05D9\u05E4\u05D5 \u05D0\u05E7\u05E1\u05DC \u05E2\u05DD \u05EA\u05D0\u05E8\u05D9\u05DA, \u05D1\u05D9\u05EA \u05E2\u05E1\u05E7 \u05D5\u05E1\u05DB\u05D5\u05DD \u05D1\u05E9\u05E7\u05DC\u05D9\u05DD. \u05D0\u05DD \u05DB\u05D1\u05E8 \u05D9\u05D9\u05D1\u05D0\u05EA\u05DD \u05DB\u05E8\u05D8\u05D9\u05E1, \u05D3\u05DC\u05D2\u05D5 \u05E2\u05DC \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D4\u05DE\u05E8\u05D5\u05DB\u05D6 \u05E9\u05DC\u05D5 \u05D1\u05D1\u05E0\u05E7.</p>
  <small>\u05D4\u05E7\u05D1\u05E6\u05D9\u05DD \u05E0\u05E7\u05E8\u05D0\u05D9\u05DD \u05DE\u05E7\u05D5\u05DE\u05D9\u05EA \u05D5\u05DC\u05D0 \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD. \u05E2\u05D3 20 \u05DE\u05F4\u05D1 \u05DC\u05E7\u05D5\u05D1\u05E5. \u05DB\u05DC \u05D4\u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05D9\u05D5\u05E6\u05D2\u05D5 \u05DC\u05D1\u05D3\u05D9\u05E7\u05D4 \u05DC\u05E4\u05E0\u05D9 \u05D4\u05D0\u05D9\u05E9\u05D5\u05E8.</small>`
     );
-    if (onlyMonth) $("#f-mode").disabled = true;
     $("#f-mode").onchange = (e) => {
       let pay = e.target.value === "salary";
       $("#sign").style.display = pay ? "none" : "flex";
+      $("#upload").multiple = !pay;
       $("#invert").checked = false;
       $("#f-owner").innerHTML = pay ? [1, 2].map(
         (i) => opt(
@@ -8806,7 +8878,7 @@ ${suffix}`;
           rows().some((r) => r.cat === "i") && !rows().some((r) => r.cat === "g") ? 2 : 1
         )
       ).join("") : options(people, 0);
-      $("#hint").textContent = pay ? "\u05D4\u05E2\u05DC\u05D5 \u05EA\u05DC\u05D5\u05E9\u05D9\u05DD \u05E9\u05DC \u05D0\u05D3\u05DD \u05D0\u05D7\u05D3 \u05D1\u05DB\u05DC \u05E4\u05E2\u05DD. \u05D5\u05D3\u05D0\u05D5 \u05E9\u05D6\u05D9\u05D4\u05D9\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E0\u05D8\u05D5 \u05D5\u05D0\u05EA \u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05D4\u05E4\u05E7\u05D3\u05D4 \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4." : "\u05D4\u05E2\u05D3\u05D9\u05E4\u05D5 \u05D0\u05E7\u05E1\u05DC \u05E2\u05DD \u05EA\u05D0\u05E8\u05D9\u05DA, \u05D1\u05D9\u05EA \u05E2\u05E1\u05E7 \u05D5\u05E1\u05DB\u05D5\u05DD \u05D1\u05E9\u05E7\u05DC\u05D9\u05DD. \u05D0\u05DD \u05DB\u05D1\u05E8 \u05D9\u05D9\u05D1\u05D0\u05EA\u05DD \u05DB\u05E8\u05D8\u05D9\u05E1, \u05D3\u05DC\u05D2\u05D5 \u05E2\u05DC \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D4\u05DE\u05E8\u05D5\u05DB\u05D6 \u05E9\u05DC\u05D5 \u05D1\u05D1\u05E0\u05E7.";
+      $("#hint").textContent = pay ? "\u05D1\u05D7\u05E8\u05D5 \u05EA\u05DC\u05D5\u05E9 \u05D0\u05D7\u05D3. \u05EA\u05D5\u05DB\u05DC\u05D5 \u05DC\u05D1\u05D3\u05D5\u05E7 \u05D0\u05EA \u05D4\u05E0\u05D8\u05D5 \u05D5\u05D0\u05EA \u05D7\u05D5\u05D3\u05E9 \u05D4\u05E2\u05D3\u05DB\u05D5\u05DF \u05DC\u05E4\u05E0\u05D9 \u05E9\u05DE\u05D9\u05E8\u05EA \u05D4\u05DE\u05E9\u05DB\u05D5\u05E8\u05EA \u05D4\u05E7\u05D1\u05D5\u05E2\u05D4." : "\u05D4\u05E2\u05D3\u05D9\u05E4\u05D5 \u05D0\u05E7\u05E1\u05DC \u05E2\u05DD \u05EA\u05D0\u05E8\u05D9\u05DA, \u05D1\u05D9\u05EA \u05E2\u05E1\u05E7 \u05D5\u05E1\u05DB\u05D5\u05DD \u05D1\u05E9\u05E7\u05DC\u05D9\u05DD. \u05D0\u05DD \u05DB\u05D1\u05E8 \u05D9\u05D9\u05D1\u05D0\u05EA\u05DD \u05DB\u05E8\u05D8\u05D9\u05E1, \u05D3\u05DC\u05D2\u05D5 \u05E2\u05DC \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D4\u05DE\u05E8\u05D5\u05DB\u05D6 \u05E9\u05DC\u05D5 \u05D1\u05D1\u05E0\u05E7.";
     };
     if (start === "salary") {
       $("#f-mode").value = "salary";
@@ -8815,6 +8887,10 @@ ${suffix}`;
     let run = async (files) => {
       if (!files.length) return;
       let p = +$("#f-owner").value, mode = $("#f-mode").value, inv = $("#invert").checked, items = [], notes = [], texts = [];
+      if (mode === "salary" && files.length !== 1) {
+        toast("\u05D1\u05D7\u05E8\u05D5 \u05EA\u05DC\u05D5\u05E9 \u05D0\u05D7\u05D3 \u05DC\u05E2\u05D3\u05DB\u05D5\u05DF \u05D4\u05DE\u05E9\u05DB\u05D5\u05E8\u05EA");
+        return;
+      }
       modal(
         "\u05E7\u05E8\u05D9\u05D0\u05EA \u05E7\u05D1\u05E6\u05D9\u05DD",
         '<div class="tip" id="reading">\u05D6\u05D9\u05D4\u05D5\u05D9 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8\u2026</div>'
@@ -8837,26 +8913,20 @@ ${suffix}`;
         }
       }
       if (!dlg.open || !reading.isConnected) return;
-      if (onlyMonth) {
-        const n = items.length;
-        items = items.filter((x) => x.date.startsWith(onlyMonth));
-        if (items.length !== n)
-          notes.push(n - items.length + " \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05DE\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D0\u05D7\u05E8\u05D9\u05DD \u05DC\u05D0 \u05E0\u05DB\u05DC\u05DC\u05D5");
-        for (const x of items) {
-          if (data().rows.some(
-            (r) => r.sync && r.date === x.date && r.amount === x.amount
-          )) {
-            x.skip = true;
-            x.flag = "\u05EA\u05E0\u05D5\u05E2\u05D4 \u05DE\u05E1\u05D5\u05E0\u05DB\u05E8\u05E0\u05EA \u05D1\u05E1\u05DB\u05D5\u05DD \u05D6\u05D4\u05D4 \u05D1\u05D0\u05D5\u05EA\u05D5 \u05D9\u05D5\u05DD";
-          }
-          if (hosted && possibleBill(x.name)) {
-            x.skip = true;
-            x.flag = "\u05D7\u05E9\u05D3 \u05DC\u05D7\u05D9\u05D5\u05D1 \u05DE\u05E8\u05D5\u05DB\u05D6 \u05E9\u05DC \u05DB\u05E8\u05D8\u05D9\u05E1 \u05D0\u05E9\u05E8\u05D0\u05D9";
-          }
+      if (mode === "salary" && items.length) {
+        const item = items[0];
+        if (!item.amount || item.amount < 0 || item.amount > 99999999900) {
+          modal(
+            "\u05D1\u05D3\u05D9\u05E7\u05EA \u05EA\u05DC\u05D5\u05E9 \u05D4\u05E9\u05DB\u05E8",
+            "<p>\u05DC\u05D0 \u05D6\u05D5\u05D4\u05D4 \u05E1\u05DB\u05D5\u05DD \u05E0\u05D8\u05D5 \u05D1\u05E8\u05D5\u05E8 \u05D1\u05EA\u05DC\u05D5\u05E9. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D4\u05D6\u05D9\u05DF \u05D0\u05EA \u05D4\u05E1\u05DB\u05D5\u05DD \u05D9\u05D3\u05E0\u05D9\u05EA.</p>" + btn("salaries", "\u05E2\u05E8\u05D9\u05DB\u05EA \u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA", "primary pill")
+          );
+          return;
         }
+        salaries(item.date.slice(0, 7), { [item.cat]: item.amount });
+        return;
       }
       flagDuplicates(items);
-      review(items, notes, texts, mode, onlyMonth);
+      review(items, notes, texts, mode);
     };
     $("#upload").onchange = (e) => run([...e.target.files]);
     $("#drop").ondragover = (e) => e.preventDefault();
@@ -8865,32 +8935,31 @@ ${suffix}`;
       run([...e.dataTransfer.files]);
     };
   }
-  function review(items, notes, texts, mode, onlyMonth = "") {
+  function review(items, notes, texts, mode) {
     if (items.length > 1500) {
       modal("\u05D9\u05D5\u05EA\u05E8 \u05DE\u05D3\u05D9 \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA", "<p>\u05E4\u05E6\u05DC\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5 \u05DC\u05E2\u05D3 1,500 \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05D1\u05DB\u05DC \u05D9\u05D9\u05D1\u05D5\u05D0.</p>");
       return;
     }
-    let opts = catopts("");
+    let opts = catopts(
+      "",
+      data().cats.filter((c) => !isSalary(c.key))
+    );
     let source = '<details><summary>\u05D4\u05E6\u05D2\u05EA \u05D8\u05E7\u05E1\u05D8 \u05D4\u05DE\u05E7\u05D5\u05E8 \u05DC\u05D1\u05D3\u05D9\u05E7\u05D4</summary><div style="white-space:pre-wrap;max-height:160px;overflow:auto">' + esc(texts.join("\n")) + "</div></details>";
     modal(
       "\u05D1\u05D3\u05D9\u05E7\u05D4 \u05DC\u05E4\u05E0\u05D9 \u05E9\u05DE\u05D9\u05E8\u05D4",
       `
     ${notes.length ? "<small>" + notes.map(esc).join("<br>") + "</small>" : ""}${texts.some(Boolean) ? source : ""}
- ${items.length ? `<div class="tip">${mode === "salary" ? "\u05D0\u05E9\u05E8\u05D5 \u05E8\u05E7 \u05D0\u05EA \u05D4\u05E0\u05D8\u05D5 \u05E9\u05E9\u05D5\u05DC\u05DD \u05D1\u05E4\u05D5\u05E2\u05DC." : "\u05D4\u05D5\u05E6\u05D0\u05D4 \u05D7\u05D9\u05D5\u05D1\u05D9\u05EA, \u05D6\u05D9\u05DB\u05D5\u05D9 \u05D1\u05DE\u05D9\u05E0\u05D5\u05E1. \u05D1\u05D7\u05E8\u05D5 \u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4 \u05DE\u05EA\u05D0\u05D9\u05DE\u05D4 \u05D5\u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D9\u05D5\u05DA."} \u05DB\u05E4\u05D9\u05DC\u05D5\u05D9\u05D5\u05EA \u05D0\u05E4\u05E9\u05E8\u05D9\u05D5\u05EA \u05D5\u05E9\u05D5\u05E8\u05D5\u05EA \u05E9\u05D3\u05D5\u05E8\u05E9\u05D5\u05EA \u05D1\u05D3\u05D9\u05E7\u05D4 \u05D0\u05D9\u05E0\u05DF \u05DE\u05E1\u05D5\u05DE\u05E0\u05D5\u05EA.</div>
+ ${items.length ? `<div class="tip">\u05D4\u05D5\u05E6\u05D0\u05D4 \u05D7\u05D9\u05D5\u05D1\u05D9\u05EA, \u05D6\u05D9\u05DB\u05D5\u05D9 \u05D1\u05DE\u05D9\u05E0\u05D5\u05E1. \u05D1\u05D7\u05E8\u05D5 \u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4 \u05DE\u05EA\u05D0\u05D9\u05DE\u05D4 \u05D5\u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D9\u05D5\u05DA. \u05DB\u05E4\u05D9\u05DC\u05D5\u05D9\u05D5\u05EA \u05D0\u05E4\u05E9\u05E8\u05D9\u05D5\u05EA \u05D5\u05E9\u05D5\u05E8\u05D5\u05EA \u05E9\u05D3\u05D5\u05E8\u05E9\u05D5\u05EA \u05D1\u05D3\u05D9\u05E7\u05D4 \u05D0\u05D9\u05E0\u05DF \u05DE\u05E1\u05D5\u05DE\u05E0\u05D5\u05EA.</div>
  <div class="between"><label class="flex"><input id="all" type="checkbox">\u05D1\u05D7\u05D9\u05E8\u05EA \u05DB\u05DC \u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05DC\u05DC\u05D0 \u05D0\u05D6\u05D4\u05E8\u05D4</label><strong id="count"></strong></div>
  <div id="review">${items.map(
         (x, i) => `<div class="reviewrow"><input aria-label="\u05D0\u05D9\u05E9\u05D5\u05E8 \u05E9\u05D5\u05E8\u05D4 ${i + 1}" type="checkbox" ${x.skip ? "" : "checked"}>
  ${field("\u05EA\u05D0\u05E8\u05D9\u05DA", '<input type="date" value="' + x.date + '">')}${field("\u05E9\u05DD", '<input maxlength="120" value="' + esc(x.name) + '">')}${field("\u05E1\u05DB\u05D5\u05DD (\u20AA)", '<input type="text" class="amt" inputmode="decimal" autocomplete="off" value="' + amountText(x.amount) + '">')}${field("\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4", "<select>" + opts.replace('value="' + x.cat + '"', 'value="' + x.cat + '" selected') + "</select>")}${field("\u05E9\u05D9\u05D5\u05DA", "<select>" + options(people, x.person) + "</select>")}
  ${x.flag ? '<small class="bad">' + esc(x.flag) + "</small>" : ""}</div>`
       ).join("")}</div>
- <button class="primary pill" id="commit">\u05D0\u05D9\u05E9\u05D5\u05E8 \u05D4\u05D9\u05D9\u05D1\u05D5\u05D0${state.mode === "demo" ? " \u05DC\u05E0\u05EA\u05D5\u05E0\u05D9 \u05D4\u05D3\u05D5\u05D2\u05DE\u05D4" : ""}</button>` : `<p>\u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0\u05D5 \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA. \u05E0\u05E1\u05D5 \u05E7\u05D5\u05D1\u05E5 \u05E2\u05DD \u05DB\u05D5\u05EA\u05E8\u05D5\u05EA \u05EA\u05D0\u05E8\u05D9\u05DA, \u05D1\u05D9\u05EA \u05E2\u05E1\u05E7 \u05D5\u05E1\u05DB\u05D5\u05DD, \u05D0\u05D5 \u05D4\u05D5\u05E1\u05D9\u05E4\u05D5 \u05EA\u05E0\u05D5\u05E2\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA.</p>${onlyMonth ? '<button id="retry-period" class="soft">\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05D1\u05E5 \u05D0\u05D7\u05E8</button>' : btn("import", "\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05D1\u05E5 \u05D0\u05D7\u05E8", "soft")}${btn("add", "\u05D4\u05D5\u05E1\u05E4\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA", "link")}`}`,
+ <button class="primary pill" id="commit">\u05D0\u05D9\u05E9\u05D5\u05E8 \u05D4\u05D9\u05D9\u05D1\u05D5\u05D0${state.mode === "demo" ? " \u05DC\u05E0\u05EA\u05D5\u05E0\u05D9 \u05D4\u05D3\u05D5\u05D2\u05DE\u05D4" : ""}</button>` : `<p>\u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0\u05D5 \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA. \u05E0\u05E1\u05D5 \u05E7\u05D5\u05D1\u05E5 \u05E2\u05DD \u05DB\u05D5\u05EA\u05E8\u05D5\u05EA \u05EA\u05D0\u05E8\u05D9\u05DA, \u05D1\u05D9\u05EA \u05E2\u05E1\u05E7 \u05D5\u05E1\u05DB\u05D5\u05DD, \u05D0\u05D5 \u05D4\u05D5\u05E1\u05D9\u05E4\u05D5 \u05EA\u05E0\u05D5\u05E2\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA.</p>${btn("import", "\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05D1\u05E5 \u05D0\u05D7\u05E8", "soft")}${btn("add", "\u05D4\u05D5\u05E1\u05E4\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA", "link")}`}`,
       true
     );
-    if (!items.length) {
-      if (onlyMonth)
-        $("#retry-period").onclick = () => importer("card", onlyMonth);
-      return;
-    }
+    if (!items.length) return;
     let rr = Array.from(document.querySelectorAll(".reviewrow")).map((el) => [
       ...el.querySelectorAll("input,select")
     ]);
@@ -8909,7 +8978,7 @@ ${suffix}`;
       let batch = [];
       for (let [i, [ck, d, n, v, c, p]] of rr.entries()) {
         if (!ck.checked) continue;
-        if (!getDate(d.value) || onlyMonth && !d.value.startsWith(onlyMonth) || !n.value.trim() || !cents(v.value) || !v.checkValidity() || Math.abs(cents(v.value)) > 99999999900) {
+        if (!getDate(d.value) || !n.value.trim() || !cents(v.value) || !v.checkValidity() || Math.abs(cents(v.value)) > 99999999900) {
           ck.closest(".reviewrow").scrollIntoView({ block: "center" });
           $("#count").textContent = "\u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05E9\u05D5\u05E8\u05D4 " + (i + 1);
           return;
@@ -9034,7 +9103,7 @@ ${suffix}`;
  <div class="flex netlabel">\u05DB\u05DE\u05D4 \u05E0\u05E9\u05D0\u05E8 \u05D4\u05D7\u05D5\u05D3\u05E9? ${ib("balance", "info", "\u05D0\u05D9\u05DA \u05DE\u05D7\u05E9\u05D1\u05D9\u05DD \u05D0\u05EA \u05D4\u05D9\u05EA\u05E8\u05D4?")}${ib("hide", hidden ? "eye-off" : "eye", hidden ? "\u05D4\u05E6\u05D2\u05EA \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD" : "\u05D4\u05E1\u05EA\u05E8\u05EA \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD")}</div>
  ${btn("balance", val(t.net, t.net < 0 ? "bad" : ""), "netvalue")}
  <div class="totals">${[
-      ["inc", "\u05E0\u05DB\u05E0\u05E1", "#009879"],
+      ["inc", "\u05D4\u05DB\u05E0\u05E1\u05D5\u05EA", "#009879"],
       ["out", "\u05D9\u05E6\u05D0", "#f27456"],
       ["sav", "\u05DC\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF", "#8973dc"]
     ].map(
@@ -9083,8 +9152,8 @@ ${suffix}`;
       };
       let logo = Object.hasOwn(logos, r.name.toLowerCase()) ? logos[r.name.toLowerCase()] : `<em style="--c:${isIn ? "#119d7b" : c.type === "save" ? "#9367da" : palette[c.name.length % 6]}">${icon(c.icon, 22)}</em>`;
       return btn(
-        "edit:" + r.id,
-        `${logo}<span class="desc"><strong dir="auto">${esc(r.name)}</strong><small>${esc(c.name === r.name ? types[c.type] : c.name)} \xB7 ${people[r.person]}</small></span><span class="cost"><bdi dir="ltr" class="num ${v > 0 ? "green" : c.type === "save" ? "purple" : ""}">${hidden ? "\u2022\u2022\u2022\u2022" : (v > 0 ? "+" : "\u2212") + money(Math.abs(v))}</bdi><small>${short(r.date)}</small></span>`,
+        isSalary(r.cat) ? "salaries:" + r.date.slice(0, 7) : "edit:" + r.id,
+        `${logo}<span class="desc"><strong dir="auto">${esc(r.name)}</strong><small>${esc(c.name === r.name ? types[c.type] : c.name)} \xB7 ${people[r.person]}</small></span><span class="cost"><bdi dir="ltr" class="num ${v > 0 ? "green" : c.type === "save" ? "purple" : ""}">${hidden ? "\u2022\u2022\u2022\u2022" : (v > 0 ? "+" : "\u2212") + money(Math.abs(v))}</bdi><small>${r.recurring ? "\u05E7\u05D1\u05D5\u05E2\u05D4 \xB7 " + r.date.slice(5, 7) + "/" + r.date.slice(2, 4) : short(r.date)}</small></span>`,
         "row"
       );
     }).join("") : empty("\u05D0\u05D9\u05DF \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05DC\u05D4\u05E6\u05D2\u05D4");
@@ -9106,9 +9175,13 @@ ${suffix}`;
       ["\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D4\u05D5\u05E6\u05D0\u05D5\u05EA", t.out],
       ["\u05D9\u05E2\u05D3 \u05D7\u05D9\u05E1\u05DB\u05D5\u05DF", t.sav],
       ["\u05D9\u05D9\u05E9\u05D0\u05E8 \u05DC\u05E4\u05D9 \u05D4\u05EA\u05DB\u05E0\u05D5\u05DF", t.net]
-    ]) + budgetBar() + Object.keys(groups).map((g) => {
-      let list = data().cats.filter((c) => c.type === g), good = expense(list[0]), s = sum(list, (c) => p[c.key] || 0), u = sum(list, (c) => actual(c.key));
-      return `<details class="card btable fold"><summary><span class="gname"><span class="gicon">${icon({ income: "trending-up", fixed: "house", variable: "shopping-cart", debt: "credit-card", save: "piggy-bank" }[g] || "tag", 19)}</span>${groups[g]}</span><span class="planline">\u05EA\u05DB\u05E0\u05D5\u05DF ${val(s)}</span></summary><div class="between heading"><small>\u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05E1\u05DB\u05D5\u05DD \u05D1\u05E4\u05D5\u05E2\u05DC \u05DB\u05D3\u05D9 \u05DC\u05D1\u05D3\u05D5\u05E7 \u05DE\u05D4 \u05E0\u05E8\u05E9\u05DD.</small>${btn("newcat:" + g, icon("plus", 17) + "\u05D4\u05D5\u05E1\u05E4\u05D4", "link")}</div><div class="brow meta"><span>\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4</span><span>\u05EA\u05DB\u05E0\u05D5\u05DF (\u20AA)</span><span>\u05D1\u05E4\u05D5\u05E2\u05DC</span><span>\u05D4\u05E4\u05E8\u05E9</span></div>` + list.map((c) => {
+    ]) + btn(
+      "salaries",
+      '<span class="pay-title">' + icon("banknote", 21) + '\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E7\u05D1\u05D5\u05E2\u05D5\u05EA</span><span class="pay-value">' + val(p.i + p.g) + icon("pencil", 16) + "</span>",
+      "card salary-card"
+    ) + budgetBar() + Object.keys(groups).map((g) => {
+      let list = data().cats.filter((c) => c.type === g && !isSalary(c.key)), good = expense(list[0]), s = sum(list, (c) => p[c.key] || 0), u = sum(list, (c) => actual(c.key));
+      return `<details class="card btable fold"><summary><span class="gname"><span class="gicon">${icon({ income: "trending-up", fixed: "house", variable: "shopping-cart", debt: "credit-card", save: "piggy-bank" }[g] || "tag", 19)}</span>${g === "income" ? "\u05D4\u05DB\u05E0\u05E1\u05D5\u05EA \u05E0\u05D5\u05E1\u05E4\u05D5\u05EA" : groups[g]}</span><span class="planline">\u05EA\u05DB\u05E0\u05D5\u05DF ${val(s)}</span></summary><div class="between heading"><small>\u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05E1\u05DB\u05D5\u05DD \u05D1\u05E4\u05D5\u05E2\u05DC \u05DB\u05D3\u05D9 \u05DC\u05D1\u05D3\u05D5\u05E7 \u05DE\u05D4 \u05E0\u05E8\u05E9\u05DD.</small>${btn("newcat:" + g, icon("plus", 17) + "\u05D4\u05D5\u05E1\u05E4\u05D4", "link")}</div><div class="brow meta"><span>\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4</span><span>\u05EA\u05DB\u05E0\u05D5\u05DF (\u20AA)</span><span>\u05D1\u05E4\u05D5\u05E2\u05DC</span><span>\u05D4\u05E4\u05E8\u05E9</span></div>` + list.map((c) => {
         let v = actual(c.key), target = p[c.key] || 0, d = (target - v) * (good ? 1 : -1);
         return `<div class="brow">${btn("cat:" + c.key, icon(c.icon, 18) + "<span>" + esc(c.name) + "</span>", "cname")}<span class="planedit"><input ${hidden ? "disabled" : ""} type="${hidden ? "password" : "text"}" inputmode="decimal" autocomplete="off" class="amt" value="${hidden ? "" : target ? amountText(target) : "0"}" data-plan="${c.key}" data-orig="${target}" aria-label="\u05EA\u05DB\u05E0\u05D5\u05DF ${esc(c.name)}">${hidden ? "" : btn("saveplan:" + c.key, icon("check", 16), "planok", "\u05E9\u05DE\u05D9\u05E8\u05EA \u05EA\u05DB\u05E0\u05D5\u05DF " + c.name)}</span>${btn("actual:" + c.key, val(v) + icon("pencil", 14), "act")}${val(d, d < 0 ? "bad" : d ? "green" : "")}</div>`;
       }).join("") + `<div class="brow sum">\u05E1\u05D4\u05F4\u05DB ${val(s)}${val(u)}${val((s - u) * (good ? 1 : -1))}</div></details>`;
@@ -9168,7 +9241,7 @@ ${suffix}`;
   function trends() {
     const list = period ? history(period) : [
       ...new Set(
-        data().rows.map((r) => r.date.slice(0, 7)).filter((m) => m <= month)
+        rows(null).map((r) => r.date.slice(0, 7)).filter((m) => m <= month)
       )
     ].sort().map((m) => ({ m, ...totals(m) })), max = Math.max(
       1,
@@ -9245,7 +9318,6 @@ ${suffix}`;
   }
   function toolbarActions() {
     if (tab !== "rows" && tab !== "home") return "";
-    if (!hosted && tab === "home" && !rows().length) return "";
     return btn(
       "quick",
       icon("plus", 21) + "<span>\u05D4\u05D5\u05E1\u05E4\u05D4</span>",
@@ -9262,9 +9334,9 @@ ${suffix}`;
  ${art()}
  <div class="ledger">
  <div class="stepcount"><i></i><i></i><i></i> \u05D4\u05DB\u05E0\u05E1\u05D5\u05EA \xB7 \u05E9\u05DC\u05D1 1 \u05DE\u05EA\u05D5\u05DA 3</div>
- <h2>\u05DB\u05DE\u05D4 \u05E0\u05DB\u05E0\u05E1 \u05D4\u05D7\u05D5\u05D3\u05E9?</h2>
- <p>\u05E0\u05EA\u05D7\u05D9\u05DC \u05DE\u05D4\u05E0\u05D8\u05D5 \u05E9\u05E7\u05D9\u05D1\u05DC\u05EA\u05DD \u05D9\u05D7\u05D3. \u05D0\u05D7\u05E8\u05D9 \u05E9\u05E0\u05E4\u05D7\u05D9\u05EA \u05D4\u05D5\u05E6\u05D0\u05D5\u05EA, \u05E0\u05E8\u05D0\u05D4 \u05DB\u05DE\u05D4 \u05E0\u05E9\u05D0\u05E8 \u05DC\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF.</p>
- ${btn("salaries", icon("pencil", 18) + "\u05D4\u05E7\u05DC\u05D3\u05EA \u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA", "primary pill")}
+ <h2>\u05DE\u05D4 \u05D4\u05E0\u05D8\u05D5 \u05D4\u05D7\u05D5\u05D3\u05E9\u05D9 \u05E9\u05DC\u05DB\u05DD?</h2>
+ <p>\u05DE\u05D2\u05D3\u05D9\u05E8\u05D9\u05DD \u05E4\u05E2\u05DD \u05D0\u05D7\u05EA \u05D0\u05EA \u05D4\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E9\u05DC \u05E9\u05E0\u05D9\u05DB\u05DD. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05E2\u05D3\u05DB\u05DF \u05D0\u05D5\u05EA\u05DF \u05D1\u05DB\u05DC \u05E2\u05EA.</p>
+ ${btn("salaries", icon("pencil", 18) + "\u05D4\u05D2\u05D3\u05E8\u05EA \u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA", "primary pill")}
  ${btn("salary", icon("upload", 18) + "\u05D4\u05E2\u05DC\u05D0\u05EA \u05EA\u05DC\u05D5\u05E9 \u05E9\u05DB\u05E8", "link")}
  </div></section>
  ${btn("quick", "\u05E8\u05D5\u05E6\u05D9\u05DD \u05DC\u05D4\u05EA\u05D7\u05D9\u05DC \u05D1\u05D4\u05D5\u05E6\u05D0\u05D4 \u05D0\u05D5 \u05D1\u05D4\u05E4\u05E7\u05D3\u05D4?" + icon("chevron-left", 16), "link alternate")}`;
@@ -9274,8 +9346,8 @@ ${suffix}`;
       "\u05DE\u05D4 \u05EA\u05E8\u05E6\u05D5 \u05DC\u05D4\u05D5\u05E1\u05D9\u05E3?",
       `<div class="emptytools">
  ${taskButton("add", "pencil", "\u05EA\u05E0\u05D5\u05E2\u05D4 \u05D0\u05D7\u05EA", "\u05E8\u05DB\u05D9\u05E9\u05D4, \u05EA\u05E9\u05DC\u05D5\u05DD \u05D1\u05DE\u05D6\u05D5\u05DE\u05DF \u05D0\u05D5 \u05D4\u05D7\u05D6\u05E8")}
- ${hosted ? taskButton("sync", "refresh-cw", "\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05D4\u05D5\u05E6\u05D0\u05D5\u05EA", "\u05D1\u05D7\u05D9\u05E8\u05EA \u05DE\u05E7\u05D5\u05E8\u05D5\u05EA \u05D5\u05E2\u05D3\u05DB\u05D5\u05DF \u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \u05DC\u05E4\u05D9 \u05D7\u05D5\u05D3\u05E9") : taskButton("import", "credit-card", "\u05E4\u05D9\u05E8\u05D5\u05D8 \u05D0\u05E9\u05E8\u05D0\u05D9 \u05D0\u05D5 \u05D1\u05E0\u05E7", "\u05D1\u05D5\u05D7\u05E8\u05D9\u05DD \u05E7\u05D5\u05D1\u05E5 \u05D5\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D0\u05EA \u05D4\u05D7\u05D9\u05D5\u05D1\u05D9\u05DD \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4")}
- ${taskButton("howIncome", "banknote", "\u05D4\u05DB\u05E0\u05E1\u05D4", "\u05DE\u05E7\u05DC\u05D9\u05D3\u05D9\u05DD \u05E0\u05D8\u05D5 \u05D0\u05D5 \u05DE\u05E2\u05DC\u05D9\u05DD \u05EA\u05DC\u05D5\u05E9 \u05E9\u05DB\u05E8")}
+ ${taskButton("import", "credit-card", "\u05E4\u05D9\u05E8\u05D5\u05D8 \u05D0\u05E9\u05E8\u05D0\u05D9 \u05D0\u05D5 \u05D1\u05E0\u05E7", "\u05D1\u05D5\u05D7\u05E8\u05D9\u05DD \u05E7\u05D5\u05D1\u05E5 \u05D5\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D0\u05EA \u05D4\u05D7\u05D9\u05D5\u05D1\u05D9\u05DD \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4")}
+ ${taskButton("howIncome", "banknote", "\u05D4\u05DB\u05E0\u05E1\u05D4", "\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E7\u05D1\u05D5\u05E2\u05D5\u05EA \u05D0\u05D5 \u05D4\u05DB\u05E0\u05E1\u05D4 \u05E0\u05D5\u05E1\u05E4\u05EA")}
  ${taskButton("deposit", "piggy-bank", "\u05D4\u05E4\u05E7\u05D3\u05D4 \u05DC\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF", "\u05E8\u05D5\u05E9\u05DE\u05D9\u05DD \u05DB\u05E1\u05E3 \u05E9\u05DB\u05D1\u05E8 \u05D4\u05E2\u05D1\u05E8\u05EA\u05DD \u05DC\u05D9\u05E2\u05D3")}
  </div>`
     );
@@ -9287,39 +9359,58 @@ ${suffix}`;
       "task"
     );
   }
-  function salaries() {
-    const salaryKeys = ["i", "g"].filter((k) => !rows().some((r) => r.cat === k));
-    if (!salaryKeys.length) {
-      closeModal();
-      filterBy("income");
+  function salaries(effective = month, draft = {}) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(effective) || effective < "1900-01" || effective > "2200-12") {
+      toast("\u05D1\u05D7\u05E8\u05D5 \u05D7\u05D5\u05D3\u05E9 \u05EA\u05E7\u05D9\u05DF");
       return;
     }
+    if (hidden) {
+      modal(
+        "\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E7\u05D1\u05D5\u05E2\u05D5\u05EA",
+        '<p>\u05D4\u05E1\u05DB\u05D5\u05DE\u05D9\u05DD \u05DE\u05D5\u05E1\u05EA\u05E8\u05D9\u05DD. \u05DB\u05D3\u05D9 \u05DC\u05E2\u05E8\u05D5\u05DA \u05D0\u05EA \u05D4\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA, \u05D4\u05E6\u05D9\u05D2\u05D5 \u05D0\u05EA \u05D4\u05E1\u05DB\u05D5\u05DE\u05D9\u05DD.</p><button type="button" class="primary pill" id="show-pay">\u05D4\u05E6\u05D2\u05EA \u05D4\u05E1\u05DB\u05D5\u05DE\u05D9\u05DD \u05D5\u05E2\u05E8\u05D9\u05DB\u05D4</button>'
+      );
+      $("#show-pay").onclick = () => {
+        hidden = false;
+        render();
+        salaries(effective, draft);
+      };
+      return;
+    }
+    const current = salaryAt(effective);
+    const amounts2 = { ...current, ...draft };
     form(
-      "\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E9\u05E7\u05D9\u05D1\u05DC\u05EA\u05DD",
-      `<p>\u05D4\u05D6\u05D9\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E0\u05D8\u05D5 \u05E9\u05D4\u05D5\u05E4\u05E7\u05D3 \u05D1${label(month)}. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D4\u05E9\u05D0\u05D9\u05E8 \u05E9\u05D5\u05E8\u05D4 \u05E8\u05D9\u05E7\u05D4. \u05DC\u05DB\u05DC \u05DE\u05E9\u05DB\u05D5\u05E8\u05EA \u05DE\u05E1\u05E4\u05D9\u05E7 \u05E8\u05D9\u05E9\u05D5\u05DD \u05D0\u05D7\u05D3.</p>
- ${salaryKeys.map((k) => `<div class="fields">${field('<span class="payname">' + portrait(k === "i" ? "idan" : "gal") + people[cat(k).person] + " \xB7 \u05E0\u05D8\u05D5 (\u20AA)</span>", amountInput(k, "").replace("required", ""))}${field("\u05D9\u05D5\u05DD \u05D4\u05D4\u05E4\u05E7\u05D3\u05D4", inp("date" + k, day(month), "date", 'min="' + month + '-01" max="' + month + "-" + pad(new Date(+month.slice(0, 4), +month.slice(5), 0).getDate()) + '"'))}</div>`).join("")}
- <small id="payinfo" role="status"></small>`,
+      "\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E7\u05D1\u05D5\u05E2\u05D5\u05EA",
+      `<p class="pay-period">\u05D4\u05D7\u05DC \u05DE${label(effective)} \u05D5\u05D1\u05DB\u05DC \u05D7\u05D5\u05D3\u05E9 \u05D0\u05D7\u05E8\u05D9\u05D5, \u05E2\u05D3 \u05DC\u05E2\u05D3\u05DB\u05D5\u05DF \u05D4\u05D1\u05D0. \u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05E7\u05D5\u05D3\u05DE\u05D9\u05DD \u05D9\u05D9\u05E9\u05D0\u05E8\u05D5 \u05DC\u05DC\u05D0 \u05E9\u05D9\u05E0\u05D5\u05D9.</p>
+    <div class="pay-inputs">${salaryKeys.map((k, i) => field('<span class="payname">' + portrait(k === "i" ? "idan" : "gal") + people[i + 1] + " \xB7 \u05E0\u05D8\u05D5 \u05D7\u05D5\u05D3\u05E9\u05D9 (\u20AA)</span>", amountInput(k, amounts2[k] ? amounts2[k] / 100 : "").replace("required", 'placeholder="0"'))).join("")}</div>
+    <div class="pay-total"><span>\u05E1\u05D4\u05F4\u05DB \u05E0\u05D8\u05D5 \u05DC\u05D7\u05D5\u05D3\u05E9</span><output id="pay-total" dir="ltr" aria-live="polite"></output></div>
+    <small id="payinfo" role="status">${Object.keys(draft).length ? "\u05D4\u05E1\u05DB\u05D5\u05DD \u05DE\u05D4\u05EA\u05DC\u05D5\u05E9 \u05D9\u05E2\u05D5\u05D3\u05DB\u05DF \u05E8\u05E7 \u05DC\u05D0\u05D7\u05E8 \u05E9\u05DE\u05D9\u05E8\u05D4. " : ""}\u05DB\u05D3\u05D9 \u05DC\u05D4\u05E4\u05E1\u05D9\u05E7 \u05DE\u05E9\u05DB\u05D5\u05E8\u05EA, \u05D4\u05D6\u05D9\u05E0\u05D5 0.</small>`,
       (f) => {
-        const items = salaryKeys.filter((k) => cents(f[k]) > 0);
-        if (!items.length) {
-          $("#payinfo").textContent = "\u05D4\u05E7\u05DC\u05D9\u05D3\u05D5 \u05DC\u05E4\u05D7\u05D5\u05EA \u05DE\u05E9\u05DB\u05D5\u05E8\u05EA \u05D0\u05D7\u05EA.";
+        const changes = {};
+        for (const k of salaryKeys) {
+          const value = cents(f[k]);
+          if (!f[k].trim() && current[k] || !Number.isSafeInteger(value) || value < 0 || value > 99999999900) {
+            $("#payinfo").textContent = "\u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05E1\u05DB\u05D5\u05DE\u05D9 \u05D4\u05E0\u05D8\u05D5. \u05DB\u05D3\u05D9 \u05DC\u05D4\u05E4\u05E1\u05D9\u05E7 \u05DE\u05E9\u05DB\u05D5\u05E8\u05EA \u05D9\u05E9 \u05DC\u05D4\u05D6\u05D9\u05DF 0.";
+            $("#f-" + k).focus();
+            return;
+          }
+          if (current[k] !== value) changes[k] = value;
+        }
+        if (!Object.keys(changes).length) {
+          closeModal();
           return;
         }
-        for (let k of items)
-          data().rows.push({
-            id: id(),
-            name: cat(k).name,
-            amount: cents(f[k]),
-            cat: k,
-            person: cat(k).person,
-            date: f["date" + k],
-            method: 1
-          });
-        go("home");
-        persist("\u05D4\u05D4\u05DB\u05E0\u05E1\u05D5\u05EA \u05E0\u05E9\u05DE\u05E8\u05D5");
+        for (const [k, v] of Object.entries(changes)) setSalary(k, v, effective);
+        month = effective;
+        done("\u05D4\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E2\u05D5\u05D3\u05DB\u05E0\u05D5 \u05D4\u05D7\u05DC \u05DE" + label(effective));
       },
-      "\u05E9\u05DE\u05D9\u05E8\u05EA \u05D4\u05DB\u05E0\u05E1\u05D5\u05EA"
+      "\u05E9\u05DE\u05D9\u05E8\u05EA \u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA"
     );
+    const update = () => {
+      const total = sum(salaryKeys, (k) => cents(fmtAmount($("#f-" + k).value)));
+      $("#pay-total").textContent = Number.isFinite(total) ? money(total) : "\u2014";
+    };
+    dlg.querySelector("form").addEventListener("input", update);
+    update();
   }
   function filterBy(kind, k = "", m = month, end = 31) {
     reset();
@@ -9354,16 +9445,6 @@ ${suffix}`;
         "howIncome",
         "\u05D4\u05D5\u05E1\u05E4\u05EA \u05D4\u05DB\u05E0\u05E1\u05D4"
       );
-    if (!a.expenses && rows().some((r) => ["i", "g"].includes(r.cat)) && !rows().some((r) => r.cat === "i") !== !rows().some((r) => r.cat === "g")) {
-      const missing = rows().some((r) => r.cat === "i") ? "\u05D2\u05DC" : "\u05E2\u05D9\u05D3\u05DF";
-      return coachLine(
-        "credit-card",
-        "\u05E9\u05DC\u05D1 2 \xB7 \u05DB\u05DE\u05D4 \u05D9\u05E6\u05D0?",
-        "\u05D0\u05DD \u05D2\u05DD " + missing + " \u05E7\u05D9\u05D1\u05DC" + (missing === "\u05D2\u05DC" ? "\u05D4" : "") + " \u05DE\u05E9\u05DB\u05D5\u05E8\u05EA, \u05D4\u05D5\u05E1\u05D9\u05E4\u05D5 \u05D0\u05D5\u05EA\u05D4 \u05D3\u05E8\u05DA \u05DB\u05E4\u05EA\u05D5\u05E8 \u05D4\u05E4\u05DC\u05D5\u05E1. \u05D0\u05D7\u05E8 \u05DB\u05DA \u05D9\u05D9\u05D1\u05D0\u05D5 \u05DB\u05DC \u05DB\u05E8\u05D8\u05D9\u05E1 \u05E4\u05E2\u05DD \u05D0\u05D7\u05EA.",
-        "import",
-        "\u05D9\u05D9\u05D1\u05D5\u05D0 \u05E4\u05D9\u05E8\u05D5\u05D8"
-      );
-    }
     if (!a.expenses)
       return coachLine(
         "credit-card",
@@ -9408,14 +9489,14 @@ ${suffix}`;
     const t = totals();
     modal(
       "\u05D0\u05D9\u05DA \u05DE\u05D7\u05E9\u05D1\u05D9\u05DD \u05D0\u05EA \u05D4\u05D9\u05EA\u05E8\u05D4?",
-      `<p>\u05DE\u05EA\u05D7\u05D9\u05DC\u05D9\u05DD \u05D1\u05DE\u05D4 \u05E9\u05E0\u05DB\u05E0\u05E1 \u05D1${label(month)}, \u05DE\u05E4\u05D7\u05D9\u05EA\u05D9\u05DD \u05D0\u05EA \u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \u05D5\u05D0\u05EA \u05DE\u05D4 \u05E9\u05E2\u05D1\u05E8 \u05DC\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF \u05D5\u05DE\u05D5\u05E1\u05D9\u05E4\u05D9\u05DD \u05DE\u05E9\u05D9\u05DB\u05D5\u05EA \u05DE\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF.</p>
+      `<p>\u05DE\u05EA\u05D7\u05D9\u05DC\u05D9\u05DD \u05D1\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05D4\u05E7\u05D1\u05D5\u05E2\u05D5\u05EA \u05D5\u05D1\u05D4\u05DB\u05E0\u05E1\u05D5\u05EA \u05D4\u05E0\u05D5\u05E1\u05E4\u05D5\u05EA \u05E9\u05DC ${label(month)}, \u05DE\u05E4\u05D7\u05D9\u05EA\u05D9\u05DD \u05D0\u05EA \u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \u05D5\u05D0\u05EA \u05DE\u05D4 \u05E9\u05E2\u05D1\u05E8 \u05DC\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF \u05D5\u05DE\u05D5\u05E1\u05D9\u05E4\u05D9\u05DD \u05DE\u05E9\u05D9\u05DB\u05D5\u05EA \u05DE\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF.</p>
  <div class="calc">${[
         ["inc", "\u05D4\u05DB\u05E0\u05E1\u05D5\u05EA", t.inc],
         ["out", "\u05E4\u05D7\u05D5\u05EA \u05D4\u05D5\u05E6\u05D0\u05D5\u05EA", t.out],
         ["sav", "\u05E4\u05D7\u05D5\u05EA \u05D4\u05E4\u05E7\u05D3\u05D5\u05EA \u05E0\u05D8\u05D5", t.sav]
       ].map(([k, n, v]) => btn("view:" + k, n + val(v), "between")).join("")}
  <div class="between"><b>\u05D9\u05EA\u05E8\u05D4 \u05D4\u05D7\u05D5\u05D3\u05E9</b>${val(t.net)}</div></div>
- <small>\u05D4\u05D7\u05D9\u05E9\u05D5\u05D1 \u05DB\u05D5\u05DC\u05DC \u05E8\u05E7 \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05E9\u05E8\u05E9\u05DE\u05EA\u05DD \u05D1\u05D7\u05D5\u05D3\u05E9 \u05D4\u05D6\u05D4. \u05D9\u05EA\u05E8\u05EA \u05D4\u05D1\u05E0\u05E7 \u05DB\u05D5\u05DC\u05DC\u05EA \u05D2\u05DD \u05D0\u05EA \u05D4\u05DB\u05E1\u05E3 \u05E9\u05D4\u05D9\u05D4 \u05E9\u05DD \u05D1\u05EA\u05D7\u05D9\u05DC\u05EA \u05D4\u05D7\u05D5\u05D3\u05E9.</small>
+ <small>\u05D4\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E0\u05DB\u05DC\u05DC\u05D5\u05EA \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA, \u05D2\u05DD \u05DC\u05E4\u05E0\u05D9 \u05D9\u05D5\u05DD \u05D4\u05D4\u05E4\u05E7\u05D3\u05D4. \u05D9\u05EA\u05E8\u05EA \u05D4\u05D1\u05E0\u05E7 \u05DB\u05D5\u05DC\u05DC\u05EA \u05D2\u05DD \u05D0\u05EA \u05D4\u05DB\u05E1\u05E3 \u05E9\u05D4\u05D9\u05D4 \u05E9\u05DD \u05D1\u05EA\u05D7\u05D9\u05DC\u05EA \u05D4\u05D7\u05D5\u05D3\u05E9.</small>
  ${btn("tab:rows", "\u05D1\u05D3\u05D9\u05E7\u05EA \u05D4\u05EA\u05E0\u05D5\u05E2\u05D5\u05EA", "primary pill")}`
     );
   }
@@ -9570,7 +9651,7 @@ ${suffix}`;
       ],
       budget: [
         "\u05D0\u05D9\u05DA \u05D9\u05D5\u05D3\u05E2\u05D9\u05DD \u05DB\u05DE\u05D4 \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D4\u05D5\u05E6\u05D9\u05D0?",
-        "\u05E8\u05E9\u05DE\u05D5 \u05D0\u05EA \u05D4\u05E0\u05D8\u05D5 \u05D4\u05E6\u05E4\u05D5\u05D9, \u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \u05D4\u05E7\u05D1\u05D5\u05E2\u05D5\u05EA \u05D5\u05D4\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF \u05D4\u05E8\u05E6\u05D5\u05D9. \u05D4\u05D9\u05EA\u05E8\u05D4 \u05D1\u05EA\u05DB\u05E0\u05D5\u05DF \u05DE\u05E8\u05D0\u05D4 \u05DB\u05DE\u05D4 \u05E4\u05E0\u05D5\u05D9 \u05DC\u05E9\u05D0\u05E8 \u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA.",
+        "\u05D4\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05DE\u05EA\u05E2\u05D3\u05DB\u05E0\u05D5\u05EA \u05DE\u05D4\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA. \u05D4\u05D6\u05D9\u05E0\u05D5 \u05D0\u05EA \u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \u05D4\u05E7\u05D1\u05D5\u05E2\u05D5\u05EA \u05D5\u05D4\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF \u05D4\u05E8\u05E6\u05D5\u05D9. \u05D4\u05D9\u05EA\u05E8\u05D4 \u05D1\u05EA\u05DB\u05E0\u05D5\u05DF \u05DE\u05E8\u05D0\u05D4 \u05DB\u05DE\u05D4 \u05E4\u05E0\u05D5\u05D9 \u05DC\u05E9\u05D0\u05E8 \u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA.",
         "\u05E4\u05EA\u05D7\u05D5 \u05E7\u05D1\u05D5\u05E6\u05D4 \u05DB\u05D3\u05D9 \u05DC\u05E2\u05E8\u05D5\u05DA \u05D0\u05EA \u05D4\u05EA\u05DB\u05E0\u05D5\u05DF. \u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05F4\u05D1\u05E4\u05D5\u05E2\u05DC\u05F4 \u05DB\u05D3\u05D9 \u05DC\u05D2\u05DC\u05D5\u05EA \u05D0\u05D9\u05DC\u05D5 \u05D7\u05D9\u05D5\u05D1\u05D9\u05DD \u05D9\u05E6\u05E8\u05D5 \u05E4\u05E2\u05E8. \u05D4\u05EA\u05DB\u05E0\u05D5\u05DF \u05DE\u05DE\u05E9\u05D9\u05DA \u05DC\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05D1\u05D0\u05D9\u05DD \u05E2\u05D3 \u05E9\u05EA\u05E2\u05D3\u05DB\u05E0\u05D5 \u05D0\u05D5\u05EA\u05D5.",
         "tab:budget",
         "\u05DC\u05EA\u05E7\u05E6\u05D9\u05D1 \u05E9\u05DC\u05E0\u05D5"
@@ -9607,9 +9688,6 @@ ${suffix}`;
       case "explore":
         trendView = k;
         render();
-        break;
-      case "sync":
-        if (hosted) syncPicker();
         break;
       case "quick":
         quick();
@@ -9653,15 +9731,30 @@ ${suffix}`;
         break;
       case "howIncome":
         modal(
-          "\u05D4\u05D5\u05E1\u05E4\u05EA \u05D4\u05DB\u05E0\u05E1\u05D4",
-          "<p>\u05DC\u05DB\u05DC \u05DE\u05E9\u05DB\u05D5\u05E8\u05EA \u05D1\u05D5\u05D7\u05E8\u05D9\u05DD \u05D3\u05E8\u05DA \u05D0\u05D7\u05EA \u05DB\u05D3\u05D9 \u05E9\u05D4\u05E0\u05D8\u05D5 \u05D9\u05D9\u05E1\u05E4\u05E8 \u05E4\u05E2\u05DD \u05D0\u05D7\u05EA.</p>" + btn("salary", "\u05D4\u05E2\u05DC\u05D0\u05EA \u05EA\u05DC\u05D5\u05E9 \u05E9\u05DB\u05E8", "primary pill") + btn("salaries", "\u05D4\u05E7\u05DC\u05D3\u05EA \u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA", "soft") + btn("newrow:otherin", "\u05D4\u05DB\u05E0\u05E1\u05D4 \u05E0\u05D5\u05E1\u05E4\u05EA", "link")
+          "\u05D4\u05DB\u05E0\u05E1\u05D5\u05EA",
+          '<div class="emptytools">' + taskButton(
+            "salaries",
+            "banknote",
+            "\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E7\u05D1\u05D5\u05E2\u05D5\u05EA",
+            "\u05E2\u05E8\u05D9\u05DB\u05EA \u05D4\u05E0\u05D8\u05D5 \u05D4\u05D7\u05D5\u05D3\u05E9\u05D9 \u05E9\u05DC \u05E2\u05D9\u05D3\u05DF \u05D5\u05D2\u05DC"
+          ) + taskButton(
+            "newrow:otherin",
+            "coins",
+            "\u05D4\u05DB\u05E0\u05E1\u05D4 \u05E0\u05D5\u05E1\u05E4\u05EA",
+            "\u05D1\u05D5\u05E0\u05D5\u05E1, \u05DE\u05EA\u05E0\u05D4 \u05D0\u05D5 \u05D4\u05DB\u05E0\u05E1\u05D4 \u05D7\u05D3\u05BE\u05E4\u05E2\u05DE\u05D9\u05EA"
+          ) + taskButton(
+            "salary",
+            "upload",
+            "\u05D4\u05E2\u05DC\u05D0\u05EA \u05EA\u05DC\u05D5\u05E9 \u05E9\u05DB\u05E8",
+            "\u05E2\u05D3\u05DB\u05D5\u05DF \u05D4\u05DE\u05E9\u05DB\u05D5\u05E8\u05EA \u05D4\u05E7\u05D1\u05D5\u05E2\u05D4 \u05DC\u05E4\u05D9 \u05D4\u05EA\u05DC\u05D5\u05E9"
+          ) + "</div>"
         );
         break;
       case "salary":
         if (state.mode === "demo")
           confirmBox(
             "\u05D9\u05D9\u05D1\u05D5\u05D0 \u05EA\u05DC\u05D5\u05E9",
-            "\u05D4\u05EA\u05DC\u05D5\u05E9 \u05D9\u05EA\u05D5\u05D5\u05E1\u05E3 \u05DC\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D4\u05D0\u05D9\u05E9\u05D9. \u05DC\u05E2\u05D1\u05D5\u05E8 \u05DC\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05DB\u05DD?",
+            "\u05D4\u05EA\u05DC\u05D5\u05E9 \u05D9\u05E9\u05DE\u05E9 \u05DC\u05E2\u05D3\u05DB\u05D5\u05DF \u05D4\u05DE\u05E9\u05DB\u05D5\u05E8\u05EA \u05D4\u05E7\u05D1\u05D5\u05E2\u05D4 \u05D1\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D4\u05D0\u05D9\u05E9\u05D9. \u05DC\u05E2\u05D1\u05D5\u05E8 \u05DC\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05DB\u05DD?",
             () => {
               enter("real");
               importer("salary");
@@ -9671,7 +9764,7 @@ ${suffix}`;
         else importer("salary");
         break;
       case "salaries":
-        salaries();
+        salaries(k || month);
         break;
       case "deposit":
         edit(null, "sos");
@@ -9701,453 +9794,6 @@ ${suffix}`;
         return false;
     }
     return true;
-  }
-  var macCall = (msg) => request("/rest/v1/rpc/galidan_mac", { msg });
-  var b64 = (buf) => btoa(Array.from(new Uint8Array(buf), (n) => String.fromCharCode(n)).join(""));
-  var un64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-  async function fromMac(source, month2, progress) {
-    const keys = await crypto.subtle.generateKey(
-      {
-        name: "RSA-OAEP",
-        modulusLength: 2048,
-        publicExponent: new Uint8Array([1, 0, 1]),
-        hash: "SHA-256"
-      },
-      false,
-      ["encrypt", "decrypt"]
-    );
-    const pub = b64(await crypto.subtle.exportKey("spki", keys.publicKey));
-    if (!syncOpen(progress)) return;
-    const job = await macCall({ op: "start", source, month: month2, pub });
-    if (!job.id) return { error: job.error || "offline" };
-    const deadline = Date.now() + 15e4;
-    let cancel = true;
-    try {
-      while (syncOpen(progress) && Date.now() < deadline) {
-        await new Promise((resolve) => setTimeout(resolve, 2500));
-        if (!syncOpen(progress)) break;
-        const result = await macCall({ op: "result", id: job.id });
-        if (result.waiting) continue;
-        cancel = false;
-        if (!result.envelope) return { error: "offline" };
-        const { key, iv, data: payload } = result.envelope;
-        const rawKey = await crypto.subtle.decrypt(
-          { name: "RSA-OAEP" },
-          keys.privateKey,
-          un64(key)
-        );
-        const aes = await crypto.subtle.importKey(
-          "raw",
-          rawKey,
-          "AES-GCM",
-          false,
-          ["decrypt"]
-        );
-        const plain = await crypto.subtle.decrypt(
-          {
-            name: "AES-GCM",
-            iv: un64(iv),
-            additionalData: new TextEncoder().encode(job.id)
-          },
-          aes,
-          un64(payload)
-        );
-        return JSON.parse(new TextDecoder().decode(plain));
-      }
-      return { error: "offline" };
-    } finally {
-      if (cancel && state && !ending)
-        macCall({ op: "cancel", id: job.id }).catch(() => {
-        });
-    }
-  }
-  function manageMac(m, paired) {
-    if (slot !== 1 || state.mode !== "real") return;
-    modal(
-      paired ? "\u05E0\u05D9\u05D4\u05D5\u05DC \u05D7\u05D9\u05D1\u05D5\u05E8 \u05D4\u05BEMac" : "\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D4\u05BEMac",
-      `
-    <p>\u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA Galidan Sync \u05D1\u05BEMac, \u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC Copy pairing code \u05D5\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05DB\u05D0\u05DF \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3. \u05D0\u05D9\u05DF \u05DC\u05D4\u05D6\u05D9\u05DF \u05E4\u05E8\u05D8\u05D9 \u05D1\u05E0\u05E7 \u05D1\u05D0\u05EA\u05E8.</p>
-    <label>\u05E7\u05D5\u05D3 \u05D7\u05D9\u05D1\u05D5\u05E8<input id="mac-code" dir="ltr" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="64" placeholder="64 \u05EA\u05D5\u05D5\u05D9\u05DD"></label>
-    <small role="status" id="mac-status">${paired ? "\u05D7\u05D9\u05D1\u05D5\u05E8 \u05DE\u05D7\u05E9\u05D1 \u05D7\u05D3\u05E9 \u05D9\u05E0\u05EA\u05E7 \u05D0\u05EA \u05D4\u05DE\u05D7\u05E9\u05D1 \u05D4\u05E7\u05D5\u05D3\u05DD." : "\u05DC\u05D0\u05D7\u05E8 \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D4\u05E9\u05D0\u05D9\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D9\u05D9\u05E9\u05D5\u05DD \u05E4\u05EA\u05D5\u05D7 \u05D1\u05BEMac \u05D1\u05D6\u05DE\u05DF \u05D4\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF."}</small>
-    <button class="primary pill" id="mac-pair" disabled>${paired ? "\u05D4\u05D7\u05DC\u05E4\u05EA \u05D4\u05DE\u05D7\u05E9\u05D1" : "\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D4\u05DE\u05D7\u05E9\u05D1"}</button>
-    ${paired ? '<button id="mac-forget" class="bad">\u05E0\u05D9\u05EA\u05D5\u05E7 \u05D4\u05DE\u05D7\u05E9\u05D1</button>' : ""}
-    <button class="link" id="mac-return">\u05D7\u05D6\u05E8\u05D4 \u05DC\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF</button>`
-    );
-    const field2 = $("#mac-code"), save = $("#mac-pair"), status = $("#mac-status");
-    const goBack = () => syncPicker(m);
-    $("#mac-return").onclick = goBack;
-    field2.oninput = () => save.disabled = !/^[a-f0-9]{64}$/.test(field2.value.trim());
-    async function send(op, digest) {
-      if (!syncOpen(status)) return;
-      save.disabled = true;
-      field2.disabled = true;
-      if ($("#mac-forget")) $("#mac-forget").disabled = true;
-      try {
-        const answer = await macCall({ op, digest });
-        if (!answer.ok) throw Error();
-        if (!syncOpen(status)) return;
-        goBack();
-        toast(op === "pair" ? "\u05E7\u05D5\u05D3 \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05E0\u05E9\u05DE\u05E8. \u05DE\u05DE\u05EA\u05D9\u05E0\u05D9\u05DD \u05DC\u05DE\u05D7\u05E9\u05D1." : "\u05D4\u05DE\u05D7\u05E9\u05D1 \u05E0\u05D5\u05EA\u05E7");
-      } catch {
-        if (!syncOpen(status)) return;
-        field2.disabled = false;
-        field2.oninput();
-        if ($("#mac-forget")) $("#mac-forget").disabled = false;
-        status.textContent = "\u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05D0 \u05E2\u05D5\u05D3\u05DB\u05DF. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05D0\u05D9\u05E0\u05D8\u05E8\u05E0\u05D8 \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1.";
-      }
-    }
-    save.onclick = () => send("pair", field2.value.trim());
-    if (paired) $("#mac-forget").onclick = () => send("forget");
-  }
-  var bankSources = {
-    max: { name: "MAX", icon: "credit-card", note: "\u05E2\u05E1\u05E7\u05D0\u05D5\u05EA \u05D5\u05D6\u05D9\u05DB\u05D5\u05D9\u05D9\u05DD \u05D1\u05DB\u05E8\u05D8\u05D9\u05E1" },
-    mizrahi: {
-      name: "\u05DE\u05D6\u05E8\u05D7\u05D9 \u05D8\u05E4\u05D7\u05D5\u05EA",
-      icon: "landmark",
-      note: "\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA \u05E7\u05D1\u05E2 \u05D5\u05D7\u05D9\u05D5\u05D1\u05D9\u05DD \u05D1\u05E2\u05D5\u05F4\u05E9"
-    }
-  };
-  var possibleBill = (name) => /(?:^|[^a-z])max(?:$|[^a-z])|מקס(?:ימום|ימוס)?(?:\s|$|[-־])|לאומי קארד|כרטיסי? אשראי|חיוב אשראי|ישראכרט|כאל(?:\s|$)/i.test(
-    norm(name)
-  );
-  var syncErrors = {
-    offline: "\u05D0\u05D9\u05DF \u05EA\u05E9\u05D5\u05D1\u05D4 \u05DE\u05D4\u05BEMac. \u05D5\u05D3\u05D0\u05D5 \u05E9\u05D4\u05D5\u05D0 \u05E2\u05E8 \u05D5\u05E9\u05D4\u05D9\u05D9\u05E9\u05D5\u05DD Galidan Sync \u05E4\u05D5\u05E2\u05DC.",
-    browser: "\u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05DC\u05D4\u05E4\u05E2\u05D9\u05DC \u05D0\u05EA Chrome \u05D1\u05BEMac. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D9\u05D9\u05E9\u05D5\u05DD \u05D1\u05DE\u05D7\u05E9\u05D1.",
-    login: "\u05E0\u05D3\u05E8\u05E9 \u05D0\u05D9\u05DE\u05D5\u05EA \u05D1\u05D0\u05EA\u05E8 \u05D4\u05DE\u05E7\u05D5\u05E8. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05E4\u05E0\u05D9 \u05E0\u05D9\u05E1\u05D9\u05D5\u05DF \u05E0\u05D5\u05E1\u05E3.",
-    busy: "\u05D4\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05D4\u05E7\u05D5\u05D3\u05DD \u05E2\u05D3\u05D9\u05D9\u05DF \u05E4\u05E2\u05D9\u05DC \u05D0\u05D5 \u05D4\u05E1\u05EA\u05D9\u05D9\u05DD \u05DC\u05D0\u05D7\u05E8\u05D5\u05E0\u05D4. \u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1 \u05D1\u05E2\u05D5\u05D3 \u05D3\u05E7\u05D4.",
-    account: "\u05D4\u05D7\u05E9\u05D1\u05D5\u05DF \u05E9\u05D4\u05D5\u05D2\u05D3\u05E8 \u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8.",
-    not_configured: "\u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D8\u05E8\u05DD \u05D4\u05D5\u05D2\u05D3\u05E8.",
-    limit: "\u05E0\u05DE\u05E6\u05D0\u05D5 \u05D9\u05D5\u05EA\u05E8 \u05DE\u05D3\u05D9 \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D9\u05D9\u05D1\u05D0 \u05E7\u05D5\u05D1\u05E5 \u05D1\u05D7\u05DC\u05E7\u05D9\u05DD.",
-    provider: "\u05DC\u05D0 \u05D4\u05EA\u05E7\u05D1\u05DC \u05E4\u05D9\u05E8\u05D5\u05D8 \u05EA\u05E7\u05D9\u05DF. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05E0\u05E1\u05D5\u05EA \u05DE\u05D0\u05D5\u05D7\u05E8 \u05D9\u05D5\u05EA\u05E8 \u05D0\u05D5 \u05DC\u05D9\u05D9\u05D1\u05D0 \u05E7\u05D5\u05D1\u05E5."
-  };
-  function demoSync(source, m) {
-    const max = source === "max";
-    const sample = max ? [
-      ["\u05E9\u05D5\u05E4\u05E8\u05E1\u05DC", 32e3, 3],
-      ["\u05D3\u05DC\u05E7", 18e3, 7],
-      ["\u05D6\u05D9\u05DB\u05D5\u05D9 \u05E9\u05D5\u05E4\u05E8\u05E1\u05DC", -5e3, 8]
-    ] : [
-      ["\u05D4\u05D5\u05E8\u05D0\u05EA \u05E7\u05D1\u05E2 \u05E9\u05DB\u05D9\u05E8\u05D5\u05EA", 48e4, 1],
-      ["\u05D7\u05D9\u05D5\u05D1 MAX", 45e3, 10]
-    ];
-    return {
-      source,
-      month: m,
-      pending: max ? 1 : 0,
-      excluded: 0,
-      rows: sample.map(([name, amount, d], i) => ({
-        name,
-        amount,
-        date: m + "-" + pad(d),
-        billing: max ? shift(m, 1) + "-10" : null,
-        person: 0,
-        key: ((max ? "a" : "b") + m.replace("-", "") + i).padEnd(64, "0") + "-1",
-        uncertain: false,
-        installment: 0
-      }))
-    };
-  }
-  function syncOpen(node) {
-    return !!(state && !ending && !locked && dlg.open && !exiting && node?.isConnected);
-  }
-  async function syncPicker(target = month) {
-    const demo = state.mode === "demo", current = demo ? demoMonth : today().slice(0, 7);
-    const choices = Array.from({ length: 12 }, (_, i) => shift(current, -i));
-    if (!choices.includes(target)) choices.unshift(target);
-    modal(
-      "\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05D4\u05D5\u05E6\u05D0\u05D5\u05EA",
-      `
-    ${demo ? '<div class="tip">\u05DE\u05E6\u05D1 \u05D3\u05D5\u05D2\u05DE\u05D4 \xB7 \u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05DC\u05D4\u05DE\u05D7\u05E9\u05D4 \u05D1\u05DC\u05D1\u05D3, \u05DC\u05DC\u05D0 \u05E4\u05E0\u05D9\u05D9\u05D4 \u05DC\u05D1\u05E0\u05E7</div>' : ""}
-    ${field("\u05D7\u05D5\u05D3\u05E9 \u05DC\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF", select("sync-month", choices.map((m) => opt(m, label(m), target)).join("")))}
-    <div class="sync-sources"><b>\u05DE\u05D0\u05D9\u05E4\u05D4 \u05DC\u05E1\u05E0\u05DB\u05E8\u05DF?</b>
-    ${Object.entries(bankSources).map(
-        ([k, v]) => `<label class="sync-option">${icon(v.icon, 23)}<span><b>${v.name}</b><small>${v.note}</small></span><input type="checkbox" value="${k}" disabled></label>`
-      ).join("")}</div>
-    <small id="sync-state" role="status">\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D0\u05D9\u05DC\u05D5 \u05DE\u05E7\u05D5\u05E8\u05D5\u05EA \u05DE\u05D7\u05D5\u05D1\u05E8\u05D9\u05DD\u2026</small>
-    <button class="primary pill" id="sync-fetch" disabled>\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF</button>
-    ${demo ? btn("quick", "\u05D7\u05D6\u05E8\u05D4", "link") : '<button class="link" id="sync-file">' + icon("file-up", 17) + "\u05D9\u05D9\u05D1\u05D5\u05D0 \u05DE\u05E7\u05D5\u05D1\u05E5 \u05D1\u05DE\u05E7\u05D5\u05DD \u05E1\u05E0\u05DB\u05E8\u05D5\u05DF</button>"}`
-    );
-    const pick = $("#f-sync-month"), run = $("#sync-fetch"), status = $("#sync-state");
-    const inputs = [...dlg.querySelectorAll(".sync-option input")];
-    const chosen = () => inputs.filter((c) => c.checked && !c.disabled).map((c) => c.value);
-    let macStatus = null, sources = [], loading = true, failed = false;
-    const update = () => {
-      const m = pick.value;
-      const inRange = m <= current && m >= shift(current, -11);
-      run.textContent = "\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF " + label(m);
-      run.disabled = loading || !inRange || !chosen().length;
-      status.textContent = !inRange ? "\u05D0\u05E4\u05E9\u05E8 \u05DC\u05E1\u05E0\u05DB\u05E8\u05DF \u05D0\u05EA 12 \u05D4\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05D0\u05D7\u05E8\u05D5\u05E0\u05D9\u05DD. \u05DC\u05D7\u05D5\u05D3\u05E9 \u05D0\u05D7\u05E8 \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D9\u05D9\u05D1\u05D0 \u05E7\u05D5\u05D1\u05E5." : loading ? "\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D0\u05D9\u05DC\u05D5 \u05DE\u05E7\u05D5\u05E8\u05D5\u05EA \u05DE\u05D7\u05D5\u05D1\u05E8\u05D9\u05DD\u2026" : failed ? "\u05E9\u05D9\u05E8\u05D5\u05EA \u05D4\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05D0\u05D9\u05E0\u05D5 \u05D6\u05DE\u05D9\u05DF \u05DB\u05E8\u05D2\u05E2. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D9\u05D9\u05D1\u05D0 \u05E7\u05D5\u05D1\u05E5." : !sources.length ? macStatus?.online ? "\u05D4\u05E4\u05E2\u05D9\u05DC\u05D5 \u05DE\u05E7\u05D5\u05E8 \u05D1\u05BEMac \u05D5\u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05E8\u05E2\u05E0\u05D5\u05DF. \u05D0\u05E4\u05E9\u05E8 \u05D2\u05DD \u05DC\u05D9\u05D9\u05D1\u05D0 \u05E7\u05D5\u05D1\u05E5." : "\u05E2\u05D3\u05D9\u05D9\u05DF \u05D0\u05D9\u05DF \u05DE\u05E7\u05D5\u05E8\u05D5\u05EA \u05DE\u05D7\u05D5\u05D1\u05E8\u05D9\u05DD. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D9\u05D9\u05D1\u05D0 \u05E7\u05D5\u05D1\u05E5." : !chosen().length ? "\u05D1\u05D7\u05E8\u05D5 \u05DC\u05E4\u05D7\u05D5\u05EA \u05DE\u05E7\u05D5\u05E8 \u05D0\u05D7\u05D3." : "\u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4 \u05EA\u05D5\u05DB\u05DC\u05D5 \u05DC\u05D1\u05D3\u05D5\u05E7 \u05D0\u05EA \u05D4\u05EA\u05E0\u05D5\u05E2\u05D5\u05EA. \u05E8\u05E7 \u05D4\u05D7\u05D5\u05D3\u05E9 \u05E9\u05E0\u05D1\u05D7\u05E8 \u05D9\u05E2\u05D5\u05D3\u05DB\u05DF.";
-    };
-    pick.onchange = update;
-    inputs.forEach((c) => c.onchange = update);
-    if (!demo) $("#sync-file").onclick = () => importer("card", pick.value);
-    run.onclick = () => {
-      if (!run.disabled) fetchMonth(pick.value, chosen(), demo);
-    };
-    update();
-    try {
-      const response = demo ? { sources: Object.keys(bankSources) } : false ? await request(bankPath, { action: "sources" }) : macStatus = await macCall({ op: "sources" });
-      sources = Object.keys(bankSources).filter(
-        (k) => Array.isArray(response.sources) && response.sources.includes(k)
-      );
-    } catch (e) {
-      if (e.message === "denied" && syncOpen(run)) return leaveHousehold(true);
-      failed = true;
-    }
-    if (!syncOpen(run)) return;
-    loading = false;
-    if (macStatus) {
-      const box = document.createElement("div");
-      box.className = "mac-line";
-      const note = document.createElement("small");
-      note.textContent = macStatus.online ? "\u05D4\u05BEMac \u05DE\u05D7\u05D5\u05D1\u05E8" : macStatus.paired ? "\u05DE\u05DE\u05EA\u05D9\u05E0\u05D9\u05DD \u05DC\u05BEMac \xB7 \u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA Galidan Sync" : "\u05D0\u05D9\u05DF \u05DE\u05D7\u05E9\u05D1 \u05DE\u05D7\u05D5\u05D1\u05E8";
-      box.append(note);
-      if (slot === 1) {
-        const manage = document.createElement("button");
-        manage.className = "link";
-        manage.id = "mac-manage";
-        manage.textContent = macStatus.paired ? "\u05E0\u05D9\u05D4\u05D5\u05DC \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8" : "\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D4\u05BEMac";
-        manage.onclick = () => manageMac(pick.value, macStatus.paired);
-        box.append(manage);
-      }
-      status.before(box);
-      if (macStatus.paired) {
-        const refresh2 = document.createElement("button");
-        refresh2.id = "mac-refresh";
-        refresh2.className = "link";
-        refresh2.textContent = "\u05E8\u05E2\u05E0\u05D5\u05DF";
-        refresh2.onclick = () => syncPicker(pick.value);
-        box.append(refresh2);
-      }
-    }
-    if (!demo && !sources.length) {
-      run.remove();
-      const file = $("#sync-file");
-      file.className = "primary pill";
-      file.innerHTML = icon("file-up", 18) + "\u05D9\u05D9\u05D1\u05D5\u05D0 \u05DE\u05E7\u05D5\u05D1\u05E5";
-      const preview = document.createElement("button");
-      preview.type = "button";
-      preview.id = "sync-demo";
-      preview.className = "link";
-      preview.textContent = "\u05E0\u05D9\u05E1\u05D9\u05D5\u05DF \u05E2\u05DD \u05E0\u05EA\u05D5\u05E0\u05D9 \u05D3\u05D5\u05D2\u05DE\u05D4";
-      preview.onclick = () => {
-        if (!syncOpen(preview) || state.mode !== "real") return;
-        enter("demo");
-        syncPicker(demoMonth);
-      };
-      file.after(preview);
-    }
-    for (const c of inputs) {
-      c.disabled = !sources.includes(c.value);
-      c.checked = !c.disabled;
-      if (c.disabled)
-        c.closest("label").querySelector("small").textContent = failed ? "\u05DC\u05D0 \u05D6\u05DE\u05D9\u05DF" : "\u05D8\u05E8\u05DD \u05D7\u05D5\u05D1\u05E8";
-    }
-    update();
-  }
-  function validFeed(result, source, m, demo) {
-    const count = (n) => Number.isSafeInteger(n) && n >= 0;
-    if (result?.source !== source || result.month !== m || !Array.isArray(result.rows) || result.rows.length > 1500 || !count(result.pending) || !count(result.excluded))
-      return false;
-    const keys = /* @__PURE__ */ new Set();
-    for (const r of result.rows) {
-      if (!r || !/^[a-f0-9]{64}-[1-9]\d{0,3}$/.test(r.key) || keys.has(r.key) || typeof r.date !== "string" || getDate(r.date) !== r.date || !r.date.startsWith(m) || !demo && r.date > today() || typeof r.name !== "string" || !r.name.trim() || r.name.length > 120 || !Number.isSafeInteger(r.amount) || !r.amount || Math.abs(r.amount) > 99999999900 || ![0, 1, 2].includes(r.person) || typeof r.uncertain !== "boolean" || !count(r.installment) || (source === "max" ? !r.billing || getDate(r.billing) !== r.billing : r.billing !== null))
-        return false;
-      keys.add(r.key);
-    }
-    return true;
-  }
-  async function fetchMonth(m, sources, demo) {
-    const owner = data();
-    modal(
-      "\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF " + label(m),
-      '<p role="status" id="sync-progress"></p><small>\u05E1\u05D2\u05D9\u05E8\u05D4 \u05EA\u05D1\u05D8\u05DC \u05D0\u05EA \u05D4\u05EA\u05E6\u05D5\u05D2\u05D4. \u05E9\u05D5\u05DD \u05EA\u05E0\u05D5\u05E2\u05D4 \u05DC\u05D0 \u05EA\u05D9\u05E9\u05DE\u05E8 \u05DC\u05DC\u05D0 \u05D0\u05D9\u05E9\u05D5\u05E8.</small>'
-    );
-    const progress = $("#sync-progress"), feeds = [], notes = [];
-    for (const source of sources) {
-      const name = bankSources[source].name;
-      progress.textContent = "\u05DE\u05E7\u05D1\u05DC\u05D9\u05DD \u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05DE\u05BE" + name + "\u2026";
-      try {
-        const feed = demo ? demoSync(source, m) : false ? await request(bankPath, { source, month: m }, 13e4) : await fromMac(source, m, progress);
-        if (!syncOpen(progress) || owner !== data()) return;
-        if (!validFeed(feed, source, m, demo)) {
-          const key = feed?.error;
-          notes.push(
-            name + " \xB7 " + (Object.hasOwn(syncErrors, key) ? syncErrors[key] : syncErrors.provider)
-          );
-        } else feeds.push(feed);
-      } catch (e) {
-        if (!syncOpen(progress) || owner !== data()) return;
-        if (e.message === "denied") return leaveHousehold(true);
-        notes.push(name + " \xB7 " + syncErrors.provider);
-      }
-    }
-    if (!syncOpen(progress)) return;
-    previewSync(m, feeds, notes);
-  }
-  function reconcile(m, feeds, notes) {
-    const before = data().rows, known = /* @__PURE__ */ new Map(), ignored = new Set(
-      Array.isArray(data().ignoredSync) ? data().ignoredSync : []
-    );
-    for (const r of before) if (r.sync?.key) known.set(r.sync.key, r);
-    const candidates = [], bills = [], cycle = /* @__PURE__ */ new Map(), matched = /* @__PURE__ */ new Set();
-    let existing = 0;
-    for (const r of before)
-      if (r.sync?.source === "max")
-        cycle.set(r.sync.key, { date: r.sync.billing, amount: r.sync.amount });
-    for (const f of feeds) {
-      const source = f.source, provider = bankSources[source].name;
-      if (f.pending)
-        notes.push(
-          provider + " \xB7 " + (f.pending === 1 ? "\u05EA\u05E0\u05D5\u05E2\u05D4 \u05D0\u05D7\u05EA \u05DE\u05DE\u05EA\u05D9\u05E0\u05D4 \u05DC\u05D0\u05D9\u05E9\u05D5\u05E8 \u05D5\u05DC\u05D0 \u05E0\u05DB\u05DC\u05DC\u05D4" : f.pending + " \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05DE\u05DE\u05EA\u05D9\u05E0\u05D5\u05EA \u05DC\u05D0\u05D9\u05E9\u05D5\u05E8 \u05D5\u05DC\u05D0 \u05E0\u05DB\u05DC\u05DC\u05D5")
-        );
-      if (f.excluded)
-        notes.push(
-          provider + " \xB7 " + f.excluded + " \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05D1\u05DE\u05D8\u05D1\u05E2 \u05D0\u05D7\u05E8 \u05D0\u05D5 \u05E2\u05DD \u05E4\u05E8\u05D8\u05D9\u05DD \u05D7\u05E1\u05E8\u05D9\u05DD \u05DC\u05D0 \u05E0\u05DB\u05DC\u05DC\u05D5"
-        );
-      for (const t of f.rows) {
-        const key = source + "-" + t.key, old = known.get(key);
-        if (source === "max")
-          cycle.set(key, { date: t.billing, amount: t.amount });
-        if (ignored.has(key)) {
-          existing++;
-          continue;
-        }
-        const sync = {
-          source,
-          key,
-          amount: t.amount,
-          billing: t.billing,
-          date: t.date
-        };
-        if (old && old.sync.amount === t.amount && old.sync.date === t.date && old.sync.billing === t.billing) {
-          existing++;
-          continue;
-        }
-        if (old && (!old.date.startsWith(m) || old.sync.date !== t.date)) {
-          notes.push(
-            provider + " \xB7 " + t.name + " \xB7 \u05D4\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05E9\u05EA\u05E0\u05D4. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05EA\u05E0\u05D5\u05E2\u05D4 \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9\u05EA"
-          );
-          continue;
-        }
-        if (source === "mizrahi" && possibleBill(t.name)) {
-          bills.push(t);
-          continue;
-        }
-        const manual = before.some(
-          (r) => r !== old && r.date === t.date && (r.amount === t.amount && (!r.sync || norm(r.name) === norm(t.name)) || r.sync?.source === source && norm(r.name) === norm(t.name))
-        );
-        const suggested = old?.cat ?? guess(t.name);
-        const category2 = cat(suggested) && expense(cat(suggested)) ? suggested : "other";
-        const rent = category2 === "rent";
-        const method = source === "max" ? 0 : rent || /הוראת קבע|הו״ק|הרשאה/.test(t.name) ? 2 : 1;
-        if (old && !expense(cat(old.cat))) {
-          notes.push(
-            provider + " \xB7 " + t.name + " \xB7 \u05D4\u05E1\u05D9\u05D5\u05D5\u05D2 \u05D4\u05E9\u05EA\u05E0\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05EA\u05E0\u05D5\u05E2\u05D4 \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9\u05EA"
-          );
-          continue;
-        }
-        const flag = old ? "\u05E2\u05D3\u05DB\u05D5\u05DF \u05EA\u05E0\u05D5\u05E2\u05D4 \u05E7\u05D9\u05D9\u05DE\u05EA \xB7 \u05D4\u05E1\u05DB\u05D5\u05DD \u05D4\u05E7\u05D5\u05D3\u05DD " + (hidden ? "\u2022\u2022\u2022\u2022" : money(old.amount)) : manual ? "\u05EA\u05E0\u05D5\u05E2\u05D4 \u05D3\u05D5\u05DE\u05D4 \u05DB\u05D1\u05E8 \u05E0\u05E8\u05E9\u05DE\u05D4 \u05D1\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05D6\u05D4 \xB7 \u05D1\u05D3\u05E7\u05D5 \u05DB\u05E4\u05D9\u05DC\u05D5\u05EA" : t.uncertain ? "\u05DE\u05D6\u05D4\u05D4 \u05DC\u05D0 \u05D5\u05D3\u05D0\u05D9 \xB7 \u05D1\u05D3\u05E7\u05D5 \u05DB\u05E4\u05D9\u05DC\u05D5\u05EA" : source === "mizrahi" && t.amount < 0 ? "\u05D6\u05D9\u05DB\u05D5\u05D9 \u05D1\u05E0\u05E7\u05D0\u05D9 \xB7 \u05E1\u05DE\u05E0\u05D5 \u05E8\u05E7 \u05D0\u05DD \u05D6\u05D4 \u05D4\u05D7\u05D6\u05E8 \u05D4\u05D5\u05E6\u05D0\u05D4" : source === "mizrahi" && !rent ? "\u05D1\u05D3\u05E7\u05D5 \u05E9\u05D6\u05D5 \u05D4\u05D5\u05E6\u05D0\u05D4 \u05D9\u05E9\u05D9\u05E8\u05D4 \u05D5\u05DC\u05D0 \u05D4\u05E2\u05D1\u05E8\u05D4 \u05D0\u05D5 \u05D7\u05D9\u05D5\u05D1 \u05DB\u05E8\u05D8\u05D9\u05E1" : category2 === "other" ? "\u05D1\u05D7\u05E8\u05D5 \u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4 \u05D5\u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05EA\u05E0\u05D5\u05E2\u05D4" : "";
-        candidates.push({ ...t, old, category: category2, flag, sync, method, provider });
-      }
-    }
-    for (const bill of bills) {
-      const net = sum([...cycle.values()].filter((r) => r.date === bill.date));
-      const exact = /max|מקס|לאומי קארד/i.test(bill.name) && net === bill.amount && net !== 0 && !matched.has(bill.date) && bills.filter((b) => b.date === bill.date).length === 1;
-      if (exact) matched.add(bill.date);
-      notes.push(
-        short(bill.date) + " \xB7 " + bill.name + " " + (hidden ? "\u2022\u2022\u2022\u2022" : money(bill.amount)) + " \xB7 " + (exact ? "\u05E0\u05DE\u05E6\u05D0\u05D4 \u05D4\u05EA\u05D0\u05DE\u05D4 \u05DC\u05E1\u05DB\u05D5\u05DD \u05E2\u05E1\u05E7\u05D0\u05D5\u05EA MAX. \u05DC\u05D0 \u05E0\u05D5\u05E1\u05E3 \u05E9\u05D5\u05D1" : "\u05D7\u05D9\u05D5\u05D1 \u05DB\u05E8\u05D8\u05D9\u05E1 \u05D0\u05E4\u05E9\u05E8\u05D9. \u05DC\u05D0 \u05E0\u05DB\u05DC\u05DC, \u05D9\u05E9 \u05DC\u05D1\u05D3\u05D5\u05E7 \u05DE\u05D5\u05DC \u05D4\u05E4\u05D9\u05E8\u05D5\u05D8")
-      );
-    }
-    if (existing)
-      notes.push(
-        existing === 1 ? "\u05EA\u05E0\u05D5\u05E2\u05D4 \u05E9\u05DB\u05D1\u05E8 \u05D8\u05D5\u05E4\u05DC\u05D4 \u05DC\u05D0 \u05E0\u05D5\u05E1\u05E4\u05D4 \u05E9\u05D5\u05D1" : existing + " \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05E9\u05DB\u05D1\u05E8 \u05D8\u05D5\u05E4\u05DC\u05D5 \u05DC\u05D0 \u05E0\u05D5\u05E1\u05E4\u05D5 \u05E9\u05D5\u05D1"
-      );
-    return candidates;
-  }
-  function previewSync(m, feeds, notes) {
-    const list = reconcile(m, feeds, notes);
-    const categories2 = data().cats.filter(expense);
-    const header = state.mode === "demo" ? "<small>\u05E0\u05EA\u05D5\u05E0\u05D9 \u05D3\u05D5\u05D2\u05DE\u05D4 \u05D1\u05DC\u05D1\u05D3</small>" : "";
-    const summary2 = notes.map((n) => "<li>" + esc(n) + "</li>").join("");
-    const retry = '<button id="sync-return" class="link">\u05D7\u05D6\u05E8\u05D4 \u05DC\u05D1\u05D7\u05D9\u05E8\u05EA \u05DE\u05E7\u05D5\u05E8\u05D5\u05EA</button>';
-    const title = !feeds.length ? "\u05D4\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05DC\u05D0 \u05D4\u05D5\u05E9\u05DC\u05DD" : list.length ? "\u05D1\u05D3\u05D9\u05E7\u05D4 \u05DC\u05E4\u05E0\u05D9 \u05E9\u05DE\u05D9\u05E8\u05D4" : "\u05D0\u05D9\u05DF \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05D7\u05D3\u05E9\u05D5\u05EA \u05DC\u05D1\u05D7\u05D9\u05E8\u05D4";
-    modal(
-      title,
-      `${header}<b>${label(m)} \xB7 ${feeds.map((f) => bankSources[f.source].name).join(" + ") || "\u05DC\u05D0 \u05D4\u05EA\u05E7\u05D1\u05DC\u05D5 \u05E0\u05EA\u05D5\u05E0\u05D9\u05DD"}</b>
-    ${summary2 ? '<ul class="sync-notes">' + summary2 + "</ul>" : ""}
-    ${list.length ? `<div class="sync-bar"><div id="sync-count" aria-live="polite"></div><button class="primary pill" id="sync-apply">\u05E2\u05D3\u05DB\u05D5\u05DF \u05D1\u05E4\u05D5\u05E2\u05DC</button></div>
-    <div class="sync-items">${list.map(
-        (r, i) => `<div class="sync-item">
-    <label class="sync-option"><input type="checkbox" ${r.flag ? "" : "checked"}><span><b>${esc(r.old?.name ?? r.name)}</b><small>${r.provider} \xB7 ${short(r.date)}${r.installment ? " \xB7 \u05EA\u05E9\u05DC\u05D5\u05DD " + r.installment : ""}</small></span>${val(r.amount)}</label>
-    ${r.flag ? '<small class="sync-flag">' + esc(r.flag) + "</small>" : ""}
-    <div class="fields"><select aria-label="\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4 \u05DC\u05EA\u05E0\u05D5\u05E2\u05D4 ${i + 1}">${catopts(r.category, categories2)}</select><select aria-label="\u05E9\u05D9\u05D5\u05DA \u05DC\u05EA\u05E0\u05D5\u05E2\u05D4 ${i + 1}">${options(people, r.old?.person ?? r.person)}</select></div></div>`
-      ).join("")}</div>` : ""}
-    ${retry}`
-    );
-    $("#sync-return").onclick = () => syncPicker(m);
-    if (!list.length) return;
-    const submit = $("#sync-apply");
-    const controls = [...dlg.querySelectorAll(".sync-item")].map((e) => [
-      ...e.querySelectorAll("input,select")
-    ]);
-    const picked = () => list.filter((_, i) => controls[i][0].checked);
-    function count() {
-      const items = picked();
-      $("#sync-count").innerHTML = items.length + " \u05E0\u05D1\u05D7\u05E8\u05D5 \xB7 " + val(sum(items, (r) => r.amount - (r.old?.amount ?? 0)));
-      submit.disabled = !items.length;
-    }
-    $(".sync-items").onchange = count;
-    count();
-    submit.onclick = async () => {
-      if (submit.disabled || !syncOpen(submit)) return;
-      const chosen = list.flatMap((r, i) => {
-        const [check, category2, who] = controls[i];
-        return check.checked ? [{ r, cat: category2.value, person: +who.value }] : [];
-      });
-      for (const group of controls) for (const el of group) el.disabled = true;
-      submit.disabled = true;
-      if (state.mode === "real") {
-        try {
-          await queue;
-          if (!syncOpen(submit)) return;
-          const remote2 = await readBudget(state.rev);
-          if (!syncOpen(submit)) return;
-          if (remote2.rev !== state.rev)
-            return modal(
-              "\u05D4\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D4\u05E9\u05EA\u05E0\u05D4",
-              "<p>\u05E2\u05D5\u05D3\u05DB\u05DF \u05DE\u05DE\u05DB\u05E9\u05D9\u05E8 \u05D0\u05D7\u05E8. \u05E1\u05D2\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D7\u05DC\u05D5\u05DF \u05D5\u05E1\u05E0\u05DB\u05E8\u05E0\u05D5 \u05E9\u05D5\u05D1 \u05DC\u05D0\u05D7\u05E8 \u05D4\u05E8\u05E2\u05E0\u05D5\u05DF.</p>" + btn("close", "\u05E1\u05D2\u05D9\u05E8\u05D4", "primary pill")
-            );
-        } catch (e) {
-          if (!syncOpen(submit)) return;
-          if (e.message === "denied") return leaveHousehold(true);
-          return modal(
-            "\u05DC\u05D0 \u05D1\u05D5\u05E6\u05E2 \u05E2\u05D3\u05DB\u05D5\u05DF",
-            "<p>\u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05DC\u05D0\u05DE\u05EA \u05D0\u05EA \u05D4\u05D2\u05E8\u05E1\u05D4 \u05D4\u05E2\u05D3\u05DB\u05E0\u05D9\u05EA. \u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1 \u05DE\u05D0\u05D5\u05D7\u05E8 \u05D9\u05D5\u05EA\u05E8.</p>" + btn("sync", "\u05D7\u05D6\u05E8\u05D4 \u05DC\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF", "link")
-          );
-        }
-      }
-      for (const { r, cat: category2, person: person2 } of chosen) {
-        const row = r.old ?? {
-          id: id(),
-          date: r.date,
-          name: r.name,
-          method: r.method
-        };
-        Object.assign(row, {
-          cat: category2,
-          amount: r.amount,
-          person: person2,
-          sync: r.sync
-        });
-        if (!r.old) data().rows.push(row);
-        if (norm(row.name) !== "__proto__")
-          data().rules[norm(row.name)] = category2;
-      }
-      month = m;
-      go("home");
-      persist(chosen.length + " \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05E2\u05D5\u05D3\u05DB\u05E0\u05D5");
-    };
   }
   var moving = () => typeof Element.prototype.animate === "function" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   var easeOut = "cubic-bezier(.19,.82,.24,1)";
@@ -10592,7 +10238,7 @@ ${suffix}`;
       }
     };
   }
-  async function request(path, body, timeout = 2e4) {
+  async function request(path, body) {
     const {
       data: { session }
     } = await auth.getSession();
@@ -10602,7 +10248,7 @@ ${suffix}`;
       cache: "no-store",
       credentials: "omit",
       redirect: "error",
-      signal: AbortSignal.timeout(timeout),
+      signal: AbortSignal.timeout(2e4),
       headers: {
         apikey: publishable,
         Authorization: "Bearer " + session.access_token,
@@ -10631,11 +10277,11 @@ ${suffix}`;
         "/storage/v1/object/authenticated/galidan-art/family.json"
       );
       if (ending) return;
-      for (const [path, b642] of Object.entries(files)) {
-        if (!/^(family\.webp|art\/[a-z]+\.(webp|png))$/.test(path) || typeof b642 !== "string")
+      for (const [path, b64] of Object.entries(files)) {
+        if (!/^(family\.webp|art\/[a-z]+\.(webp|png))$/.test(path) || typeof b64 !== "string")
           continue;
         const blob = new Blob(
-          [Uint8Array.from(atob(b642), (c) => c.charCodeAt(0))],
+          [Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))],
           { type: "image/" + path.split(".").pop() }
         );
         artUrls.set(path, URL.createObjectURL(blob));
@@ -11044,6 +10690,7 @@ ${suffix}`;
     );
   }
   function edit(r, key) {
+    if (isSalary(r?.cat || key)) return salaries(r?.date.slice(0, 7) || month);
     const c = cat(r?.cat || key || "market"), g = c.type === "save" ? "save" : c.type === "income" ? "income" : "out", kind = r?.amount < 0 ? g === "out" ? "refund" : g === "save" ? "withdraw" : "adjust" : g;
     let opts = {
       out: "\u05D4\u05D5\u05E6\u05D0\u05D4",
@@ -11055,7 +10702,7 @@ ${suffix}`;
     };
     function cats(k) {
       return data().cats.filter(
-        (c2) => ["save", "withdraw"].includes(k) ? c2.type === "save" : ["income", "adjust"].includes(k) ? c2.type === "income" : expense(c2)
+        (c2) => ["save", "withdraw"].includes(k) ? c2.type === "save" : ["income", "adjust"].includes(k) ? c2.type === "income" && !isSalary(c2.key) : expense(c2)
       );
     }
     form(
@@ -11194,6 +10841,7 @@ ${suffix}`;
         "setting-row settings-account"
       )}
     <section aria-label="\u05D4\u05E2\u05D3\u05E4\u05D5\u05EA \u05D5\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD" class="setting-group">
+      ${settingRow("salaries", "banknote", "\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E7\u05D1\u05D5\u05E2\u05D5\u05EA", hidden ? "\u2022\u2022\u2022\u2022" : money(sum(Object.values(salaryAt(month)), (v) => v)))}
       ${hosted ? passkeyRow() : ""}
       <button type="button" class="setting-row" data-a="hide" role="switch" aria-checked="${hidden}">
         <span class="setting-icon">${icon("eye-off", 21)}</span>
@@ -11260,12 +10908,12 @@ ${suffix}`;
     let list = [
       ["\u05EA\u05D0\u05E8\u05D9\u05DA", "\u05E9\u05DD", "\u05E1\u05D5\u05D2", "\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4", "\u05E9\u05D9\u05D5\u05DA", "\u05D0\u05DE\u05E6\u05E2\u05D9 \u05EA\u05E9\u05DC\u05D5\u05DD", "\u05E1\u05DB\u05D5\u05DD \u05D1\u05E9\u05E7\u05DC\u05D9\u05DD"],
       ...filtered().map((r) => [
-        r.date,
+        r.recurring ? r.date.slice(0, 7) : r.date,
         r.name,
         types[cat(r.cat).type],
         cat(r.cat).name,
         people[r.person],
-        methods[r.method],
+        r.recurring ? "\u05DE\u05E9\u05DB\u05D5\u05E8\u05EA \u05E7\u05D1\u05D5\u05E2\u05D4" : methods[r.method],
         r.amount / 100
       ])
     ];
@@ -11349,6 +10997,11 @@ ${suffix}`;
         if (el.getAttribute("role") === "switch") {
           el.setAttribute("aria-checked", String(hidden));
           el.querySelector(".switch").classList.toggle("on", hidden);
+          const salaryValue = dlg.querySelector(
+            '[data-a="salaries"] .setting-value'
+          );
+          if (salaryValue)
+            salaryValue.textContent = hidden ? "\u2022\u2022\u2022\u2022" : money(sum(Object.values(salaryAt(month)), (v) => v));
         }
         render();
         break;
@@ -11363,8 +11016,6 @@ ${suffix}`;
           "\u05DE\u05D7\u05D9\u05E7\u05EA \u05EA\u05E0\u05D5\u05E2\u05D4",
           "\u05DC\u05DE\u05D7\u05D5\u05E7 \u05D0\u05EA " + esc(r.name) + " \u05DE\u05D4\u05EA\u05E0\u05D5\u05E2\u05D5\u05EA?",
           () => {
-            if (hosted && r.sync?.key)
-              (data().ignoredSync ??= []).push(r.sync.key);
             data().rows = data().rows.filter((x) => x.id !== k);
             done("\u05D4\u05EA\u05E0\u05D5\u05E2\u05D4 \u05E0\u05DE\u05D7\u05E7\u05D4");
           },
