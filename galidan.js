@@ -8783,9 +8783,9 @@ ${suffix}`;
     else if (!result?.items.length) result = statementText(text, p, invert);
     return { ...result, text };
   }
-  function importer(start = "card") {
+  function importer(start = "card", onlyMonth = "") {
     modal(
-      "\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05D1\u05E5",
+      onlyMonth ? "\u05D9\u05D9\u05D1\u05D5\u05D0 \u05DC" + label(onlyMonth) : "\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05D1\u05E5",
       `
  ${state.mode === "demo" ? btn("profile", "\u05DE\u05E6\u05D1 \u05D3\u05D5\u05D2\u05DE\u05D4 \xB7 \u05DE\u05E2\u05D1\u05E8 \u05DC\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5 \u05DC\u05E4\u05E0\u05D9 \u05D9\u05D9\u05D1\u05D5\u05D0 \u05D0\u05DE\u05D9\u05EA\u05D9", "demo") : ""}
  <div class="fields">${field("\u05E1\u05D5\u05D2 \u05D4\u05E7\u05D5\u05D1\u05E5", select("mode", opt("card", "\u05E4\u05D9\u05E8\u05D5\u05D8 \u05D0\u05E9\u05E8\u05D0\u05D9 / \u05D1\u05E0\u05E7", "card") + opt("salary", "\u05EA\u05DC\u05D5\u05E9 \u05E9\u05DB\u05E8", "")))}${field("\u05E9\u05D9\u05D5\u05DA", select("owner", options(people, 0)))}</div>
@@ -8794,6 +8794,7 @@ ${suffix}`;
  <p id="hint">\u05D4\u05E2\u05D3\u05D9\u05E4\u05D5 \u05D0\u05E7\u05E1\u05DC \u05E2\u05DD \u05EA\u05D0\u05E8\u05D9\u05DA, \u05D1\u05D9\u05EA \u05E2\u05E1\u05E7 \u05D5\u05E1\u05DB\u05D5\u05DD \u05D1\u05E9\u05E7\u05DC\u05D9\u05DD. \u05D0\u05DD \u05DB\u05D1\u05E8 \u05D9\u05D9\u05D1\u05D0\u05EA\u05DD \u05DB\u05E8\u05D8\u05D9\u05E1, \u05D3\u05DC\u05D2\u05D5 \u05E2\u05DC \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D4\u05DE\u05E8\u05D5\u05DB\u05D6 \u05E9\u05DC\u05D5 \u05D1\u05D1\u05E0\u05E7.</p>
  <small>\u05D4\u05E7\u05D1\u05E6\u05D9\u05DD \u05E0\u05E7\u05E8\u05D0\u05D9\u05DD \u05DE\u05E7\u05D5\u05DE\u05D9\u05EA \u05D5\u05DC\u05D0 \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD. \u05E2\u05D3 20 \u05DE\u05F4\u05D1 \u05DC\u05E7\u05D5\u05D1\u05E5. \u05DB\u05DC \u05D4\u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05D9\u05D5\u05E6\u05D2\u05D5 \u05DC\u05D1\u05D3\u05D9\u05E7\u05D4 \u05DC\u05E4\u05E0\u05D9 \u05D4\u05D0\u05D9\u05E9\u05D5\u05E8.</small>`
     );
+    if (onlyMonth) $("#f-mode").disabled = true;
     $("#f-mode").onchange = (e) => {
       let pay = e.target.value === "salary";
       $("#sign").style.display = pay ? "none" : "flex";
@@ -8836,8 +8837,26 @@ ${suffix}`;
         }
       }
       if (!dlg.open || !reading.isConnected) return;
+      if (onlyMonth) {
+        const n = items.length;
+        items = items.filter((x) => x.date.startsWith(onlyMonth));
+        if (items.length !== n)
+          notes.push(n - items.length + " \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05DE\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D0\u05D7\u05E8\u05D9\u05DD \u05DC\u05D0 \u05E0\u05DB\u05DC\u05DC\u05D5");
+        for (const x of items) {
+          if (data().rows.some(
+            (r) => r.sync && r.date === x.date && r.amount === x.amount
+          )) {
+            x.skip = true;
+            x.flag = "\u05EA\u05E0\u05D5\u05E2\u05D4 \u05DE\u05E1\u05D5\u05E0\u05DB\u05E8\u05E0\u05EA \u05D1\u05E1\u05DB\u05D5\u05DD \u05D6\u05D4\u05D4 \u05D1\u05D0\u05D5\u05EA\u05D5 \u05D9\u05D5\u05DD";
+          }
+          if (hosted && possibleBill(x.name)) {
+            x.skip = true;
+            x.flag = "\u05D7\u05E9\u05D3 \u05DC\u05D7\u05D9\u05D5\u05D1 \u05DE\u05E8\u05D5\u05DB\u05D6 \u05E9\u05DC \u05DB\u05E8\u05D8\u05D9\u05E1 \u05D0\u05E9\u05E8\u05D0\u05D9";
+          }
+        }
+      }
       flagDuplicates(items);
-      review(items, notes, texts, mode);
+      review(items, notes, texts, mode, onlyMonth);
     };
     $("#upload").onchange = (e) => run([...e.target.files]);
     $("#drop").ondragover = (e) => e.preventDefault();
@@ -8846,7 +8865,7 @@ ${suffix}`;
       run([...e.dataTransfer.files]);
     };
   }
-  function review(items, notes, texts, mode) {
+  function review(items, notes, texts, mode, onlyMonth = "") {
     if (items.length > 1500) {
       modal("\u05D9\u05D5\u05EA\u05E8 \u05DE\u05D3\u05D9 \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA", "<p>\u05E4\u05E6\u05DC\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5 \u05DC\u05E2\u05D3 1,500 \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05D1\u05DB\u05DC \u05D9\u05D9\u05D1\u05D5\u05D0.</p>");
       return;
@@ -8864,10 +8883,14 @@ ${suffix}`;
  ${field("\u05EA\u05D0\u05E8\u05D9\u05DA", '<input type="date" value="' + x.date + '">')}${field("\u05E9\u05DD", '<input maxlength="120" value="' + esc(x.name) + '">')}${field("\u05E1\u05DB\u05D5\u05DD (\u20AA)", '<input type="text" class="amt" inputmode="decimal" autocomplete="off" value="' + amountText(x.amount) + '">')}${field("\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4", "<select>" + opts.replace('value="' + x.cat + '"', 'value="' + x.cat + '" selected') + "</select>")}${field("\u05E9\u05D9\u05D5\u05DA", "<select>" + options(people, x.person) + "</select>")}
  ${x.flag ? '<small class="bad">' + esc(x.flag) + "</small>" : ""}</div>`
       ).join("")}</div>
- <button class="primary pill" id="commit">\u05D0\u05D9\u05E9\u05D5\u05E8 \u05D4\u05D9\u05D9\u05D1\u05D5\u05D0${state.mode === "demo" ? " \u05DC\u05E0\u05EA\u05D5\u05E0\u05D9 \u05D4\u05D3\u05D5\u05D2\u05DE\u05D4" : ""}</button>` : `<p>\u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0\u05D5 \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA. \u05E0\u05E1\u05D5 \u05E7\u05D5\u05D1\u05E5 \u05E2\u05DD \u05DB\u05D5\u05EA\u05E8\u05D5\u05EA \u05EA\u05D0\u05E8\u05D9\u05DA, \u05D1\u05D9\u05EA \u05E2\u05E1\u05E7 \u05D5\u05E1\u05DB\u05D5\u05DD, \u05D0\u05D5 \u05D4\u05D5\u05E1\u05D9\u05E4\u05D5 \u05EA\u05E0\u05D5\u05E2\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA.</p>${btn("import", "\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05D1\u05E5 \u05D0\u05D7\u05E8", "soft")}${btn("add", "\u05D4\u05D5\u05E1\u05E4\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA", "link")}`}`,
+ <button class="primary pill" id="commit">\u05D0\u05D9\u05E9\u05D5\u05E8 \u05D4\u05D9\u05D9\u05D1\u05D5\u05D0${state.mode === "demo" ? " \u05DC\u05E0\u05EA\u05D5\u05E0\u05D9 \u05D4\u05D3\u05D5\u05D2\u05DE\u05D4" : ""}</button>` : `<p>\u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0\u05D5 \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA. \u05E0\u05E1\u05D5 \u05E7\u05D5\u05D1\u05E5 \u05E2\u05DD \u05DB\u05D5\u05EA\u05E8\u05D5\u05EA \u05EA\u05D0\u05E8\u05D9\u05DA, \u05D1\u05D9\u05EA \u05E2\u05E1\u05E7 \u05D5\u05E1\u05DB\u05D5\u05DD, \u05D0\u05D5 \u05D4\u05D5\u05E1\u05D9\u05E4\u05D5 \u05EA\u05E0\u05D5\u05E2\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA.</p>${onlyMonth ? '<button id="retry-period" class="soft">\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05D1\u05E5 \u05D0\u05D7\u05E8</button>' : btn("import", "\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05D1\u05E5 \u05D0\u05D7\u05E8", "soft")}${btn("add", "\u05D4\u05D5\u05E1\u05E4\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA", "link")}`}`,
       true
     );
-    if (!items.length) return;
+    if (!items.length) {
+      if (onlyMonth)
+        $("#retry-period").onclick = () => importer("card", onlyMonth);
+      return;
+    }
     let rr = Array.from(document.querySelectorAll(".reviewrow")).map((el) => [
       ...el.querySelectorAll("input,select")
     ]);
@@ -8886,7 +8909,7 @@ ${suffix}`;
       let batch = [];
       for (let [i, [ck, d, n, v, c, p]] of rr.entries()) {
         if (!ck.checked) continue;
-        if (!getDate(d.value) || !n.value.trim() || !cents(v.value) || !v.checkValidity() || Math.abs(cents(v.value)) > 99999999900) {
+        if (!getDate(d.value) || onlyMonth && !d.value.startsWith(onlyMonth) || !n.value.trim() || !cents(v.value) || !v.checkValidity() || Math.abs(cents(v.value)) > 99999999900) {
           ck.closest(".reviewrow").scrollIntoView({ block: "center" });
           $("#count").textContent = "\u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05E9\u05D5\u05E8\u05D4 " + (i + 1);
           return;
@@ -9222,7 +9245,7 @@ ${suffix}`;
   }
   function toolbarActions() {
     if (tab !== "rows" && tab !== "home") return "";
-    if (tab === "home" && !rows().length) return "";
+    if (!hosted && tab === "home" && !rows().length) return "";
     return btn(
       "quick",
       icon("plus", 21) + "<span>\u05D4\u05D5\u05E1\u05E4\u05D4</span>",
@@ -9251,7 +9274,7 @@ ${suffix}`;
       "\u05DE\u05D4 \u05EA\u05E8\u05E6\u05D5 \u05DC\u05D4\u05D5\u05E1\u05D9\u05E3?",
       `<div class="emptytools">
  ${taskButton("add", "pencil", "\u05EA\u05E0\u05D5\u05E2\u05D4 \u05D0\u05D7\u05EA", "\u05E8\u05DB\u05D9\u05E9\u05D4, \u05EA\u05E9\u05DC\u05D5\u05DD \u05D1\u05DE\u05D6\u05D5\u05DE\u05DF \u05D0\u05D5 \u05D4\u05D7\u05D6\u05E8")}
- ${taskButton("import", "credit-card", "\u05E4\u05D9\u05E8\u05D5\u05D8 \u05D0\u05E9\u05E8\u05D0\u05D9 \u05D0\u05D5 \u05D1\u05E0\u05E7", "\u05D1\u05D5\u05D7\u05E8\u05D9\u05DD \u05E7\u05D5\u05D1\u05E5 \u05D5\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D0\u05EA \u05D4\u05D7\u05D9\u05D5\u05D1\u05D9\u05DD \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4")}
+ ${hosted ? taskButton("sync", "refresh-cw", "\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05D4\u05D5\u05E6\u05D0\u05D5\u05EA", "\u05D1\u05D7\u05D9\u05E8\u05EA \u05DE\u05E7\u05D5\u05E8\u05D5\u05EA \u05D5\u05E2\u05D3\u05DB\u05D5\u05DF \u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \u05DC\u05E4\u05D9 \u05D7\u05D5\u05D3\u05E9") : taskButton("import", "credit-card", "\u05E4\u05D9\u05E8\u05D5\u05D8 \u05D0\u05E9\u05E8\u05D0\u05D9 \u05D0\u05D5 \u05D1\u05E0\u05E7", "\u05D1\u05D5\u05D7\u05E8\u05D9\u05DD \u05E7\u05D5\u05D1\u05E5 \u05D5\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D0\u05EA \u05D4\u05D7\u05D9\u05D5\u05D1\u05D9\u05DD \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4")}
  ${taskButton("howIncome", "banknote", "\u05D4\u05DB\u05E0\u05E1\u05D4", "\u05DE\u05E7\u05DC\u05D9\u05D3\u05D9\u05DD \u05E0\u05D8\u05D5 \u05D0\u05D5 \u05DE\u05E2\u05DC\u05D9\u05DD \u05EA\u05DC\u05D5\u05E9 \u05E9\u05DB\u05E8")}
  ${taskButton("deposit", "piggy-bank", "\u05D4\u05E4\u05E7\u05D3\u05D4 \u05DC\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF", "\u05E8\u05D5\u05E9\u05DE\u05D9\u05DD \u05DB\u05E1\u05E3 \u05E9\u05DB\u05D1\u05E8 \u05D4\u05E2\u05D1\u05E8\u05EA\u05DD \u05DC\u05D9\u05E2\u05D3")}
  </div>`
@@ -9585,6 +9608,9 @@ ${suffix}`;
         trendView = k;
         render();
         break;
+      case "sync":
+        if (hosted) syncPicker();
+        break;
       case "quick":
         quick();
         break;
@@ -9675,6 +9701,453 @@ ${suffix}`;
         return false;
     }
     return true;
+  }
+  var macCall = (msg) => request("/rest/v1/rpc/galidan_mac", { msg });
+  var b64 = (buf) => btoa(Array.from(new Uint8Array(buf), (n) => String.fromCharCode(n)).join(""));
+  var un64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function fromMac(source, month2, progress) {
+    const keys = await crypto.subtle.generateKey(
+      {
+        name: "RSA-OAEP",
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: "SHA-256"
+      },
+      false,
+      ["encrypt", "decrypt"]
+    );
+    const pub = b64(await crypto.subtle.exportKey("spki", keys.publicKey));
+    if (!syncOpen(progress)) return;
+    const job = await macCall({ op: "start", source, month: month2, pub });
+    if (!job.id) return { error: job.error || "offline" };
+    const deadline = Date.now() + 15e4;
+    let cancel = true;
+    try {
+      while (syncOpen(progress) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        if (!syncOpen(progress)) break;
+        const result = await macCall({ op: "result", id: job.id });
+        if (result.waiting) continue;
+        cancel = false;
+        if (!result.envelope) return { error: "offline" };
+        const { key, iv, data: payload } = result.envelope;
+        const rawKey = await crypto.subtle.decrypt(
+          { name: "RSA-OAEP" },
+          keys.privateKey,
+          un64(key)
+        );
+        const aes = await crypto.subtle.importKey(
+          "raw",
+          rawKey,
+          "AES-GCM",
+          false,
+          ["decrypt"]
+        );
+        const plain = await crypto.subtle.decrypt(
+          {
+            name: "AES-GCM",
+            iv: un64(iv),
+            additionalData: new TextEncoder().encode(job.id)
+          },
+          aes,
+          un64(payload)
+        );
+        return JSON.parse(new TextDecoder().decode(plain));
+      }
+      return { error: "offline" };
+    } finally {
+      if (cancel && state && !ending)
+        macCall({ op: "cancel", id: job.id }).catch(() => {
+        });
+    }
+  }
+  function manageMac(m, paired) {
+    if (slot !== 1 || state.mode !== "real") return;
+    modal(
+      paired ? "\u05E0\u05D9\u05D4\u05D5\u05DC \u05D7\u05D9\u05D1\u05D5\u05E8 \u05D4\u05BEMac" : "\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D4\u05BEMac",
+      `
+    <p>\u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA Galidan Sync \u05D1\u05BEMac, \u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC Copy pairing code \u05D5\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05DB\u05D0\u05DF \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3. \u05D0\u05D9\u05DF \u05DC\u05D4\u05D6\u05D9\u05DF \u05E4\u05E8\u05D8\u05D9 \u05D1\u05E0\u05E7 \u05D1\u05D0\u05EA\u05E8.</p>
+    <label>\u05E7\u05D5\u05D3 \u05D7\u05D9\u05D1\u05D5\u05E8<input id="mac-code" dir="ltr" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="64" placeholder="64 \u05EA\u05D5\u05D5\u05D9\u05DD"></label>
+    <small role="status" id="mac-status">${paired ? "\u05D7\u05D9\u05D1\u05D5\u05E8 \u05DE\u05D7\u05E9\u05D1 \u05D7\u05D3\u05E9 \u05D9\u05E0\u05EA\u05E7 \u05D0\u05EA \u05D4\u05DE\u05D7\u05E9\u05D1 \u05D4\u05E7\u05D5\u05D3\u05DD." : "\u05DC\u05D0\u05D7\u05E8 \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D4\u05E9\u05D0\u05D9\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D9\u05D9\u05E9\u05D5\u05DD \u05E4\u05EA\u05D5\u05D7 \u05D1\u05BEMac \u05D1\u05D6\u05DE\u05DF \u05D4\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF."}</small>
+    <button class="primary pill" id="mac-pair" disabled>${paired ? "\u05D4\u05D7\u05DC\u05E4\u05EA \u05D4\u05DE\u05D7\u05E9\u05D1" : "\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D4\u05DE\u05D7\u05E9\u05D1"}</button>
+    ${paired ? '<button id="mac-forget" class="bad">\u05E0\u05D9\u05EA\u05D5\u05E7 \u05D4\u05DE\u05D7\u05E9\u05D1</button>' : ""}
+    <button class="link" id="mac-return">\u05D7\u05D6\u05E8\u05D4 \u05DC\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF</button>`
+    );
+    const field2 = $("#mac-code"), save = $("#mac-pair"), status = $("#mac-status");
+    const goBack = () => syncPicker(m);
+    $("#mac-return").onclick = goBack;
+    field2.oninput = () => save.disabled = !/^[a-f0-9]{64}$/.test(field2.value.trim());
+    async function send(op, digest) {
+      if (!syncOpen(status)) return;
+      save.disabled = true;
+      field2.disabled = true;
+      if ($("#mac-forget")) $("#mac-forget").disabled = true;
+      try {
+        const answer = await macCall({ op, digest });
+        if (!answer.ok) throw Error();
+        if (!syncOpen(status)) return;
+        goBack();
+        toast(op === "pair" ? "\u05E7\u05D5\u05D3 \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05E0\u05E9\u05DE\u05E8. \u05DE\u05DE\u05EA\u05D9\u05E0\u05D9\u05DD \u05DC\u05DE\u05D7\u05E9\u05D1." : "\u05D4\u05DE\u05D7\u05E9\u05D1 \u05E0\u05D5\u05EA\u05E7");
+      } catch {
+        if (!syncOpen(status)) return;
+        field2.disabled = false;
+        field2.oninput();
+        if ($("#mac-forget")) $("#mac-forget").disabled = false;
+        status.textContent = "\u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05D0 \u05E2\u05D5\u05D3\u05DB\u05DF. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05D0\u05D9\u05E0\u05D8\u05E8\u05E0\u05D8 \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1.";
+      }
+    }
+    save.onclick = () => send("pair", field2.value.trim());
+    if (paired) $("#mac-forget").onclick = () => send("forget");
+  }
+  var bankSources = {
+    max: { name: "MAX", icon: "credit-card", note: "\u05E2\u05E1\u05E7\u05D0\u05D5\u05EA \u05D5\u05D6\u05D9\u05DB\u05D5\u05D9\u05D9\u05DD \u05D1\u05DB\u05E8\u05D8\u05D9\u05E1" },
+    mizrahi: {
+      name: "\u05DE\u05D6\u05E8\u05D7\u05D9 \u05D8\u05E4\u05D7\u05D5\u05EA",
+      icon: "landmark",
+      note: "\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA \u05E7\u05D1\u05E2 \u05D5\u05D7\u05D9\u05D5\u05D1\u05D9\u05DD \u05D1\u05E2\u05D5\u05F4\u05E9"
+    }
+  };
+  var possibleBill = (name) => /(?:^|[^a-z])max(?:$|[^a-z])|מקס(?:ימום|ימוס)?(?:\s|$|[-־])|לאומי קארד|כרטיסי? אשראי|חיוב אשראי|ישראכרט|כאל(?:\s|$)/i.test(
+    norm(name)
+  );
+  var syncErrors = {
+    offline: "\u05D0\u05D9\u05DF \u05EA\u05E9\u05D5\u05D1\u05D4 \u05DE\u05D4\u05BEMac. \u05D5\u05D3\u05D0\u05D5 \u05E9\u05D4\u05D5\u05D0 \u05E2\u05E8 \u05D5\u05E9\u05D4\u05D9\u05D9\u05E9\u05D5\u05DD Galidan Sync \u05E4\u05D5\u05E2\u05DC.",
+    browser: "\u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05DC\u05D4\u05E4\u05E2\u05D9\u05DC \u05D0\u05EA Chrome \u05D1\u05BEMac. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D9\u05D9\u05E9\u05D5\u05DD \u05D1\u05DE\u05D7\u05E9\u05D1.",
+    login: "\u05E0\u05D3\u05E8\u05E9 \u05D0\u05D9\u05DE\u05D5\u05EA \u05D1\u05D0\u05EA\u05E8 \u05D4\u05DE\u05E7\u05D5\u05E8. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05E4\u05E0\u05D9 \u05E0\u05D9\u05E1\u05D9\u05D5\u05DF \u05E0\u05D5\u05E1\u05E3.",
+    busy: "\u05D4\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05D4\u05E7\u05D5\u05D3\u05DD \u05E2\u05D3\u05D9\u05D9\u05DF \u05E4\u05E2\u05D9\u05DC \u05D0\u05D5 \u05D4\u05E1\u05EA\u05D9\u05D9\u05DD \u05DC\u05D0\u05D7\u05E8\u05D5\u05E0\u05D4. \u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1 \u05D1\u05E2\u05D5\u05D3 \u05D3\u05E7\u05D4.",
+    account: "\u05D4\u05D7\u05E9\u05D1\u05D5\u05DF \u05E9\u05D4\u05D5\u05D2\u05D3\u05E8 \u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8.",
+    not_configured: "\u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D8\u05E8\u05DD \u05D4\u05D5\u05D2\u05D3\u05E8.",
+    limit: "\u05E0\u05DE\u05E6\u05D0\u05D5 \u05D9\u05D5\u05EA\u05E8 \u05DE\u05D3\u05D9 \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D9\u05D9\u05D1\u05D0 \u05E7\u05D5\u05D1\u05E5 \u05D1\u05D7\u05DC\u05E7\u05D9\u05DD.",
+    provider: "\u05DC\u05D0 \u05D4\u05EA\u05E7\u05D1\u05DC \u05E4\u05D9\u05E8\u05D5\u05D8 \u05EA\u05E7\u05D9\u05DF. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05E0\u05E1\u05D5\u05EA \u05DE\u05D0\u05D5\u05D7\u05E8 \u05D9\u05D5\u05EA\u05E8 \u05D0\u05D5 \u05DC\u05D9\u05D9\u05D1\u05D0 \u05E7\u05D5\u05D1\u05E5."
+  };
+  function demoSync(source, m) {
+    const max = source === "max";
+    const sample = max ? [
+      ["\u05E9\u05D5\u05E4\u05E8\u05E1\u05DC", 32e3, 3],
+      ["\u05D3\u05DC\u05E7", 18e3, 7],
+      ["\u05D6\u05D9\u05DB\u05D5\u05D9 \u05E9\u05D5\u05E4\u05E8\u05E1\u05DC", -5e3, 8]
+    ] : [
+      ["\u05D4\u05D5\u05E8\u05D0\u05EA \u05E7\u05D1\u05E2 \u05E9\u05DB\u05D9\u05E8\u05D5\u05EA", 48e4, 1],
+      ["\u05D7\u05D9\u05D5\u05D1 MAX", 45e3, 10]
+    ];
+    return {
+      source,
+      month: m,
+      pending: max ? 1 : 0,
+      excluded: 0,
+      rows: sample.map(([name, amount, d], i) => ({
+        name,
+        amount,
+        date: m + "-" + pad(d),
+        billing: max ? shift(m, 1) + "-10" : null,
+        person: 0,
+        key: ((max ? "a" : "b") + m.replace("-", "") + i).padEnd(64, "0") + "-1",
+        uncertain: false,
+        installment: 0
+      }))
+    };
+  }
+  function syncOpen(node) {
+    return !!(state && !ending && !locked && dlg.open && !exiting && node?.isConnected);
+  }
+  async function syncPicker(target = month) {
+    const demo = state.mode === "demo", current = demo ? demoMonth : today().slice(0, 7);
+    const choices = Array.from({ length: 12 }, (_, i) => shift(current, -i));
+    if (!choices.includes(target)) choices.unshift(target);
+    modal(
+      "\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05D4\u05D5\u05E6\u05D0\u05D5\u05EA",
+      `
+    ${demo ? '<div class="tip">\u05DE\u05E6\u05D1 \u05D3\u05D5\u05D2\u05DE\u05D4 \xB7 \u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05DC\u05D4\u05DE\u05D7\u05E9\u05D4 \u05D1\u05DC\u05D1\u05D3, \u05DC\u05DC\u05D0 \u05E4\u05E0\u05D9\u05D9\u05D4 \u05DC\u05D1\u05E0\u05E7</div>' : ""}
+    ${field("\u05D7\u05D5\u05D3\u05E9 \u05DC\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF", select("sync-month", choices.map((m) => opt(m, label(m), target)).join("")))}
+    <div class="sync-sources"><b>\u05DE\u05D0\u05D9\u05E4\u05D4 \u05DC\u05E1\u05E0\u05DB\u05E8\u05DF?</b>
+    ${Object.entries(bankSources).map(
+        ([k, v]) => `<label class="sync-option">${icon(v.icon, 23)}<span><b>${v.name}</b><small>${v.note}</small></span><input type="checkbox" value="${k}" disabled></label>`
+      ).join("")}</div>
+    <small id="sync-state" role="status">\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D0\u05D9\u05DC\u05D5 \u05DE\u05E7\u05D5\u05E8\u05D5\u05EA \u05DE\u05D7\u05D5\u05D1\u05E8\u05D9\u05DD\u2026</small>
+    <button class="primary pill" id="sync-fetch" disabled>\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF</button>
+    ${demo ? btn("quick", "\u05D7\u05D6\u05E8\u05D4", "link") : '<button class="link" id="sync-file">' + icon("file-up", 17) + "\u05D9\u05D9\u05D1\u05D5\u05D0 \u05DE\u05E7\u05D5\u05D1\u05E5 \u05D1\u05DE\u05E7\u05D5\u05DD \u05E1\u05E0\u05DB\u05E8\u05D5\u05DF</button>"}`
+    );
+    const pick = $("#f-sync-month"), run = $("#sync-fetch"), status = $("#sync-state");
+    const inputs = [...dlg.querySelectorAll(".sync-option input")];
+    const chosen = () => inputs.filter((c) => c.checked && !c.disabled).map((c) => c.value);
+    let macStatus = null, sources = [], loading = true, failed = false;
+    const update = () => {
+      const m = pick.value;
+      const inRange = m <= current && m >= shift(current, -11);
+      run.textContent = "\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF " + label(m);
+      run.disabled = loading || !inRange || !chosen().length;
+      status.textContent = !inRange ? "\u05D0\u05E4\u05E9\u05E8 \u05DC\u05E1\u05E0\u05DB\u05E8\u05DF \u05D0\u05EA 12 \u05D4\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05D0\u05D7\u05E8\u05D5\u05E0\u05D9\u05DD. \u05DC\u05D7\u05D5\u05D3\u05E9 \u05D0\u05D7\u05E8 \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D9\u05D9\u05D1\u05D0 \u05E7\u05D5\u05D1\u05E5." : loading ? "\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D0\u05D9\u05DC\u05D5 \u05DE\u05E7\u05D5\u05E8\u05D5\u05EA \u05DE\u05D7\u05D5\u05D1\u05E8\u05D9\u05DD\u2026" : failed ? "\u05E9\u05D9\u05E8\u05D5\u05EA \u05D4\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05D0\u05D9\u05E0\u05D5 \u05D6\u05DE\u05D9\u05DF \u05DB\u05E8\u05D2\u05E2. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D9\u05D9\u05D1\u05D0 \u05E7\u05D5\u05D1\u05E5." : !sources.length ? macStatus?.online ? "\u05D4\u05E4\u05E2\u05D9\u05DC\u05D5 \u05DE\u05E7\u05D5\u05E8 \u05D1\u05BEMac \u05D5\u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05E8\u05E2\u05E0\u05D5\u05DF. \u05D0\u05E4\u05E9\u05E8 \u05D2\u05DD \u05DC\u05D9\u05D9\u05D1\u05D0 \u05E7\u05D5\u05D1\u05E5." : "\u05E2\u05D3\u05D9\u05D9\u05DF \u05D0\u05D9\u05DF \u05DE\u05E7\u05D5\u05E8\u05D5\u05EA \u05DE\u05D7\u05D5\u05D1\u05E8\u05D9\u05DD. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D9\u05D9\u05D1\u05D0 \u05E7\u05D5\u05D1\u05E5." : !chosen().length ? "\u05D1\u05D7\u05E8\u05D5 \u05DC\u05E4\u05D7\u05D5\u05EA \u05DE\u05E7\u05D5\u05E8 \u05D0\u05D7\u05D3." : "\u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4 \u05EA\u05D5\u05DB\u05DC\u05D5 \u05DC\u05D1\u05D3\u05D5\u05E7 \u05D0\u05EA \u05D4\u05EA\u05E0\u05D5\u05E2\u05D5\u05EA. \u05E8\u05E7 \u05D4\u05D7\u05D5\u05D3\u05E9 \u05E9\u05E0\u05D1\u05D7\u05E8 \u05D9\u05E2\u05D5\u05D3\u05DB\u05DF.";
+    };
+    pick.onchange = update;
+    inputs.forEach((c) => c.onchange = update);
+    if (!demo) $("#sync-file").onclick = () => importer("card", pick.value);
+    run.onclick = () => {
+      if (!run.disabled) fetchMonth(pick.value, chosen(), demo);
+    };
+    update();
+    try {
+      const response = demo ? { sources: Object.keys(bankSources) } : false ? await request(bankPath, { action: "sources" }) : macStatus = await macCall({ op: "sources" });
+      sources = Object.keys(bankSources).filter(
+        (k) => Array.isArray(response.sources) && response.sources.includes(k)
+      );
+    } catch (e) {
+      if (e.message === "denied" && syncOpen(run)) return leaveHousehold(true);
+      failed = true;
+    }
+    if (!syncOpen(run)) return;
+    loading = false;
+    if (macStatus) {
+      const box = document.createElement("div");
+      box.className = "mac-line";
+      const note = document.createElement("small");
+      note.textContent = macStatus.online ? "\u05D4\u05BEMac \u05DE\u05D7\u05D5\u05D1\u05E8" : macStatus.paired ? "\u05DE\u05DE\u05EA\u05D9\u05E0\u05D9\u05DD \u05DC\u05BEMac \xB7 \u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA Galidan Sync" : "\u05D0\u05D9\u05DF \u05DE\u05D7\u05E9\u05D1 \u05DE\u05D7\u05D5\u05D1\u05E8";
+      box.append(note);
+      if (slot === 1) {
+        const manage = document.createElement("button");
+        manage.className = "link";
+        manage.id = "mac-manage";
+        manage.textContent = macStatus.paired ? "\u05E0\u05D9\u05D4\u05D5\u05DC \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8" : "\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D4\u05BEMac";
+        manage.onclick = () => manageMac(pick.value, macStatus.paired);
+        box.append(manage);
+      }
+      status.before(box);
+      if (macStatus.paired) {
+        const refresh2 = document.createElement("button");
+        refresh2.id = "mac-refresh";
+        refresh2.className = "link";
+        refresh2.textContent = "\u05E8\u05E2\u05E0\u05D5\u05DF";
+        refresh2.onclick = () => syncPicker(pick.value);
+        box.append(refresh2);
+      }
+    }
+    if (!demo && !sources.length) {
+      run.remove();
+      const file = $("#sync-file");
+      file.className = "primary pill";
+      file.innerHTML = icon("file-up", 18) + "\u05D9\u05D9\u05D1\u05D5\u05D0 \u05DE\u05E7\u05D5\u05D1\u05E5";
+      const preview = document.createElement("button");
+      preview.type = "button";
+      preview.id = "sync-demo";
+      preview.className = "link";
+      preview.textContent = "\u05E0\u05D9\u05E1\u05D9\u05D5\u05DF \u05E2\u05DD \u05E0\u05EA\u05D5\u05E0\u05D9 \u05D3\u05D5\u05D2\u05DE\u05D4";
+      preview.onclick = () => {
+        if (!syncOpen(preview) || state.mode !== "real") return;
+        enter("demo");
+        syncPicker(demoMonth);
+      };
+      file.after(preview);
+    }
+    for (const c of inputs) {
+      c.disabled = !sources.includes(c.value);
+      c.checked = !c.disabled;
+      if (c.disabled)
+        c.closest("label").querySelector("small").textContent = failed ? "\u05DC\u05D0 \u05D6\u05DE\u05D9\u05DF" : "\u05D8\u05E8\u05DD \u05D7\u05D5\u05D1\u05E8";
+    }
+    update();
+  }
+  function validFeed(result, source, m, demo) {
+    const count = (n) => Number.isSafeInteger(n) && n >= 0;
+    if (result?.source !== source || result.month !== m || !Array.isArray(result.rows) || result.rows.length > 1500 || !count(result.pending) || !count(result.excluded))
+      return false;
+    const keys = /* @__PURE__ */ new Set();
+    for (const r of result.rows) {
+      if (!r || !/^[a-f0-9]{64}-[1-9]\d{0,3}$/.test(r.key) || keys.has(r.key) || typeof r.date !== "string" || getDate(r.date) !== r.date || !r.date.startsWith(m) || !demo && r.date > today() || typeof r.name !== "string" || !r.name.trim() || r.name.length > 120 || !Number.isSafeInteger(r.amount) || !r.amount || Math.abs(r.amount) > 99999999900 || ![0, 1, 2].includes(r.person) || typeof r.uncertain !== "boolean" || !count(r.installment) || (source === "max" ? !r.billing || getDate(r.billing) !== r.billing : r.billing !== null))
+        return false;
+      keys.add(r.key);
+    }
+    return true;
+  }
+  async function fetchMonth(m, sources, demo) {
+    const owner = data();
+    modal(
+      "\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF " + label(m),
+      '<p role="status" id="sync-progress"></p><small>\u05E1\u05D2\u05D9\u05E8\u05D4 \u05EA\u05D1\u05D8\u05DC \u05D0\u05EA \u05D4\u05EA\u05E6\u05D5\u05D2\u05D4. \u05E9\u05D5\u05DD \u05EA\u05E0\u05D5\u05E2\u05D4 \u05DC\u05D0 \u05EA\u05D9\u05E9\u05DE\u05E8 \u05DC\u05DC\u05D0 \u05D0\u05D9\u05E9\u05D5\u05E8.</small>'
+    );
+    const progress = $("#sync-progress"), feeds = [], notes = [];
+    for (const source of sources) {
+      const name = bankSources[source].name;
+      progress.textContent = "\u05DE\u05E7\u05D1\u05DC\u05D9\u05DD \u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05DE\u05BE" + name + "\u2026";
+      try {
+        const feed = demo ? demoSync(source, m) : false ? await request(bankPath, { source, month: m }, 13e4) : await fromMac(source, m, progress);
+        if (!syncOpen(progress) || owner !== data()) return;
+        if (!validFeed(feed, source, m, demo)) {
+          const key = feed?.error;
+          notes.push(
+            name + " \xB7 " + (Object.hasOwn(syncErrors, key) ? syncErrors[key] : syncErrors.provider)
+          );
+        } else feeds.push(feed);
+      } catch (e) {
+        if (!syncOpen(progress) || owner !== data()) return;
+        if (e.message === "denied") return leaveHousehold(true);
+        notes.push(name + " \xB7 " + syncErrors.provider);
+      }
+    }
+    if (!syncOpen(progress)) return;
+    previewSync(m, feeds, notes);
+  }
+  function reconcile(m, feeds, notes) {
+    const before = data().rows, known = /* @__PURE__ */ new Map(), ignored = new Set(
+      Array.isArray(data().ignoredSync) ? data().ignoredSync : []
+    );
+    for (const r of before) if (r.sync?.key) known.set(r.sync.key, r);
+    const candidates = [], bills = [], cycle = /* @__PURE__ */ new Map(), matched = /* @__PURE__ */ new Set();
+    let existing = 0;
+    for (const r of before)
+      if (r.sync?.source === "max")
+        cycle.set(r.sync.key, { date: r.sync.billing, amount: r.sync.amount });
+    for (const f of feeds) {
+      const source = f.source, provider = bankSources[source].name;
+      if (f.pending)
+        notes.push(
+          provider + " \xB7 " + (f.pending === 1 ? "\u05EA\u05E0\u05D5\u05E2\u05D4 \u05D0\u05D7\u05EA \u05DE\u05DE\u05EA\u05D9\u05E0\u05D4 \u05DC\u05D0\u05D9\u05E9\u05D5\u05E8 \u05D5\u05DC\u05D0 \u05E0\u05DB\u05DC\u05DC\u05D4" : f.pending + " \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05DE\u05DE\u05EA\u05D9\u05E0\u05D5\u05EA \u05DC\u05D0\u05D9\u05E9\u05D5\u05E8 \u05D5\u05DC\u05D0 \u05E0\u05DB\u05DC\u05DC\u05D5")
+        );
+      if (f.excluded)
+        notes.push(
+          provider + " \xB7 " + f.excluded + " \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05D1\u05DE\u05D8\u05D1\u05E2 \u05D0\u05D7\u05E8 \u05D0\u05D5 \u05E2\u05DD \u05E4\u05E8\u05D8\u05D9\u05DD \u05D7\u05E1\u05E8\u05D9\u05DD \u05DC\u05D0 \u05E0\u05DB\u05DC\u05DC\u05D5"
+        );
+      for (const t of f.rows) {
+        const key = source + "-" + t.key, old = known.get(key);
+        if (source === "max")
+          cycle.set(key, { date: t.billing, amount: t.amount });
+        if (ignored.has(key)) {
+          existing++;
+          continue;
+        }
+        const sync = {
+          source,
+          key,
+          amount: t.amount,
+          billing: t.billing,
+          date: t.date
+        };
+        if (old && old.sync.amount === t.amount && old.sync.date === t.date && old.sync.billing === t.billing) {
+          existing++;
+          continue;
+        }
+        if (old && (!old.date.startsWith(m) || old.sync.date !== t.date)) {
+          notes.push(
+            provider + " \xB7 " + t.name + " \xB7 \u05D4\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05E9\u05EA\u05E0\u05D4. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05EA\u05E0\u05D5\u05E2\u05D4 \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9\u05EA"
+          );
+          continue;
+        }
+        if (source === "mizrahi" && possibleBill(t.name)) {
+          bills.push(t);
+          continue;
+        }
+        const manual = before.some(
+          (r) => r !== old && r.date === t.date && (r.amount === t.amount && (!r.sync || norm(r.name) === norm(t.name)) || r.sync?.source === source && norm(r.name) === norm(t.name))
+        );
+        const suggested = old?.cat ?? guess(t.name);
+        const category2 = cat(suggested) && expense(cat(suggested)) ? suggested : "other";
+        const rent = category2 === "rent";
+        const method = source === "max" ? 0 : rent || /הוראת קבע|הו״ק|הרשאה/.test(t.name) ? 2 : 1;
+        if (old && !expense(cat(old.cat))) {
+          notes.push(
+            provider + " \xB7 " + t.name + " \xB7 \u05D4\u05E1\u05D9\u05D5\u05D5\u05D2 \u05D4\u05E9\u05EA\u05E0\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05EA\u05E0\u05D5\u05E2\u05D4 \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9\u05EA"
+          );
+          continue;
+        }
+        const flag = old ? "\u05E2\u05D3\u05DB\u05D5\u05DF \u05EA\u05E0\u05D5\u05E2\u05D4 \u05E7\u05D9\u05D9\u05DE\u05EA \xB7 \u05D4\u05E1\u05DB\u05D5\u05DD \u05D4\u05E7\u05D5\u05D3\u05DD " + (hidden ? "\u2022\u2022\u2022\u2022" : money(old.amount)) : manual ? "\u05EA\u05E0\u05D5\u05E2\u05D4 \u05D3\u05D5\u05DE\u05D4 \u05DB\u05D1\u05E8 \u05E0\u05E8\u05E9\u05DE\u05D4 \u05D1\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05D6\u05D4 \xB7 \u05D1\u05D3\u05E7\u05D5 \u05DB\u05E4\u05D9\u05DC\u05D5\u05EA" : t.uncertain ? "\u05DE\u05D6\u05D4\u05D4 \u05DC\u05D0 \u05D5\u05D3\u05D0\u05D9 \xB7 \u05D1\u05D3\u05E7\u05D5 \u05DB\u05E4\u05D9\u05DC\u05D5\u05EA" : source === "mizrahi" && t.amount < 0 ? "\u05D6\u05D9\u05DB\u05D5\u05D9 \u05D1\u05E0\u05E7\u05D0\u05D9 \xB7 \u05E1\u05DE\u05E0\u05D5 \u05E8\u05E7 \u05D0\u05DD \u05D6\u05D4 \u05D4\u05D7\u05D6\u05E8 \u05D4\u05D5\u05E6\u05D0\u05D4" : source === "mizrahi" && !rent ? "\u05D1\u05D3\u05E7\u05D5 \u05E9\u05D6\u05D5 \u05D4\u05D5\u05E6\u05D0\u05D4 \u05D9\u05E9\u05D9\u05E8\u05D4 \u05D5\u05DC\u05D0 \u05D4\u05E2\u05D1\u05E8\u05D4 \u05D0\u05D5 \u05D7\u05D9\u05D5\u05D1 \u05DB\u05E8\u05D8\u05D9\u05E1" : category2 === "other" ? "\u05D1\u05D7\u05E8\u05D5 \u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4 \u05D5\u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05EA\u05E0\u05D5\u05E2\u05D4" : "";
+        candidates.push({ ...t, old, category: category2, flag, sync, method, provider });
+      }
+    }
+    for (const bill of bills) {
+      const net = sum([...cycle.values()].filter((r) => r.date === bill.date));
+      const exact = /max|מקס|לאומי קארד/i.test(bill.name) && net === bill.amount && net !== 0 && !matched.has(bill.date) && bills.filter((b) => b.date === bill.date).length === 1;
+      if (exact) matched.add(bill.date);
+      notes.push(
+        short(bill.date) + " \xB7 " + bill.name + " " + (hidden ? "\u2022\u2022\u2022\u2022" : money(bill.amount)) + " \xB7 " + (exact ? "\u05E0\u05DE\u05E6\u05D0\u05D4 \u05D4\u05EA\u05D0\u05DE\u05D4 \u05DC\u05E1\u05DB\u05D5\u05DD \u05E2\u05E1\u05E7\u05D0\u05D5\u05EA MAX. \u05DC\u05D0 \u05E0\u05D5\u05E1\u05E3 \u05E9\u05D5\u05D1" : "\u05D7\u05D9\u05D5\u05D1 \u05DB\u05E8\u05D8\u05D9\u05E1 \u05D0\u05E4\u05E9\u05E8\u05D9. \u05DC\u05D0 \u05E0\u05DB\u05DC\u05DC, \u05D9\u05E9 \u05DC\u05D1\u05D3\u05D5\u05E7 \u05DE\u05D5\u05DC \u05D4\u05E4\u05D9\u05E8\u05D5\u05D8")
+      );
+    }
+    if (existing)
+      notes.push(
+        existing === 1 ? "\u05EA\u05E0\u05D5\u05E2\u05D4 \u05E9\u05DB\u05D1\u05E8 \u05D8\u05D5\u05E4\u05DC\u05D4 \u05DC\u05D0 \u05E0\u05D5\u05E1\u05E4\u05D4 \u05E9\u05D5\u05D1" : existing + " \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05E9\u05DB\u05D1\u05E8 \u05D8\u05D5\u05E4\u05DC\u05D5 \u05DC\u05D0 \u05E0\u05D5\u05E1\u05E4\u05D5 \u05E9\u05D5\u05D1"
+      );
+    return candidates;
+  }
+  function previewSync(m, feeds, notes) {
+    const list = reconcile(m, feeds, notes);
+    const categories2 = data().cats.filter(expense);
+    const header = state.mode === "demo" ? "<small>\u05E0\u05EA\u05D5\u05E0\u05D9 \u05D3\u05D5\u05D2\u05DE\u05D4 \u05D1\u05DC\u05D1\u05D3</small>" : "";
+    const summary2 = notes.map((n) => "<li>" + esc(n) + "</li>").join("");
+    const retry = '<button id="sync-return" class="link">\u05D7\u05D6\u05E8\u05D4 \u05DC\u05D1\u05D7\u05D9\u05E8\u05EA \u05DE\u05E7\u05D5\u05E8\u05D5\u05EA</button>';
+    const title = !feeds.length ? "\u05D4\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05DC\u05D0 \u05D4\u05D5\u05E9\u05DC\u05DD" : list.length ? "\u05D1\u05D3\u05D9\u05E7\u05D4 \u05DC\u05E4\u05E0\u05D9 \u05E9\u05DE\u05D9\u05E8\u05D4" : "\u05D0\u05D9\u05DF \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05D7\u05D3\u05E9\u05D5\u05EA \u05DC\u05D1\u05D7\u05D9\u05E8\u05D4";
+    modal(
+      title,
+      `${header}<b>${label(m)} \xB7 ${feeds.map((f) => bankSources[f.source].name).join(" + ") || "\u05DC\u05D0 \u05D4\u05EA\u05E7\u05D1\u05DC\u05D5 \u05E0\u05EA\u05D5\u05E0\u05D9\u05DD"}</b>
+    ${summary2 ? '<ul class="sync-notes">' + summary2 + "</ul>" : ""}
+    ${list.length ? `<div class="sync-bar"><div id="sync-count" aria-live="polite"></div><button class="primary pill" id="sync-apply">\u05E2\u05D3\u05DB\u05D5\u05DF \u05D1\u05E4\u05D5\u05E2\u05DC</button></div>
+    <div class="sync-items">${list.map(
+        (r, i) => `<div class="sync-item">
+    <label class="sync-option"><input type="checkbox" ${r.flag ? "" : "checked"}><span><b>${esc(r.old?.name ?? r.name)}</b><small>${r.provider} \xB7 ${short(r.date)}${r.installment ? " \xB7 \u05EA\u05E9\u05DC\u05D5\u05DD " + r.installment : ""}</small></span>${val(r.amount)}</label>
+    ${r.flag ? '<small class="sync-flag">' + esc(r.flag) + "</small>" : ""}
+    <div class="fields"><select aria-label="\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4 \u05DC\u05EA\u05E0\u05D5\u05E2\u05D4 ${i + 1}">${catopts(r.category, categories2)}</select><select aria-label="\u05E9\u05D9\u05D5\u05DA \u05DC\u05EA\u05E0\u05D5\u05E2\u05D4 ${i + 1}">${options(people, r.old?.person ?? r.person)}</select></div></div>`
+      ).join("")}</div>` : ""}
+    ${retry}`
+    );
+    $("#sync-return").onclick = () => syncPicker(m);
+    if (!list.length) return;
+    const submit = $("#sync-apply");
+    const controls = [...dlg.querySelectorAll(".sync-item")].map((e) => [
+      ...e.querySelectorAll("input,select")
+    ]);
+    const picked = () => list.filter((_, i) => controls[i][0].checked);
+    function count() {
+      const items = picked();
+      $("#sync-count").innerHTML = items.length + " \u05E0\u05D1\u05D7\u05E8\u05D5 \xB7 " + val(sum(items, (r) => r.amount - (r.old?.amount ?? 0)));
+      submit.disabled = !items.length;
+    }
+    $(".sync-items").onchange = count;
+    count();
+    submit.onclick = async () => {
+      if (submit.disabled || !syncOpen(submit)) return;
+      const chosen = list.flatMap((r, i) => {
+        const [check, category2, who] = controls[i];
+        return check.checked ? [{ r, cat: category2.value, person: +who.value }] : [];
+      });
+      for (const group of controls) for (const el of group) el.disabled = true;
+      submit.disabled = true;
+      if (state.mode === "real") {
+        try {
+          await queue;
+          if (!syncOpen(submit)) return;
+          const remote2 = await readBudget(state.rev);
+          if (!syncOpen(submit)) return;
+          if (remote2.rev !== state.rev)
+            return modal(
+              "\u05D4\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D4\u05E9\u05EA\u05E0\u05D4",
+              "<p>\u05E2\u05D5\u05D3\u05DB\u05DF \u05DE\u05DE\u05DB\u05E9\u05D9\u05E8 \u05D0\u05D7\u05E8. \u05E1\u05D2\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D7\u05DC\u05D5\u05DF \u05D5\u05E1\u05E0\u05DB\u05E8\u05E0\u05D5 \u05E9\u05D5\u05D1 \u05DC\u05D0\u05D7\u05E8 \u05D4\u05E8\u05E2\u05E0\u05D5\u05DF.</p>" + btn("close", "\u05E1\u05D2\u05D9\u05E8\u05D4", "primary pill")
+            );
+        } catch (e) {
+          if (!syncOpen(submit)) return;
+          if (e.message === "denied") return leaveHousehold(true);
+          return modal(
+            "\u05DC\u05D0 \u05D1\u05D5\u05E6\u05E2 \u05E2\u05D3\u05DB\u05D5\u05DF",
+            "<p>\u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05DC\u05D0\u05DE\u05EA \u05D0\u05EA \u05D4\u05D2\u05E8\u05E1\u05D4 \u05D4\u05E2\u05D3\u05DB\u05E0\u05D9\u05EA. \u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1 \u05DE\u05D0\u05D5\u05D7\u05E8 \u05D9\u05D5\u05EA\u05E8.</p>" + btn("sync", "\u05D7\u05D6\u05E8\u05D4 \u05DC\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF", "link")
+          );
+        }
+      }
+      for (const { r, cat: category2, person: person2 } of chosen) {
+        const row = r.old ?? {
+          id: id(),
+          date: r.date,
+          name: r.name,
+          method: r.method
+        };
+        Object.assign(row, {
+          cat: category2,
+          amount: r.amount,
+          person: person2,
+          sync: r.sync
+        });
+        if (!r.old) data().rows.push(row);
+        if (norm(row.name) !== "__proto__")
+          data().rules[norm(row.name)] = category2;
+      }
+      month = m;
+      go("home");
+      persist(chosen.length + " \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05E2\u05D5\u05D3\u05DB\u05E0\u05D5");
+    };
   }
   var moving = () => typeof Element.prototype.animate === "function" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   var easeOut = "cubic-bezier(.19,.82,.24,1)";
@@ -10119,7 +10592,7 @@ ${suffix}`;
       }
     };
   }
-  async function request(path, body) {
+  async function request(path, body, timeout = 2e4) {
     const {
       data: { session }
     } = await auth.getSession();
@@ -10129,7 +10602,7 @@ ${suffix}`;
       cache: "no-store",
       credentials: "omit",
       redirect: "error",
-      signal: AbortSignal.timeout(2e4),
+      signal: AbortSignal.timeout(timeout),
       headers: {
         apikey: publishable,
         Authorization: "Bearer " + session.access_token,
@@ -10158,11 +10631,11 @@ ${suffix}`;
         "/storage/v1/object/authenticated/galidan-art/family.json"
       );
       if (ending) return;
-      for (const [path, b64] of Object.entries(files)) {
-        if (!/^(family\.webp|art\/[a-z]+\.(webp|png))$/.test(path) || typeof b64 !== "string")
+      for (const [path, b642] of Object.entries(files)) {
+        if (!/^(family\.webp|art\/[a-z]+\.(webp|png))$/.test(path) || typeof b642 !== "string")
           continue;
         const blob = new Blob(
-          [Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))],
+          [Uint8Array.from(atob(b642), (c) => c.charCodeAt(0))],
           { type: "image/" + path.split(".").pop() }
         );
         artUrls.set(path, URL.createObjectURL(blob));
@@ -10890,6 +11363,8 @@ ${suffix}`;
           "\u05DE\u05D7\u05D9\u05E7\u05EA \u05EA\u05E0\u05D5\u05E2\u05D4",
           "\u05DC\u05DE\u05D7\u05D5\u05E7 \u05D0\u05EA " + esc(r.name) + " \u05DE\u05D4\u05EA\u05E0\u05D5\u05E2\u05D5\u05EA?",
           () => {
+            if (hosted && r.sync?.key)
+              (data().ignoredSync ??= []).push(r.sync.key);
             data().rows = data().rows.filter((x) => x.id !== k);
             done("\u05D4\u05EA\u05E0\u05D5\u05E2\u05D4 \u05E0\u05DE\u05D7\u05E7\u05D4");
           },

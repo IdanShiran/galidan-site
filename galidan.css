@@ -3503,3 +3503,100 @@ dialog:has(.settings-content) .ib::after {
   min-width: 44px;
   flex-shrink: 0;
 }
+
+/* Monthly sync uses the existing sheet, typography and native controls. */
+.sync-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  font-size: 1rem;
+  gap: 12px;
+  min-height: 48px;
+  padding: 14px 0;
+  cursor: pointer;
+}
+.sync-option span,
+.sync-notes {
+  overflow-wrap: anywhere;
+}
+.sync-option small {
+  display: block;
+  font-weight: 450;
+  margin-top: 2px;
+}
+.sync-option svg {
+  color: var(--action);
+}
+.sync-option:has(input:disabled) {
+  color: var(--sub);
+  cursor: default;
+}
+.sync-sources,
+.sync-notes {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--wash);
+}
+.sync-sources .sync-option:last-child {
+  padding-bottom: 2px;
+}
+.sync-option + .sync-option,
+.sync-item + .sync-item {
+  border-top: 1px solid var(--edge);
+}
+.sync-notes {
+  list-style: none;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.sync-notes li + li {
+  margin-top: 6px;
+}
+.sync-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+  padding: 10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--edge);
+}
+.sync-bar button {
+  min-height: 44px;
+  padding: 9px 16px;
+}
+.sync-item {
+  padding-bottom: 16px;
+}
+.sync-item .fields {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.sync-item .sync-flag {
+  display: block;
+  color: #854911;
+  margin: -4px 0 8px;
+}
+.sync-item .num {
+  font-weight: 700;
+}
+
+.mac-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.mac-line small {
+  flex: 1 1 115px;
+}
+.mac-line .link {
+  min-height: 44px;
+  width: auto;
+  padding: 4px 0;
+}
