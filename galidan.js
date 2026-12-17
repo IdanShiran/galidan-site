@@ -9197,7 +9197,7 @@ ${suffix}`;
    <strong>\u05E6\u05E8\u05D9\u05DB\u05D9\u05DD \u05D0\u05EA \u05D4\u05E4\u05D9\u05E8\u05D5\u05D8?</strong>
    <div class="provider-pair">${sources.map(([name, ic, web, app]) => anchor(apple ? app : web, icon(ic, 19) + "<bdi>" + name + "</bdi>" + icon("arrow-up-left", 15), (apple ? "\u05E4\u05EA\u05D9\u05D7\u05EA \u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D9\u05EA " : "\u05E4\u05EA\u05D9\u05D7\u05EA \u05D0\u05EA\u05E8 ") + name)).join("")}</div>
    ${apple ? '<div class="provider-web">\u05DC\u05D0 \u05E0\u05E4\u05EA\u05D7? \u05DB\u05E0\u05D9\u05E1\u05D4 \u05DC\u05D0\u05EA\u05E8 ' + sources.map(([name, , web]) => anchor(web, "<bdi>" + name + "</bdi>", "\u05E4\u05EA\u05D9\u05D7\u05EA \u05D0\u05EA\u05E8 " + name)).join(" \xB7 ") + "</div>" : ""}
-   <small>\u05D7\u05D6\u05E8\u05D5 \u05DC\u05DB\u05D0\u05DF \u05DB\u05D3\u05D9 \u05DC\u05D4\u05D3\u05D1\u05D9\u05E7 \u05D0\u05D5 \u05DC\u05D1\u05D7\u05D5\u05E8 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5. \u05D0\u05D9\u05DF \u05DC\u05D2\u05DC\u05D9\u05D3\u05DF \u05D2\u05D9\u05E9\u05D4 \u05DC\u05D7\u05E9\u05D1\u05D5\u05DF.</small>
+   <small>\u05D7\u05D6\u05E8\u05D5 \u05DC\u05DB\u05D0\u05DF \u05D5\u05D1\u05D7\u05E8\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5. \u05D0\u05D9\u05DF \u05DC\u05D2\u05DC\u05D9\u05D3\u05DF \u05D2\u05D9\u05E9\u05D4 \u05DC\u05D7\u05E9\u05D1\u05D5\u05DF.</small>
    </section>`;
   }
   var statementTypes = /* @__PURE__ */ new Map([
@@ -9286,49 +9286,6 @@ ${suffix}`;
     }
     return tableMarkup(html);
   }
-  async function clipboardReports(items) {
-    const files = [];
-    for (const item of items) {
-      const formats = Array.from(item.types || []);
-      const rank = (t) => {
-        const type = reportType(t), ext = statementTypes.get(type);
-        if (ext && !type.startsWith("image/")) return 0;
-        if ([
-          "application/octet-stream",
-          "application/zip",
-          "public.data",
-          "public.zip-archive",
-          "com.pkware.zip-archive",
-          ""
-        ].includes(type))
-          return 1;
-        if (type === "text/plain" || type === "public.utf8-plain-text") return 2;
-        if (type === "text/html") return 3;
-        return ext ? 4 : 5;
-      };
-      let file, preview = false;
-      for (const type of formats.sort((a, b) => rank(a) - rank(b))) {
-        const priority = rank(type);
-        if (priority === 5 || priority === 4 && preview) continue;
-        try {
-          const part = await item.getType(type);
-          if (priority === 2 || priority === 3) {
-            if (part.size > 29e6) throw Error("size");
-            const text = await part.text();
-            if (/\.(xlsx?|pdf|csv|tsv)\b/i.test(text)) preview = true;
-            file = priority === 2 ? pastedTable(text) : tableMarkup(text);
-          } else file = await pastedReport(part, type);
-          if (file) break;
-        } catch (e) {
-          if (e.message === "size") throw e;
-        }
-      }
-      if (!file) throw Error("unsupported");
-      files.push(file);
-    }
-    if (!files.length) throw Error("empty");
-    return files;
-  }
   function reportTransfer(clip) {
     const files = Array.from(clip?.files || []);
     for (const item of clip?.items || []) {
@@ -9352,79 +9309,9 @@ ${suffix}`;
     ) : files;
     return Promise.all(wanted.map((f) => pastedReport(f)));
   }
-  function bindReportPaste(run) {
-    const button = $("#paste-report"), status = $("#paste-help"), tips = $("#paste-iphone");
-    const active = () => dlg.open && button.isConnected && !dlg.classList.contains("leaving");
-    let pending2 = false;
-    async function accept(getFiles) {
-      if (!active() || pending2) return;
-      pending2 = true;
-      button.disabled = true;
-      status.hidden = false;
-      if (tips) tips.hidden = true;
-      status.textContent = "\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D0\u05EA \u05EA\u05D5\u05DB\u05DF \u05D4\u05DC\u05D5\u05D7 \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8\u2026";
-      try {
-        const files = await getFiles();
-        if (active()) {
-          status.hidden = true;
-          await run(files);
-        }
-      } catch (e) {
-        if (!active()) return;
-        if (e.message === "size") status.textContent = "\u05D1\u05D7\u05E8\u05D5 \u05E7\u05D5\u05D1\u05E5 \u05E2\u05D3 20 \u05DE\u05F4\u05D1.";
-        else {
-          status.textContent = e.name === "NotAllowedError" || e.message === "permission" ? "\u05DC\u05D0 \u05D4\u05EA\u05E7\u05D1\u05DC\u05D4 \u05D4\u05E8\u05E9\u05D0\u05EA \u05D4\u05D3\u05D1\u05E7\u05D4. \u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1 \u05D5\u05D0\u05E9\u05E8\u05D5 \u05D4\u05D3\u05D1\u05E7\u05D4, \u05D0\u05D5 \u05D1\u05D7\u05E8\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5 \u05DC\u05DE\u05E2\u05DC\u05D4." : onApple() ? "\u05D4\u05D3\u05E4\u05D3\u05E4\u05DF \u05DC\u05D0 \u05D4\u05E2\u05D1\u05D9\u05E8 \u05D0\u05EA \u05D4\u05DE\u05E1\u05DE\u05DA. \u05D2\u05DD \u05D0\u05DD \u05D4\u05E7\u05D5\u05D1\u05E5 \u05DE\u05D5\u05E4\u05D9\u05E2 \u05D1\u05F4\u05E4\u05EA\u05E7\u05D9\u05DD\u05F4, \u05D9\u05D9\u05EA\u05DB\u05DF \u05E9\u05D4\u05D0\u05EA\u05E8 \u05E7\u05D9\u05D1\u05DC \u05E8\u05E7 \u05E9\u05DD \u05D0\u05D5 \u05E7\u05D9\u05E9\u05D5\u05E8." : "\u05DC\u05D0 \u05D4\u05EA\u05E7\u05D1\u05DC \u05E7\u05D5\u05D1\u05E5 \u05E0\u05EA\u05DE\u05DA. \u05D4\u05E2\u05EA\u05D9\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5 \u05E2\u05E6\u05DE\u05D5 \u05D0\u05D5 \u05D8\u05D1\u05DC\u05D4 \u05E2\u05DD \u05DB\u05D5\u05EA\u05E8\u05D5\u05EA, \u05D5\u05DC\u05D0 \u05E8\u05E7 \u05E9\u05DD \u05D0\u05D5 \u05E7\u05D9\u05E9\u05D5\u05E8.";
-          if (tips) tips.hidden = false;
-        }
-      } finally {
-        pending2 = false;
-        button.disabled = false;
-      }
-    }
-    const acceptTransfer = (clip) => accept(() => reportTransfer(clip));
-    button.onpaste = (e) => {
-      e.preventDefault();
-      acceptTransfer(e.clipboardData);
-    };
-    button.onclick = () => {
-      if (!active() || pending2) return;
-      if (onApple() && typeof document.execCommand === "function") {
-        const target = document.createElement("span");
-        target.contentEditable = "true";
-        target.inputMode = "none";
-        target.className = "paste-anchor";
-        target.tabIndex = -1;
-        target.setAttribute("aria-label", "\u05D4\u05D3\u05D1\u05E7\u05EA \u05DE\u05E1\u05DE\u05DA");
-        button.after(target);
-        let handled = false;
-        target.onpaste = (e) => {
-          handled = true;
-          button.onpaste(e);
-        };
-        try {
-          target.focus({ preventScroll: true });
-          document.execCommand("paste");
-        } catch {
-        } finally {
-          target.remove();
-          if (active() && !pending2) button.focus({ preventScroll: true });
-        }
-        if (handled || pending2 || !active()) return;
-      }
-      accept(async () => {
-        if (navigator.clipboard?.read)
-          return clipboardReports(await navigator.clipboard.read());
-        if (navigator.clipboard?.readText)
-          return [pastedTable(await navigator.clipboard.readText())];
-        throw Error("permission");
-      });
-    };
-    return acceptTransfer;
-  }
   document.addEventListener("paste", (e) => {
-    const target = $("#paste-report");
-    if (dlg.open && target && !e.defaultPrevented && target.onpaste)
-      target.onpaste(e);
+    const target = $("#drop");
+    if (dlg.open && !e.defaultPrevented && target?.onpaste) target.onpaste(e);
   });
   function importer(start = "card") {
     modal(
@@ -9434,17 +9321,6 @@ ${suffix}`;
  <div class="fields">${field("\u05E1\u05D5\u05D2 \u05D4\u05E7\u05D5\u05D1\u05E5", select("mode", opt("card", "\u05D0\u05E9\u05E8\u05D0\u05D9 \u05D0\u05D5 \u05D1\u05E0\u05E7", "card") + opt("salary", "\u05EA\u05DC\u05D5\u05E9 \u05E9\u05DB\u05E8", "")))}${field("\u05E9\u05D9\u05D5\u05DA", select("owner", options(people, 0)))}</div>
  <button type="button" class="drop statement-drop" id="drop">${icon("cloud-upload", 28)}<strong>\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D1\u05E6\u05D9\u05DD \u05D0\u05D5 \u05EA\u05DE\u05D5\u05E0\u05D5\u05EA</strong><small dir="ltr">Excel \xB7 CSV \xB7 PDF \xB7 JPG \xB7 PNG \xB7 TXT</small></button>
  <input id="upload" type="file" hidden multiple accept=".csv,.xls,.xlsx,.pdf,.jpg,.jpeg,.png,.webp,.txt,.tsv">
- <button type="button" class="pill glass" id="paste-report" aria-describedby="paste-help">${icon("clipboard-paste", 20)}\u05D4\u05D3\u05D1\u05E7\u05EA \u05DE\u05E1\u05DE\u05DA \u05DE\u05D4\u05DC\u05D5\u05D7</button>
- <small id="paste-help" role="status" hidden></small>
- ${onApple() ? `<details class="file-details" id="paste-iphone" hidden>
- <summary>\u05D0\u05D9\u05DA \u05DE\u05E2\u05D1\u05D9\u05E8\u05D9\u05DD Excel \u05DE\u05D4\u05D0\u05D9\u05D9\u05E4\u05D5\u05DF \u05D1\u05DC\u05D9 \u05DC\u05E9\u05DE\u05D5\u05E8 \u05E7\u05D5\u05D1\u05E5?</summary>
- <p>\u05DC\u05D7\u05E6\u05D5 \u05DC\u05D7\u05D9\u05E6\u05D4 \u05D0\u05E8\u05D5\u05DB\u05D4 \u05E2\u05DC \u05D4\u05E7\u05D5\u05D1\u05E5 \u05D1\u05DE\u05D9\u05D9\u05DC \u05D5\u05D4\u05EA\u05D7\u05D9\u05DC\u05D5 \u05DC\u05D2\u05E8\u05D5\u05E8. \u05D1\u05D0\u05E6\u05D1\u05E2 \u05E9\u05E0\u05D9\u05D9\u05D4 \u05E2\u05D1\u05E8\u05D5 \u05DC\u05D2\u05DC\u05D9\u05D3\u05DF \u05D5\u05E9\u05D7\u05E8\u05E8\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5 \u05D1\u05D0\u05D6\u05D5\u05E8 \u05D4\u05D1\u05D7\u05D9\u05E8\u05D4 \u05DC\u05DE\u05E2\u05DC\u05D4.</p>
- <strong>\u05DC\u05D4\u05D3\u05D1\u05E7\u05D4 \u05D3\u05E8\u05DA \u05F4\u05E7\u05D9\u05E6\u05D5\u05E8\u05D9\u05DD\u05F4</strong>
- <p>\u05D1\u05D9\u05D9\u05E9\u05D5\u05DD \u05F4\u05E7\u05D9\u05E6\u05D5\u05E8\u05D9\u05DD\u05F4 \u05E6\u05E8\u05D5 \u05E4\u05E2\u05DD \u05D0\u05D7\u05EA \u05E7\u05D9\u05E6\u05D5\u05E8 \u05D1\u05E9\u05DD <bdi>Galidan Paste</bdi> \u05E2\u05DD \u05E9\u05DC\u05D5\u05E9 \u05E4\u05E2\u05D5\u05DC\u05D5\u05EA \u05DC\u05E4\u05D9 \u05D4\u05E1\u05D3\u05E8.</p>
- <ol dir="ltr"><li>Get Clipboard</li><li>Base64 Encode</li><li>Copy to Clipboard</li></ol>
- <p>\u05D1\u05E4\u05E2\u05D5\u05DC\u05D4 \u05D4\u05D0\u05D7\u05E8\u05D5\u05E0\u05D4 \u05D4\u05E4\u05E2\u05D9\u05DC\u05D5 \u05F4\u05DE\u05E7\u05D5\u05DE\u05D9 \u05D1\u05DC\u05D1\u05D3\u05F4. \u05D4\u05E2\u05EA\u05D9\u05E7\u05D5 \u05E7\u05D5\u05D1\u05E5 \u05D0\u05D7\u05D3 \u05DE\u05D4\u05DE\u05D9\u05D9\u05DC, \u05D4\u05E4\u05E2\u05D9\u05DC\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D9\u05E6\u05D5\u05E8 \u05D5\u05D7\u05D6\u05E8\u05D5 \u05DC\u05DC\u05D7\u05D5\u05E5 \u05E2\u05DC \u05F4\u05D4\u05D3\u05D1\u05E7\u05EA \u05DE\u05E1\u05DE\u05DA \u05DE\u05D4\u05DC\u05D5\u05D7\u05F4. \u05D4\u05E7\u05D9\u05E6\u05D5\u05E8 \u05DE\u05D7\u05DC\u05D9\u05E3 \u05D0\u05EA \u05EA\u05D5\u05DB\u05DF \u05D4\u05DC\u05D5\u05D7 \u05D1\u05D8\u05E7\u05E1\u05D8 \u05E9\u05DE\u05DB\u05D9\u05DC \u05D0\u05EA \u05D4\u05DE\u05E1\u05DE\u05DA. \u05D0\u05DC \u05EA\u05E9\u05EA\u05E4\u05D5 \u05D0\u05D5\u05EA\u05D5.</p>
- <a href="shortcuts://run-shortcut?name=Galidan%20Paste">\u05D4\u05E4\u05E2\u05DC\u05EA \u05D4\u05E7\u05D9\u05E6\u05D5\u05E8 \u05D0\u05D7\u05E8\u05D9 \u05D4\u05D4\u05D2\u05D3\u05E8\u05D4</a>
- </details>` : ""}
  <label class="flex import-sign" id="sign"><input type="checkbox" id="invert">\u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \u05D1\u05E7\u05D5\u05D1\u05E5 \u05DE\u05E1\u05D5\u05DE\u05E0\u05D5\u05EA \u05D1\u05DE\u05D9\u05E0\u05D5\u05E1</label>
  <small id="hint">\u05D0\u05D7\u05E8\u05D9 \u05D4\u05E7\u05E8\u05D9\u05D0\u05D4 \u05EA\u05D5\u05DB\u05DC\u05D5 \u05DC\u05D1\u05D7\u05D5\u05E8 \u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D5\u05DC\u05D1\u05D3\u05D5\u05E7 \u05D0\u05EA \u05D4\u05E2\u05E1\u05E7\u05D0\u05D5\u05EA \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4.</small>
  ${providerLinks()}
@@ -9519,9 +9395,29 @@ ${suffix}`;
       }
       chooseImportMonths(items, notes, texts, mode, incomplete);
     };
-    const acceptTransfer = bindReportPaste(run);
     $("#upload").onchange = (e) => run([...e.target.files]);
     const drop = $("#drop");
+    let pending2 = false;
+    async function acceptTransfer(transfer) {
+      const active = () => dlg.open && drop.isConnected && !dlg.classList.contains("leaving");
+      if (pending2 || !active()) return;
+      pending2 = true;
+      try {
+        const files = await reportTransfer(transfer);
+        if (active()) await run(files);
+      } catch (err) {
+        if (active())
+          toast(
+            err.message === "size" ? "\u05D1\u05D7\u05E8\u05D5 \u05E7\u05D5\u05D1\u05E5 \u05E2\u05D3 20 \u05DE\u05F4\u05D1." : "\u05DC\u05D0 \u05D4\u05EA\u05E7\u05D1\u05DC \u05DE\u05E1\u05DE\u05DA \u05E0\u05EA\u05DE\u05DA. \u05D1\u05D7\u05E8\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5 \u05DE\u05D4\u05DE\u05DB\u05E9\u05D9\u05E8."
+          );
+      } finally {
+        pending2 = false;
+      }
+    }
+    drop.onpaste = (e) => {
+      e.preventDefault();
+      acceptTransfer(e.clipboardData);
+    };
     drop.ondragover = (e) => {
       e.preventDefault();
       drop.classList.add("receiving");

@@ -3017,43 +3017,6 @@ dialog.import-review {
     padding-bottom: 90px;
   }
 }
-#paste-report {
-  width: 100%;
-  min-height: 48px;
-  gap: 9px;
-  font-weight: 600;
-}
-#paste-report svg {
-  color: #247766;
-}
-.paste-anchor {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-  font-size: 16px;
-}
-#paste-help, #paste-iphone {
-  line-height: 1.55;
-}
-#paste-iphone[hidden], #paste-help[hidden] {
-  display: none;
-}
-#paste-iphone p, #paste-iphone ol {
-  margin: 8px 0;
-}
-#paste-iphone ol {
-  text-align: left;
-  padding-inline-start: 24px;
-}
-#paste-iphone a {
-  display: block;
-  padding: 10px 0;
-  color: #176450;
-  font-weight: 600;
-}
 :root {
   --ink: #1d1d20;
   --sub: #636369;
