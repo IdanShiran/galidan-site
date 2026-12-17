@@ -8191,7 +8191,7 @@ ${suffix}`;
   var AuthClient_default = AuthClient;
 
   // galidan.js
-  var icons = { "arrow-up-left": '  <path d="M7 17V7h10" />\n  <path d="M17 17 7 7" />\n', "share": '  <path d="M12 2v13" />\n  <path d="m16 6-4-4-4 4" />\n  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />\n', "lightbulb": '  <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />\n  <path d="M9 18h6" />\n  <path d="M10 22h4" />\n', "book-open": '  <path d="M12 5v16" />\n  <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" />\n', "list-checks": '  <path d="M13 5h8" />\n  <path d="M13 12h8" />\n  <path d="M13 19h8" />\n  <path d="m3 17 2 2 4-4" />\n  <path d="m3 7 2 2 4-4" />\n', "layout-dashboard": '  <rect width="7" height="9" x="3" y="3" rx="1" />\n  <rect width="7" height="5" x="14" y="3" rx="1" />\n  <rect width="7" height="9" x="14" y="12" rx="1" />\n  <rect width="7" height="5" x="3" y="16" rx="1" />\n', "chart-pie": '  <path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" />\n  <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />\n', "arrow-left-right": '  <path d="M8 3 4 7l4 4" />\n  <path d="M4 7h16" />\n  <path d="m16 21 4-4-4-4" />\n  <path d="M20 17H4" />\n', "wallet": '  <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />\n  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />\n', "wallet-cards": '  <path d="M3 11h3.75a2 2 0 0 1 1.6.8l.45.6a4 4 0 0 0 6.4 0l.45-.6a2 2 0 0 1 1.6-.8H21" />\n  <path d="M3 7h18" />\n  <rect x="3" y="3" width="18" height="18" rx="2" />\n', "piggy-bank": '  <path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" />\n  <path d="M16 10h.01" />\n  <path d="M2 8v1a2 2 0 0 0 2 2h1" />\n', "chart-no-axes-combined": '  <path d="M12 16v5" />\n  <path d="M16 14.639V21" />\n  <path d="M20 10.656V21" />\n  <path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" />\n  <path d="M4 18.463V21" />\n  <path d="M8 14.656V21" />\n', "settings-2": '  <path d="M14 17H5" />\n  <path d="M19 7h-9" />\n  <circle cx="17" cy="17" r="3" />\n  <circle cx="7" cy="7" r="3" />\n', "settings": '  <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />\n  <circle cx="12" cy="12" r="3" />\n', "calendar-days": '  <path d="M8 2v3" />\n  <path d="M16 2v3" />\n  <rect x="3" y="3" width="18" height="18" rx="2" />\n  <path d="M3 9h18" />\n  <path d="M8 13h.01" />\n  <path d="M12 13h.01" />\n  <path d="M16 13h.01" />\n  <path d="M8 17h.01" />\n  <path d="M12 17h.01" />\n  <path d="M16 17h.01" />\n', "chevron-left": '  <path d="m15 18-6-6 6-6" />\n', "chevron-right": '  <path d="m9 18 6-6-6-6" />\n', "chevron-down": '  <path d="m6 9 6 6 6-6" />\n', "plus": '  <path d="M5 12h14" />\n  <path d="M12 5v14" />\n', "upload": '  <path d="M12 3v12" />\n  <path d="m17 8-5-5-5 5" />\n  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />\n', "cloud-upload": '  <path d="M12 13v8" />\n  <path d="M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742" />\n  <path d="m9 16 3-3 3 3" />\n', "eye": '  <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />\n  <circle cx="12" cy="12" r="3" />\n', "eye-off": '  <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49" />\n  <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />\n  <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />\n  <path d="m2 2 20 20" />\n', "trending-up": '  <path d="M16 7h6v6" />\n  <path d="m22 7-8.5 8.5-5-5L2 17" />\n', "trending-down": '  <path d="M16 17h6v-6" />\n  <path d="m22 17-8.5-8.5-5 5L2 7" />\n', "landmark": '  <path d="M10 18v-7" />\n  <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" />\n  <path d="M14 18v-7" />\n  <path d="M18 18v-7" />\n  <path d="M3 22h18" />\n  <path d="M6 18v-7" />\n', "credit-card": '  <rect width="20" height="14" x="2" y="5" rx="2" />\n  <line x1="2" x2="22" y1="10" y2="10" />\n  <path d="M6 14h2" />\n', "banknote": '  <rect width="20" height="12" x="2" y="6" rx="2" />\n  <circle cx="12" cy="12" r="2" />\n  <path d="M6 12h.01M18 12h.01" />\n', "arrow-down-left": '  <path d="M17 7 7 17" />\n  <path d="M17 17H7V7" />\n', "arrow-up-right": '  <path d="M7 7h10v10" />\n  <path d="M7 17 17 7" />\n', "target": '  <circle cx="12" cy="12" r="10" />\n  <circle cx="12" cy="12" r="6" />\n  <circle cx="12" cy="12" r="2" />\n', "plane": '  <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2" />\n', "shield-check": '  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />\n  <path d="m9 12 2 2 4-4" />\n', "house": '  <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />\n  <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />\n', "heart": '  <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />\n', "shopping-cart": '  <path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" />\n  <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" />\n  <circle cx="18" cy="20" r="2" />\n  <circle cx="8" cy="20" r="2" />\n', "utensils": '  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />\n  <path d="M7 2v20" />\n  <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" />\n', "shopping-bag": '  <path d="M16 10a4 4 0 0 1-8 0" />\n  <path d="M3.103 6.034h17.794" />\n  <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" />\n', "car": '  <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" />\n  <circle cx="7" cy="17" r="2" />\n  <path d="M9 17h6" />\n  <circle cx="17" cy="17" r="2" />\n', "dumbbell": '  <path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" />\n  <path d="m2.5 21.5 1.4-1.4" />\n  <path d="m20.1 3.9 1.4-1.4" />\n  <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" />\n  <path d="m9.6 14.4 4.8-4.8" />\n', "ticket": '  <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />\n  <path d="M13 5v2" />\n  <path d="M13 17v2" />\n  <path d="M13 11v2" />\n', "smartphone": '  <rect x="6" y="2" width="12" height="20" rx="2" ry="2" />\n  <path d="M12 18h.01" />\n', "tv": '  <path d="m17 2-5 5-5-5" />\n  <rect width="20" height="15" x="2" y="7" rx="2" />\n', "zap": '  <path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" />\n', "droplet": '  <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7" />\n', "wifi": '  <path d="M12 20h.01" />\n  <path d="M2 8.82a15 15 0 0 1 20 0" />\n  <path d="M5 12.859a10 10 0 0 1 14 0" />\n  <path d="M8.5 16.429a5 5 0 0 1 7 0" />\n', "briefcase-business": '  <path d="M12 12h.01" />\n  <path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />\n  <path d="M22 13a18.15 18.15 0 0 1-20 0" />\n  <rect width="20" height="14" x="2" y="6" rx="2" />\n', "gift": '  <path d="M12 7v14" />\n  <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />\n  <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" />\n  <rect x="3" y="7" width="18" height="4" rx="1" />\n', "circle-dollar-sign": '  <circle cx="12" cy="12" r="10" />\n  <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />\n  <path d="M12 18V6" />\n', "receipt-text": '  <path d="M13 16H8" />\n  <path d="M14 8H8" />\n  <path d="M16 12H8" />\n  <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" />\n', "paw-print": '  <circle cx="11" cy="4" r="2" />\n  <circle cx="18" cy="8" r="2" />\n  <circle cx="20" cy="16" r="2" />\n  <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z" />\n', "ellipsis": '  <circle cx="12" cy="12" r="1" />\n  <circle cx="19" cy="12" r="1" />\n  <circle cx="5" cy="12" r="1" />\n', "pencil": '  <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />\n  <path d="m15 5 4 4" />\n', "trash-2": '  <path d="M10 11v6" />\n  <path d="M14 11v6" />\n  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />\n  <path d="M3 6h18" />\n  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />\n', "x": '  <path d="M18 6 6 18" />\n  <path d="m6 6 12 12" />\n', "check": '  <path d="M20 6 9 17l-5-5" />\n', "info": '  <circle cx="12" cy="12" r="10" />\n  <path d="M12 16v-4" />\n  <path d="M12 8h.01" />\n', "circle-check": '  <circle cx="12" cy="12" r="10" />\n  <path d="m16 9-5.5 5.5L8 12" />\n', "circle-alert": '  <circle cx="12" cy="12" r="10" />\n  <line x1="12" x2="12" y1="8" y2="12" />\n  <line x1="12" x2="12.01" y1="16" y2="16" />\n', "download": '  <path d="M12 15V3" />\n  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />\n  <path d="m7 10 5 5 5-5" />\n', "search": '  <path d="m21 21-4.34-4.34" />\n  <circle cx="11" cy="11" r="8" />\n', "file-text": '  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />\n  <path d="M14 2v5a1 1 0 0 0 1 1h5" />\n  <path d="M10 9H8" />\n  <path d="M16 13H8" />\n  <path d="M16 17H8" />\n', "files": '  <path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" />\n  <path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z" />\n  <path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1" />\n', "folder-open": '  <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />\n', "refresh-cw": '  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />\n  <path d="M21 3v5h-5" />\n  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />\n  <path d="M8 16H3v5" />\n', "copy": '  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />\n  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />\n', "coins": '  <path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" />\n  <path d="M15 6h1v4" />\n  <path d="m6.134 14.768.866-.5 2 3.464" />\n  <circle cx="16" cy="8" r="6" />\n', "sliders-horizontal": '  <path d="M10 5H3" />\n  <path d="M12 19H3" />\n  <path d="M14 3v4" />\n  <path d="M16 17v4" />\n  <path d="M21 12h-9" />\n  <path d="M21 19h-5" />\n  <path d="M21 5h-7" />\n  <path d="M8 10v4" />\n  <path d="M8 12H3" />\n', "train-front": '  <path d="M8 3.1V7a4 4 0 0 0 8 0V3.1" />\n  <path d="m9 15-1-1" />\n  <path d="m15 15 1-1" />\n  <path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z" />\n  <path d="m8 19-2 3" />\n  <path d="m16 19 2 3" />\n', "graduation-cap": '  <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />\n  <path d="M22 10v6" />\n  <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />\n', "building-2": '  <path d="M10 12h4" />\n  <path d="M10 8h4" />\n  <path d="M14 21v-3a2 2 0 0 0-4 0v3" />\n  <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" />\n  <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />\n', "sprout": '  <path d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3" />\n  <path d="M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4" />\n  <path d="M5 21h14" />\n', "coffee": '  <path d="M10 2v2" />\n  <path d="M14 2v2" />\n  <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />\n  <path d="M6 2v2" />\n', "music": '  <path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19" />\n  <circle cx="18" cy="16" r="3" />\n  <circle cx="6" cy="19" r="3" />\n', "shirt": '  <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23" />\n', "fuel": '  <path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" />\n  <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" />\n  <path d="M2 21h13" />\n  <path d="M3 9h11" />\n', "clapperboard": '  <path d="m12.296 3.464 3.02 3.956" />\n  <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" />\n  <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />\n  <path d="m6.18 5.276 3.1 3.899" />\n', "repeat-2": '  <path d="m2 9 3-3 3 3" />\n  <path d="M13 18H7a2 2 0 0 1-2-2V6" />\n  <path d="m22 15-3 3-3-3" />\n  <path d="M11 6h6a2 2 0 0 1 2 2v10" />\n', "list-filter": '  <path d="M2 5h20" />\n  <path d="M6 12h12" />\n  <path d="M9 19h6" />\n', "save": '  <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />\n  <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" />\n  <path d="M7 3v4a1 1 0 0 0 1 1h7" />\n', "rotate-ccw": '  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />\n  <path d="M3 3v5h5" />\n', "database": '  <ellipse cx="12" cy="5" rx="9" ry="3" />\n  <path d="M3 5v14a9 3 0 0 0 18 0V5" />\n  <path d="M3 12a9 3 0 0 0 18 0" />\n', "circle-plus": '  <circle cx="12" cy="12" r="10" />\n  <path d="M8 12h8" />\n  <path d="M12 8v8" />\n', "minus": '  <path d="M5 12h14" />\n', "hand-coins": '  <path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" />\n  <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" />\n  <path d="m2 16 6 6" />\n  <circle cx="16" cy="9" r="2.9" />\n  <circle cx="6" cy="5" r="3" />\n', "layers": '  <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />\n  <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />\n  <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />\n', "moon": '  <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />\n', "sun": '  <circle cx="12" cy="12" r="4" />\n  <path d="M12 2v2" />\n  <path d="M12 20v2" />\n  <path d="m4.93 4.93 1.41 1.41" />\n  <path d="m17.66 17.66 1.41 1.41" />\n  <path d="M2 12h2" />\n  <path d="M20 12h2" />\n  <path d="m6.34 17.66-1.41 1.41" />\n  <path d="m19.07 4.93-1.41 1.41" />\n', "chart-column": '  <path d="M3 3v16a2 2 0 0 0 2 2h16" />\n  <path d="M18 17V9" />\n  <path d="M13 17V5" />\n  <path d="M8 17v-3" />\n', "chart-spline": '  <path d="M3 3v16a2 2 0 0 0 2 2h16" />\n  <path d="M7 16c.5-2 1.5-7 4-7 2 0 2 3 4 3 2.5 0 4.5-5 5-7" />\n', "tag": '  <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />\n  <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />\n', "file-up": '  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />\n  <path d="M14 2v5a1 1 0 0 0 1 1h5" />\n  <path d="M12 12v6" />\n  <path d="m15 15-3-3-3 3" />\n', "user-round": '  <circle cx="12" cy="8" r="5" />\n  <path d="M20 21a8 8 0 0 0-16 0" />\n', "users-round": '  <path d="M18 21a8 8 0 0 0-16 0" />\n  <circle cx="10" cy="8" r="5" />\n  <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" />\n', "badge-check": '  <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" />\n  <path d="m16 9-5.5 5.5L8 12" />\n', "undo-2": '  <path d="M9 14 4 9l5-5" />\n  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />\n', "circle-help": '  <circle cx="12" cy="12" r="10" />\n  <path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" />\n  <path d="M12 17h.01" />\n', "lock-keyhole": '  <circle cx="12" cy="16" r="1" />\n  <rect x="3" y="10" width="18" height="12" rx="2" />\n  <path d="M7 10V7a5 5 0 0 1 10 0v3" />\n', "menu": '  <path d="M4 5h16" />\n  <path d="M4 12h16" />\n  <path d="M4 19h16" />\n', "wallet-minimal": '  <path d="M17 14h.01" />\n  <path d="M7 7h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14" />\n', "scale": '  <path d="M12 3v18" />\n  <path d="m19 8 3 8a5 5 0 0 1-6 0zV7" />\n  <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1" />\n  <path d="m5 8 3 8a5 5 0 0 1-6 0zV7" />\n  <path d="M7 21h10" />\n', "calendar-range": '  <rect x="3" y="3" width="18" height="18" rx="2" />\n  <path d="M16 2v3" />\n  <path d="M3 9h18" />\n  <path d="M8 2v3" />\n  <path d="M17 13h-6" />\n  <path d="M13 17H7" />\n  <path d="M7 13h.01" />\n  <path d="M17 17h.01" />\n', "arrow-down-to-line": '  <path d="M12 17V3" />\n  <path d="m6 11 6 6 6-6" />\n  <path d="M19 21H5" />\n', "arrow-up-from-line": '  <path d="m18 9-6-6-6 6" />\n  <path d="M12 3v14" />\n  <path d="M5 21h14" />\n', "log-out": '  <path d="m16 17 5-5-5-5" />\n  <path d="M21 12H9" />\n  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />\n', "face-id": '<g stroke-width="1.75">\n    <path d="M3 8V6a3 3 0 0 1 3-3h2m8 0h2a3 3 0 0 1 3 3v2m0 8v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/>\n    <path d="M8 8.5v2m8-2v2m-3.8-2v4q0 1-1 1h-.4M8.5 16q3.5 2.8 7 0"/>\n  </g>' };
+  var icons = { "clipboard-paste": '  <path d="M12 14h8" />\n  <path d="M16 4h2a2 2 0 0 1 2 2v2.37" />\n  <path d="m17 17 3-3-3-3" />\n  <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37" />\n  <rect x="8" y="2" width="8" height="4" rx="1" />\n', "ticket-check": '  <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />\n  <path d="m9 12 2 2 4-4" />\n', "external-link": '  <path d="M15 3h6v6" />\n  <path d="M10 14 21 3" />\n  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />\n', "badge-percent": '  <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" />\n  <path d="m15 9-6 6" />\n  <path d="M9 9h.01" />\n  <path d="M15 15h.01" />\n', "arrow-up-left": '  <path d="M7 17V7h10" />\n  <path d="M17 17 7 7" />\n', "share": '  <path d="M12 2v13" />\n  <path d="m16 6-4-4-4 4" />\n  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />\n', "lightbulb": '  <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />\n  <path d="M9 18h6" />\n  <path d="M10 22h4" />\n', "book-open": '  <path d="M12 5v16" />\n  <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" />\n', "list-checks": '  <path d="M13 5h8" />\n  <path d="M13 12h8" />\n  <path d="M13 19h8" />\n  <path d="m3 17 2 2 4-4" />\n  <path d="m3 7 2 2 4-4" />\n', "layout-dashboard": '  <rect width="7" height="9" x="3" y="3" rx="1" />\n  <rect width="7" height="5" x="14" y="3" rx="1" />\n  <rect width="7" height="9" x="14" y="12" rx="1" />\n  <rect width="7" height="5" x="3" y="16" rx="1" />\n', "chart-pie": '  <path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" />\n  <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />\n', "arrow-left-right": '  <path d="M8 3 4 7l4 4" />\n  <path d="M4 7h16" />\n  <path d="m16 21 4-4-4-4" />\n  <path d="M20 17H4" />\n', "wallet": '  <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />\n  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />\n', "wallet-cards": '  <path d="M3 11h3.75a2 2 0 0 1 1.6.8l.45.6a4 4 0 0 0 6.4 0l.45-.6a2 2 0 0 1 1.6-.8H21" />\n  <path d="M3 7h18" />\n  <rect x="3" y="3" width="18" height="18" rx="2" />\n', "piggy-bank": '  <path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" />\n  <path d="M16 10h.01" />\n  <path d="M2 8v1a2 2 0 0 0 2 2h1" />\n', "chart-no-axes-combined": '  <path d="M12 16v5" />\n  <path d="M16 14.639V21" />\n  <path d="M20 10.656V21" />\n  <path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" />\n  <path d="M4 18.463V21" />\n  <path d="M8 14.656V21" />\n', "settings-2": '  <path d="M14 17H5" />\n  <path d="M19 7h-9" />\n  <circle cx="17" cy="17" r="3" />\n  <circle cx="7" cy="7" r="3" />\n', "settings": '  <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />\n  <circle cx="12" cy="12" r="3" />\n', "calendar-days": '  <path d="M8 2v3" />\n  <path d="M16 2v3" />\n  <rect x="3" y="3" width="18" height="18" rx="2" />\n  <path d="M3 9h18" />\n  <path d="M8 13h.01" />\n  <path d="M12 13h.01" />\n  <path d="M16 13h.01" />\n  <path d="M8 17h.01" />\n  <path d="M12 17h.01" />\n  <path d="M16 17h.01" />\n', "chevron-left": '  <path d="m15 18-6-6 6-6" />\n', "chevron-right": '  <path d="m9 18 6-6-6-6" />\n', "chevron-down": '  <path d="m6 9 6 6 6-6" />\n', "plus": '  <path d="M5 12h14" />\n  <path d="M12 5v14" />\n', "upload": '  <path d="M12 3v12" />\n  <path d="m17 8-5-5-5 5" />\n  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />\n', "cloud-upload": '  <path d="M12 13v8" />\n  <path d="M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742" />\n  <path d="m9 16 3-3 3 3" />\n', "eye": '  <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />\n  <circle cx="12" cy="12" r="3" />\n', "eye-off": '  <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49" />\n  <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />\n  <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />\n  <path d="m2 2 20 20" />\n', "trending-up": '  <path d="M16 7h6v6" />\n  <path d="m22 7-8.5 8.5-5-5L2 17" />\n', "trending-down": '  <path d="M16 17h6v-6" />\n  <path d="m22 17-8.5-8.5-5 5L2 7" />\n', "landmark": '  <path d="M10 18v-7" />\n  <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" />\n  <path d="M14 18v-7" />\n  <path d="M18 18v-7" />\n  <path d="M3 22h18" />\n  <path d="M6 18v-7" />\n', "credit-card": '  <rect width="20" height="14" x="2" y="5" rx="2" />\n  <line x1="2" x2="22" y1="10" y2="10" />\n  <path d="M6 14h2" />\n', "banknote": '  <rect width="20" height="12" x="2" y="6" rx="2" />\n  <circle cx="12" cy="12" r="2" />\n  <path d="M6 12h.01M18 12h.01" />\n', "arrow-down-left": '  <path d="M17 7 7 17" />\n  <path d="M17 17H7V7" />\n', "arrow-up-right": '  <path d="M7 7h10v10" />\n  <path d="M7 17 17 7" />\n', "target": '  <circle cx="12" cy="12" r="10" />\n  <circle cx="12" cy="12" r="6" />\n  <circle cx="12" cy="12" r="2" />\n', "plane": '  <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2" />\n', "shield-check": '  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />\n  <path d="m9 12 2 2 4-4" />\n', "house": '  <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />\n  <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />\n', "heart": '  <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />\n', "shopping-cart": '  <path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" />\n  <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" />\n  <circle cx="18" cy="20" r="2" />\n  <circle cx="8" cy="20" r="2" />\n', "utensils": '  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />\n  <path d="M7 2v20" />\n  <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" />\n', "shopping-bag": '  <path d="M16 10a4 4 0 0 1-8 0" />\n  <path d="M3.103 6.034h17.794" />\n  <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" />\n', "car": '  <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" />\n  <circle cx="7" cy="17" r="2" />\n  <path d="M9 17h6" />\n  <circle cx="17" cy="17" r="2" />\n', "dumbbell": '  <path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" />\n  <path d="m2.5 21.5 1.4-1.4" />\n  <path d="m20.1 3.9 1.4-1.4" />\n  <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" />\n  <path d="m9.6 14.4 4.8-4.8" />\n', "ticket": '  <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />\n  <path d="M13 5v2" />\n  <path d="M13 17v2" />\n  <path d="M13 11v2" />\n', "smartphone": '  <rect x="6" y="2" width="12" height="20" rx="2" ry="2" />\n  <path d="M12 18h.01" />\n', "tv": '  <path d="m17 2-5 5-5-5" />\n  <rect width="20" height="15" x="2" y="7" rx="2" />\n', "zap": '  <path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" />\n', "droplet": '  <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7" />\n', "wifi": '  <path d="M12 20h.01" />\n  <path d="M2 8.82a15 15 0 0 1 20 0" />\n  <path d="M5 12.859a10 10 0 0 1 14 0" />\n  <path d="M8.5 16.429a5 5 0 0 1 7 0" />\n', "briefcase-business": '  <path d="M12 12h.01" />\n  <path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />\n  <path d="M22 13a18.15 18.15 0 0 1-20 0" />\n  <rect width="20" height="14" x="2" y="6" rx="2" />\n', "gift": '  <path d="M12 7v14" />\n  <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />\n  <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" />\n  <rect x="3" y="7" width="18" height="4" rx="1" />\n', "circle-dollar-sign": '  <circle cx="12" cy="12" r="10" />\n  <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />\n  <path d="M12 18V6" />\n', "receipt-text": '  <path d="M13 16H8" />\n  <path d="M14 8H8" />\n  <path d="M16 12H8" />\n  <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" />\n', "paw-print": '  <circle cx="11" cy="4" r="2" />\n  <circle cx="18" cy="8" r="2" />\n  <circle cx="20" cy="16" r="2" />\n  <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z" />\n', "ellipsis": '  <circle cx="12" cy="12" r="1" />\n  <circle cx="19" cy="12" r="1" />\n  <circle cx="5" cy="12" r="1" />\n', "pencil": '  <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />\n  <path d="m15 5 4 4" />\n', "trash-2": '  <path d="M10 11v6" />\n  <path d="M14 11v6" />\n  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />\n  <path d="M3 6h18" />\n  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />\n', "x": '  <path d="M18 6 6 18" />\n  <path d="m6 6 12 12" />\n', "check": '  <path d="M20 6 9 17l-5-5" />\n', "info": '  <circle cx="12" cy="12" r="10" />\n  <path d="M12 16v-4" />\n  <path d="M12 8h.01" />\n', "circle-check": '  <circle cx="12" cy="12" r="10" />\n  <path d="m16 9-5.5 5.5L8 12" />\n', "circle-alert": '  <circle cx="12" cy="12" r="10" />\n  <line x1="12" x2="12" y1="8" y2="12" />\n  <line x1="12" x2="12.01" y1="16" y2="16" />\n', "download": '  <path d="M12 15V3" />\n  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />\n  <path d="m7 10 5 5 5-5" />\n', "search": '  <path d="m21 21-4.34-4.34" />\n  <circle cx="11" cy="11" r="8" />\n', "file-text": '  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />\n  <path d="M14 2v5a1 1 0 0 0 1 1h5" />\n  <path d="M10 9H8" />\n  <path d="M16 13H8" />\n  <path d="M16 17H8" />\n', "files": '  <path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" />\n  <path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z" />\n  <path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1" />\n', "folder-open": '  <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />\n', "refresh-cw": '  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />\n  <path d="M21 3v5h-5" />\n  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />\n  <path d="M8 16H3v5" />\n', "copy": '  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />\n  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />\n', "coins": '  <path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" />\n  <path d="M15 6h1v4" />\n  <path d="m6.134 14.768.866-.5 2 3.464" />\n  <circle cx="16" cy="8" r="6" />\n', "sliders-horizontal": '  <path d="M10 5H3" />\n  <path d="M12 19H3" />\n  <path d="M14 3v4" />\n  <path d="M16 17v4" />\n  <path d="M21 12h-9" />\n  <path d="M21 19h-5" />\n  <path d="M21 5h-7" />\n  <path d="M8 10v4" />\n  <path d="M8 12H3" />\n', "train-front": '  <path d="M8 3.1V7a4 4 0 0 0 8 0V3.1" />\n  <path d="m9 15-1-1" />\n  <path d="m15 15 1-1" />\n  <path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z" />\n  <path d="m8 19-2 3" />\n  <path d="m16 19 2 3" />\n', "graduation-cap": '  <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />\n  <path d="M22 10v6" />\n  <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />\n', "building-2": '  <path d="M10 12h4" />\n  <path d="M10 8h4" />\n  <path d="M14 21v-3a2 2 0 0 0-4 0v3" />\n  <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" />\n  <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />\n', "sprout": '  <path d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3" />\n  <path d="M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4" />\n  <path d="M5 21h14" />\n', "coffee": '  <path d="M10 2v2" />\n  <path d="M14 2v2" />\n  <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />\n  <path d="M6 2v2" />\n', "music": '  <path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19" />\n  <circle cx="18" cy="16" r="3" />\n  <circle cx="6" cy="19" r="3" />\n', "shirt": '  <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23" />\n', "fuel": '  <path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" />\n  <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" />\n  <path d="M2 21h13" />\n  <path d="M3 9h11" />\n', "clapperboard": '  <path d="m12.296 3.464 3.02 3.956" />\n  <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" />\n  <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />\n  <path d="m6.18 5.276 3.1 3.899" />\n', "repeat-2": '  <path d="m2 9 3-3 3 3" />\n  <path d="M13 18H7a2 2 0 0 1-2-2V6" />\n  <path d="m22 15-3 3-3-3" />\n  <path d="M11 6h6a2 2 0 0 1 2 2v10" />\n', "list-filter": '  <path d="M2 5h20" />\n  <path d="M6 12h12" />\n  <path d="M9 19h6" />\n', "save": '  <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />\n  <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" />\n  <path d="M7 3v4a1 1 0 0 0 1 1h7" />\n', "rotate-ccw": '  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />\n  <path d="M3 3v5h5" />\n', "database": '  <ellipse cx="12" cy="5" rx="9" ry="3" />\n  <path d="M3 5v14a9 3 0 0 0 18 0V5" />\n  <path d="M3 12a9 3 0 0 0 18 0" />\n', "circle-plus": '  <circle cx="12" cy="12" r="10" />\n  <path d="M8 12h8" />\n  <path d="M12 8v8" />\n', "minus": '  <path d="M5 12h14" />\n', "hand-coins": '  <path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" />\n  <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" />\n  <path d="m2 16 6 6" />\n  <circle cx="16" cy="9" r="2.9" />\n  <circle cx="6" cy="5" r="3" />\n', "layers": '  <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />\n  <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />\n  <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />\n', "moon": '  <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />\n', "sun": '  <circle cx="12" cy="12" r="4" />\n  <path d="M12 2v2" />\n  <path d="M12 20v2" />\n  <path d="m4.93 4.93 1.41 1.41" />\n  <path d="m17.66 17.66 1.41 1.41" />\n  <path d="M2 12h2" />\n  <path d="M20 12h2" />\n  <path d="m6.34 17.66-1.41 1.41" />\n  <path d="m19.07 4.93-1.41 1.41" />\n', "chart-column": '  <path d="M3 3v16a2 2 0 0 0 2 2h16" />\n  <path d="M18 17V9" />\n  <path d="M13 17V5" />\n  <path d="M8 17v-3" />\n', "chart-spline": '  <path d="M3 3v16a2 2 0 0 0 2 2h16" />\n  <path d="M7 16c.5-2 1.5-7 4-7 2 0 2 3 4 3 2.5 0 4.5-5 5-7" />\n', "tag": '  <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />\n  <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />\n', "file-up": '  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />\n  <path d="M14 2v5a1 1 0 0 0 1 1h5" />\n  <path d="M12 12v6" />\n  <path d="m15 15-3-3-3 3" />\n', "user-round": '  <circle cx="12" cy="8" r="5" />\n  <path d="M20 21a8 8 0 0 0-16 0" />\n', "users-round": '  <path d="M18 21a8 8 0 0 0-16 0" />\n  <circle cx="10" cy="8" r="5" />\n  <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" />\n', "badge-check": '  <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" />\n  <path d="m16 9-5.5 5.5L8 12" />\n', "undo-2": '  <path d="M9 14 4 9l5-5" />\n  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />\n', "circle-help": '  <circle cx="12" cy="12" r="10" />\n  <path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" />\n  <path d="M12 17h.01" />\n', "lock-keyhole": '  <circle cx="12" cy="16" r="1" />\n  <rect x="3" y="10" width="18" height="12" rx="2" />\n  <path d="M7 10V7a5 5 0 0 1 10 0v3" />\n', "menu": '  <path d="M4 5h16" />\n  <path d="M4 12h16" />\n  <path d="M4 19h16" />\n', "wallet-minimal": '  <path d="M17 14h.01" />\n  <path d="M7 7h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14" />\n', "scale": '  <path d="M12 3v18" />\n  <path d="m19 8 3 8a5 5 0 0 1-6 0zV7" />\n  <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1" />\n  <path d="m5 8 3 8a5 5 0 0 1-6 0zV7" />\n  <path d="M7 21h10" />\n', "calendar-range": '  <rect x="3" y="3" width="18" height="18" rx="2" />\n  <path d="M16 2v3" />\n  <path d="M3 9h18" />\n  <path d="M8 2v3" />\n  <path d="M17 13h-6" />\n  <path d="M13 17H7" />\n  <path d="M7 13h.01" />\n  <path d="M17 17h.01" />\n', "arrow-down-to-line": '  <path d="M12 17V3" />\n  <path d="m6 11 6 6 6-6" />\n  <path d="M19 21H5" />\n', "arrow-up-from-line": '  <path d="m18 9-6-6-6 6" />\n  <path d="M12 3v14" />\n  <path d="M5 21h14" />\n', "log-out": '  <path d="m16 17 5-5-5-5" />\n  <path d="M21 12H9" />\n  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />\n', "face-id": '<g stroke-width="1.75">\n    <path d="M3 8V6a3 3 0 0 1 3-3h2m8 0h2a3 3 0 0 1 3 3v2m0 8v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/>\n    <path d="M8 8.5v2m8-2v2m-3.8-2v4q0 1-1 1h-.4M8.5 16q3.5 2.8 7 0"/>\n  </g>' };
   var $ = (s) => document.querySelector(s);
   var esc = (x) => String(x ?? "").replace(
     /[&<>"']/g,
@@ -9186,6 +9186,637 @@ ${suffix}`;
     }
     choose();
   }
+  var newVoucher = () => ({
+    merchant: "",
+    title: "",
+    issuer: "",
+    value: 0,
+    code: "",
+    pin: "",
+    card: "",
+    expires: "",
+    owner: 0,
+    url: "",
+    note: ""
+  });
+  var voucherKey = (s) => s.replace(/[\s-]/g, "").toUpperCase();
+  var voucherState = (x, day2 = today()) => (x.value ? x.spent >= x.value : x.count > 0) ? "used" : x.expires && x.expires < day2 ? "expired" : "available";
+  var walletDate = (s) => s ? s.split("-").reverse().join(".") : "\u05DC\u05DC\u05D0 \u05EA\u05D0\u05E8\u05D9\u05DA \u05EA\u05E4\u05D5\u05D2\u05D4";
+  function safeVoucherUrl(s) {
+    if (!s || !/^https:\/\/[^/@\s]+(?:\/|$)/i.test(s)) return "";
+    try {
+      const u = new URL(s);
+      if (u.username || u.password || !u.hostname.includes(".") || /[\\\s]/.test(s))
+        return "";
+      return u.href;
+    } catch {
+      return "";
+    }
+  }
+  function invoiceExpiry(s, n) {
+    if (!s || !getDate(s) || n < 1 || n > 120) return "";
+    const [year, m, d] = s.split("-").map(Number);
+    const last = new Date(Date.UTC(year, m + n, 0));
+    last.setUTCDate(Math.min(d, last.getUTCDate()));
+    return last.toISOString().slice(0, 10);
+  }
+  function parseVoucher(message) {
+    const x = newVoucher();
+    const text = message.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim();
+    const s = text.replace(/\s+/g, " ");
+    const take = (rx) => s.match(rx)?.[1]?.trim() || "";
+    const urls = s.match(/https:\/\/[^\s<>"']+/gi) || [];
+    x.url = safeVoucherUrl((urls[0] || "").replace(/[.,;!?)]+$/, ""));
+    x.note = text.slice(0, 6e3);
+    const codes = [
+      ...s.matchAll(
+        /(?:קוד קופון נוצר עבורך|קוד(?: המימוש| למימוש| הקופון| קופון| השובר)?|קופון|מספר שובר|הינו|voucher(?: code)?|coupon(?: code)?|code)\s*(?:הוא|הינו)?\s*[:：#-]?\s*([a-z0-9][a-z0-9_-]{3,79}(?![a-z0-9_-]))/gi
+      )
+    ].map((m) => m[1]).filter((v) => !/^\d{1,2}-\d{1,2}-\d{2,4}$/.test(v));
+    x.code = codes[0] || "";
+    x.pin = take(
+      /(?:קוד אימות|קוד ביטחון|קוד סודי|cvv|pin)\s*[:：-]?\s*(\d{3,10})\b/i
+    );
+    x.card = take(
+      /(?:תוקף(?: הכרטיס)?|exp)\s*[:：]\s*((?:0[1-9]|1[0-2])\/\d{2})(?![\d/])/i
+    );
+    const dates = [
+      ...s.matchAll(
+        /(?:בתוקף עד(?: לתאריך)?|תוקף(?: למימוש ההטבה| למימוש| המימוש)?|בתוקף|למימוש עד|valid until|expires?)\s*[:：]?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})(?!\d)/gi
+      )
+    ];
+    x.expires = getDate(dates.at(-1)?.[1] || "");
+    const relative = +take(/(\d{1,2})\s*חודשים\s*(?:מיום|מתאריך|ממועד)/);
+    const amount = take(/(?:בשווי|בסך|של|על סך)\s*₪\s*([\d,]+(?:\.\d{1,2})?)/) || take(/(?:בשווי|בסך|של|על סך)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:₪|ש["״']?ח)/) || take(/(?:^|\s)([\d,]+(?:\.\d{1,2})?)\s*₪/) || take(/₪\s*([\d,]+(?:\.\d{1,2})?)/);
+    if (amount && getAmount(amount) > 0) x.value = getAmount(amount);
+    const product = take(/הקוד למימוש ההטבה (.+?)\s+הינו\s*:/);
+    const offer = take(
+      /(?:קופון|שובר)\s+[\w-]+\s+ל(.+?)(?:,?\s+(?:הקופון|השובר|בתוקף)|$)/
+    );
+    const parts = offer.split(/\s+[-–—]\s+/);
+    x.merchant = take(/לרשת\s+(.+?)\s+(?:הינו|קוד|בתוקף)/) || product.match(/מבית\s+(.+)$/)?.[1] || parts[0] || take(/(?:בית העסק|שם העסק|למימוש ב)\s*:\s*([^,;]+?)(?= קוד| תוקף|$)/) || take(/(?:באתר|ברשת)\s+([A-Z][A-Z0-9.-]{1,25})\b/) || (x.url ? new URL(x.url).hostname.replace(/^www\./, "").split(".")[0].toUpperCase() : "");
+    x.title = parts.slice(1).join(" \u2013 ") || (product.includes("\u05DE\u05D1\u05D9\u05EA") ? product.split(" \u05DE\u05D1\u05D9\u05EA")[0] : product.startsWith("\u05EA\u05D5 \u05E7\u05E0\u05D9\u05D9\u05D4") ? "\u05EA\u05D5 \u05E7\u05E0\u05D9\u05D9\u05D4" : product) || (s.includes("\u05D4\u05D7\u05D6\u05E8 \u05DC\u05E8\u05DB\u05D9\u05E9\u05D4") ? "\u05D4\u05D7\u05D6\u05E8 \u05DC\u05E8\u05DB\u05D9\u05E9\u05D4 \u05D4\u05D1\u05D0\u05D4" : "");
+    x.issuer = take(/(?:באתר (?:מועדון )?|דרך מועדון (?:לקוחות )?)(טוב\+)/) || take(/דרך מועדון (?:לקוחות )?([^.,]+?)(?:[.,]|$)/);
+    x.owner = /(?:שלום|מזל טוב|היי)\s+גל(?:\s|,|!)/.test(s) ? 2 : /(?:שלום|מזל טוב|היי)\s+עידן(?:\s|,|!)/.test(s) ? 1 : 0;
+    const many = new Set(codes.map(voucherKey)).size > 1;
+    const missingDate = !!relative && !x.expires;
+    const certain = !!(x.merchant && x.code && x.expires && !many && !missingDate && dates.length === 1 && text.length <= 6e3 && x.merchant.length <= 80 && x.title.length <= 180 && x.value < 1e10 && urls.length <= 1 && (!urls.length || x.url) && !/(?:מספר אשראי|כרטיס אשראי|מספר כרטיס בנקאי)/.test(s));
+    return { x, relative: missingDate ? relative : 0, many, certain };
+  }
+  var couponRemote = () => hosted && state.mode === "real";
+  var demoCoupons = /* @__PURE__ */ new Map();
+  function walletSummary(x) {
+    const {
+      id: id2,
+      rev,
+      merchant,
+      title,
+      issuer,
+      value,
+      spent,
+      owner,
+      expires,
+      uses
+    } = x;
+    return {
+      id: id2,
+      rev,
+      merchant,
+      title,
+      issuer,
+      value,
+      spent,
+      owner,
+      expires,
+      count: uses.length
+    };
+  }
+  async function walletCall(op, row = null, payload = null) {
+    const cid = row?.id || null, expected = row?.rev || 0;
+    if (couponRemote())
+      return request("/rest/v1/rpc/galidan_wallet", {
+        op,
+        cid,
+        expected,
+        payload
+      });
+    if (op === "list") return [...demoCoupons.values()].map(walletSummary);
+    const old = demoCoupons.get(cid);
+    if (cid && old?.rev !== expected) throw Error("conflict");
+    if (op === "get") return structuredClone(old);
+    if (op === "delete") return demoCoupons.delete(cid);
+    const x = old ? structuredClone(old) : { id: id(), rev: 0, spent: 0, uses: [] };
+    if (op === "save") {
+      if ([...demoCoupons.values()].some(
+        (v) => v.id !== cid && voucherKey(v.code) === voucherKey(payload.code)
+      ))
+        return { duplicate: true };
+      Object.assign(x, payload);
+    } else if (op === "use") {
+      if (voucherState(walletSummary(x)) !== "available" || payload > x.value - x.spent)
+        throw Error("conflict");
+      x.uses.push({ amount: payload, by: 0, day: today() });
+      x.spent += payload;
+    } else if (op === "undo") x.spent -= x.uses.pop().amount;
+    x.rev++;
+    x.count = x.uses.length;
+    demoCoupons.set(x.id, x);
+    return x.id;
+  }
+  var walletRows = null;
+  var walletTab = "available";
+  var walletFind = "";
+  var walletOwner = "all";
+  var walletBusy = false;
+  var walletSeq = 0;
+  var walletError = false;
+  var financeTab = "home";
+  var revealTimer;
+  var walletTabs = { available: "\u05D6\u05DE\u05D9\u05E0\u05D9\u05DD", used: "\u05DE\u05D5\u05DE\u05E9\u05D5", expired: "\u05E4\u05D2 \u05EA\u05D5\u05E7\u05E3" };
+  function spaceIcon(name) {
+    const green = name === "finance";
+    return `<svg class="space-icon" aria-hidden="true" viewBox="0 0 128 128">
+ <rect width="128" height="128" rx="31" fill="${green ? "#123e32" : "#38225d"}"/>
+ <path d="M74 42A31 31 0 1 0 76 87V66H56M97 62V93" stroke="${green ? "#88f2b5" : "#e0c3ff"}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ ${green ? '<path fill="#72ecab" d="M84 49V38h7v11zm10 0V31h7v18zm10 0V23h7v26z"/>' : '<g transform="rotate(-16 98 37)"><path fill="#ffa8cd" d="M82 26h32v8a4 4 0 0 0 0 8v7H82v-7a4 4 0 0 0 0-8z"/><path d="M103 28v19" stroke="#38225d" stroke-width="3" stroke-dasharray="4 3"/></g>'}
+ </svg>`;
+  }
+  var spaceBrand = (name) => btn(
+    name === "finance" ? "tab:home" : "walletHome",
+    spaceIcon(name) + '<strong dir="ltr">' + (name === "finance" ? "Finance" : "Coupons") + "</strong>",
+    "brand space-brand",
+    name === "finance" ? "Finance" : "Coupons"
+  );
+  var spaceLauncher = () => btn(
+    "spaces",
+    '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">' + Array.from(
+      { length: 9 },
+      (_, i) => `<circle cx="${5 + i % 3 * 7}" cy="${5 + Math.floor(i / 3) * 7}" r="2" fill="currentColor"/>`
+    ).join("") + "</svg>",
+    "ib glass spaces-toggle",
+    "\u05D4\u05DE\u05E8\u05D7\u05D1\u05D9\u05DD \u05E9\u05DC Galidan"
+  );
+  function spaces() {
+    const tile = (key, name, subtitle) => {
+      const current = tab === "coupons" === (key === "coupons");
+      return `<button type="button" class="space-tile ${key}" data-a="space:${key}" ${current ? 'aria-current="true"' : ""}>${current ? '<span class="space-tick">' + icon("check", 15) + "</span>" : ""}${spaceIcon(key)}<strong dir="ltr">${name}</strong><small>${subtitle}</small></button>`;
+    };
+    modal(
+      "\u05D4\u05DE\u05E8\u05D7\u05D1\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5",
+      `<div class="space-grid">${tile("finance", "Finance", "\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D5\u05EA\u05E0\u05D5\u05E2\u05D5\u05EA")}${tile("coupons", "Coupons", "\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05D5\u05E9\u05D5\u05D1\u05E8\u05D9\u05DD")}</div><div class="space-sign">${symbol} Galidan</div>`
+    );
+  }
+  function clearWallet() {
+    walletSeq++;
+    walletRows = null;
+    walletFind = "";
+    walletOwner = "all";
+    walletTab = "available";
+    walletError = false;
+    concealCoupon();
+  }
+  function walletAction(a, k) {
+    if (a === "spaces") {
+      spaces();
+      return true;
+    }
+    if (a === "space") {
+      if (k === "coupons" && tab !== "coupons") {
+        financeTab = tab;
+        clearWallet();
+        go("coupons");
+        refreshWallet(true);
+      } else if (k === "finance" && tab === "coupons") {
+        closeModal();
+        clearWallet();
+        tab = financeTab;
+        render();
+        window.scrollTo(0, 0);
+      } else closeModal();
+      return true;
+    }
+    if (tab !== "coupons") return false;
+    switch (a) {
+      case "settings":
+        modal(
+          "\u05D4\u05D0\u05E8\u05E0\u05E7 \u05D4\u05DE\u05E9\u05D5\u05EA\u05E3",
+          `<div class="settings-content"><div class="settings-context"><strong>${hosted ? accountCaption() : "\u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D5\u05DE\u05D9\u05EA"}</strong>
+      <p>${couponRemote() ? "\u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05D6\u05DE\u05D9\u05E0\u05D9\u05DD \u05DC\u05E2\u05D9\u05D3\u05DF \u05D5\u05DC\u05D2\u05DC. \u05D4\u05DD \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD \u05D1\u05E0\u05E4\u05E8\u05D3 \u05DE\u05D4\u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD \u05E9\u05DC Finance." : "\u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05D1\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05D6\u05D5 \u05D6\u05DE\u05E0\u05D9\u05D9\u05DD \u05D1\u05DC\u05D1\u05D3."}</p></div>
+      <section class="setting-group">${hosted ? passkeyRow() : ""}${settingRow("help", "circle-help", "\u05D0\u05D9\u05DA \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD \u05D1\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD?")}${settingRow("spaces", "layers", "\u05D4\u05D7\u05DC\u05E4\u05EA \u05DE\u05E8\u05D7\u05D1")}</section>
+      ${hosted ? btn("logout", icon("log-out", 18) + "\u05D9\u05E6\u05D9\u05D0\u05D4 \u05DE\u05D4\u05D7\u05E9\u05D1\u05D5\u05DF", "settings-logout") : ""}</div>`
+        );
+        break;
+      case "walletHome":
+        walletTab = "available";
+        walletOwner = "all";
+        walletFind = "";
+        renderWallet();
+        window.scrollTo(0, 0);
+        refreshWallet(true);
+        break;
+      case "walletTab":
+        walletTab = k;
+        paintWallet();
+        break;
+      case "walletReload":
+        refreshWallet(true);
+        break;
+      case "walletAdd":
+        addVoucher();
+        break;
+      case "walletView":
+        openVoucher(k);
+        break;
+      case "help":
+        modal(
+          "\u05D0\u05D9\u05DA \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD \u05D1\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD?",
+          `<div class="stack"><p>\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05D4\u05D5\u05D3\u05E2\u05D4 \u05D0\u05D7\u05EA \u05D1\u05DB\u05DC \u05E4\u05E2\u05DD \u05D0\u05D5 \u05D4\u05D6\u05D9\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05D9\u05D3\u05E0\u05D9\u05EA. \u05D4\u05D5\u05D3\u05E2\u05D4 \u05E9\u05D6\u05D5\u05D4\u05EA\u05D4 \u05D1\u05DE\u05DC\u05D5\u05D0\u05D4 \u05EA\u05EA\u05D5\u05D5\u05E1\u05E3 \u05DE\u05D9\u05D3.</p><p>\u05D1\u05E7\u05D5\u05E4\u05D4, \u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D5\u05D1\u05E8 \u05D5\u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05D4\u05E6\u05D2\u05EA \u05D4\u05E7\u05D5\u05D3. \u05D0\u05D7\u05E8\u05D9 \u05D4\u05E8\u05DB\u05D9\u05E9\u05D4 \u05E8\u05E9\u05DE\u05D5 \u05DB\u05DE\u05D4 \u05E0\u05D9\u05E6\u05DC\u05EA\u05DD. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D1\u05D8\u05DC \u05D0\u05EA \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF.</p><p>\u05D4\u05D9\u05EA\u05E8\u05D4 \u05DE\u05EA\u05E2\u05D3\u05DB\u05E0\u05EA \u05DC\u05E4\u05D9 \u05DE\u05D4 \u05E9\u05E1\u05D9\u05DE\u05E0\u05EA\u05DD \u05DB\u05D0\u05DF. \u05D0\u05D9\u05DF \u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05D1\u05D9\u05EA \u05D4\u05E2\u05E1\u05E7 \u05D0\u05D5 \u05E8\u05D9\u05E9\u05D5\u05DD \u05D4\u05D5\u05E6\u05D0\u05D4 \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9.</p>${btn("close", "\u05D4\u05D1\u05E0\u05EA\u05D9", "primary pill")}</div>`
+        );
+        break;
+      default:
+        return false;
+    }
+    return true;
+  }
+  function renderWallet() {
+    $("#app").innerHTML = `<header><div class="wrap bar">${spaceBrand("coupons")}<div class="flex tools">${spaceLauncher()}${btn("settings", portrait("together"), "duo glass", "\u05E2\u05D9\u05D3\u05DF \u05D5\u05D2\u05DC \xB7 \u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D4\u05D0\u05E8\u05E0\u05E7")}${ib("help", "circle-help", "\u05D0\u05D9\u05DA \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD?", "glass")}</div></div></header>
+ <main class="wrap wallet" data-screen="coupons">
+ ${couponRemote() ? "" : '<p class="warning">\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D6\u05DE\u05E0\u05D9\u05EA \u05D1\u05DC\u05D1\u05D3 \xB7 \u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05D1\u05D3\u05D5\u05D2\u05DE\u05D4 \u05E0\u05DE\u05D7\u05E7\u05D9\u05DD \u05D1\u05E1\u05D2\u05D9\u05E8\u05EA \u05D4\u05D7\u05DC\u05D5\u05DF.</p>'}
+ <div class="toolbar"><h1>\u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5</h1>${btn("walletAdd", icon("plus", 20) + "\u05D4\u05D5\u05E1\u05E4\u05D4", "pill primary", "\u05D4\u05D5\u05E1\u05E4\u05EA \u05E7\u05D5\u05E4\u05D5\u05DF")}</div>
+ <div id="wallet-summary"></div>
+ <div class="wallet-filter"><div id="wallet-tabs" role="group" aria-label="\u05DE\u05E6\u05D1 \u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD"></div>
+ <label class="wallet-search">${icon("search", 18)}<input type="search" dir="rtl" aria-label="\u05D7\u05D9\u05E4\u05D5\u05E9 \u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD" placeholder="\u05D7\u05D9\u05E4\u05D5\u05E9 \u05DC\u05E4\u05D9 \u05E2\u05E1\u05E7 \u05D0\u05D5 \u05D4\u05D8\u05D1\u05D4" maxlength="160" value="${esc(walletFind)}"></label>
+ <select aria-label="\u05E9\u05D9\u05D5\u05DA \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF" id="wallet-owner">${opt("all", "\u05DB\u05D5\u05DC\u05DD", walletOwner) + options(people, walletOwner)}</select></div>
+ <div id="wallet-list"></div>
+ <footer>${btn("walletReload", icon("refresh-cw", 15) + "\u05E8\u05E2\u05E0\u05D5\u05DF", "link")}<span id="wallet-status" role="status"></span></footer>
+ </main>`;
+    $(".wallet-search input").oninput = (e) => {
+      walletFind = e.target.value;
+      paintWallet();
+    };
+    $("#wallet-owner").onchange = (e) => {
+      walletOwner = e.target.value;
+      paintWallet();
+    };
+    paintWallet();
+  }
+  function paintWallet() {
+    if (!$("#wallet-list")) return;
+    const day2 = today(), rows2 = walletRows || [], active = rows2.filter((x) => voucherState(x, day2) === "available");
+    const sumLeft = sum(active, (x) => x.value - x.spent), benefits = active.filter((x) => !x.value).length;
+    const soon = active.filter(
+      (x) => x.expires && Date.parse(x.expires) - Date.parse(day2) <= 30 * 864e5
+    ).length;
+    $("#wallet-summary").innerHTML = `<section class="wallet-hero"><div><span>\u05D9\u05EA\u05E8\u05D4 \u05D1\u05E9\u05D5\u05D1\u05E8\u05D9\u05DD \u05DB\u05E1\u05E4\u05D9\u05D9\u05DD</span><strong>${walletRows ? val(sumLeft) : "\u2014"}</strong>
+ <p>${!walletRows ? "" : !rows2.length ? "\u05E9\u05D5\u05DE\u05E8\u05D9\u05DD \u05DB\u05D0\u05DF \u05E9\u05D5\u05D1\u05E8\u05D9\u05DD \u05D5\u05D4\u05D8\u05D1\u05D5\u05EA \u05DC\u05E9\u05E0\u05D9\u05DB\u05DD" : (active.length === 1 ? "\u05E7\u05D5\u05E4\u05D5\u05DF \u05D6\u05DE\u05D9\u05DF \u05D0\u05D7\u05D3" : active.length + " \u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05D6\u05DE\u05D9\u05E0\u05D9\u05DD") + (benefits ? benefits === 1 ? " \xB7 \u05D4\u05D8\u05D1\u05D4 \u05D0\u05D7\u05EA" : " \xB7 " + benefits + " \u05D4\u05D8\u05D1\u05D5\u05EA" : "") + (soon ? soon === 1 ? " \xB7 \u05D0\u05D7\u05D3 \u05D9\u05E4\u05D5\u05D2 \u05D1\u05E7\u05E8\u05D5\u05D1" : " \xB7 " + soon + " \u05D9\u05E4\u05D5\u05D2\u05D5 \u05D1\u05E7\u05E8\u05D5\u05D1" : "")}</p></div>
+ <div class="ticket-art" aria-hidden="true"><i></i><i></i><i>${icon("badge-percent", 40)}<b></b></i></div></section>`;
+    $("#wallet-tabs").innerHTML = Object.entries(walletTabs).map(
+      ([k, n]) => `<button type="button" data-a="walletTab:${k}" aria-pressed="${k === walletTab}">${n}<span>${rows2.filter((x) => voucherState(x, day2) === k).length}</span></button>`
+    ).join("");
+    const selected = rows2.filter(
+      (x) => voucherState(x, day2) === walletTab && (walletOwner === "all" || x.owner === +walletOwner) && norm([x.merchant, x.title, x.issuer].join(" ")).includes(
+        norm(walletFind)
+      )
+    );
+    if (walletTab !== "used")
+      selected.sort(
+        (a, b) => (a.expires || "9999").localeCompare(b.expires || "9999") * (walletTab === "expired" ? -1 : 1)
+      );
+    const emptyWallet = (title, desc, action = "") => `<section class="card wallet-blank">${icon("ticket", 30)}<h2>${title}</h2><p>${desc}</p>${action}</section>`;
+    $("#wallet-list").innerHTML = walletError ? emptyWallet(
+      "\u05DC\u05D0 \u05D4\u05E6\u05DC\u05D7\u05E0\u05D5 \u05DC\u05E8\u05E2\u05E0\u05DF \u05D0\u05EA \u05D4\u05D0\u05E8\u05E0\u05E7",
+      "\u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1.",
+      btn("walletReload", "\u05E0\u05D9\u05E1\u05D9\u05D5\u05DF \u05E0\u05D5\u05E1\u05E3", "link")
+    ) : !walletRows ? '<p role="status">\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD \u05D0\u05EA \u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD\u2026</p>' : selected.length ? selected.map((x) => walletCard(x, day2)).join("") : walletFind || walletOwner !== "all" ? emptyWallet("\u05D0\u05D9\u05DF \u05EA\u05D5\u05E6\u05D0\u05D5\u05EA", "\u05E0\u05E1\u05D5 \u05E9\u05DD \u05D0\u05D7\u05E8 \u05D0\u05D5 \u05E9\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E1\u05D9\u05E0\u05D5\u05DF.") : walletTab === "used" ? emptyWallet(
+      "\u05E2\u05D3\u05D9\u05D9\u05DF \u05D0\u05D9\u05DF \u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05E9\u05DE\u05D5\u05DE\u05E9\u05D5",
+      "\u05DB\u05D0\u05DF \u05D9\u05D5\u05E4\u05D9\u05E2\u05D5 \u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05E9\u05E0\u05D5\u05E6\u05DC\u05D5 \u05D1\u05DE\u05DC\u05D5\u05D0\u05DD."
+    ) : walletTab === "expired" ? emptyWallet(
+      "\u05D0\u05D9\u05DF \u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05E9\u05E4\u05D2 \u05EA\u05D5\u05E7\u05E4\u05DD",
+      "\u05DB\u05D0\u05DF \u05D9\u05D5\u05E4\u05D9\u05E2\u05D5 \u05E9\u05D5\u05D1\u05E8\u05D9\u05DD \u05E9\u05E2\u05D1\u05E8 \u05DE\u05D5\u05E2\u05D3 \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05E9\u05DC\u05D4\u05DD."
+    ) : emptyWallet(
+      rows2.length ? "\u05D0\u05D9\u05DF \u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05D6\u05DE\u05D9\u05E0\u05D9\u05DD" : "\u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05D4\u05E8\u05D0\u05E9\u05D5\u05DF \u05E9\u05DC\u05DB\u05DD",
+      "\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05D4\u05D5\u05D3\u05E2\u05EA \u05E7\u05D5\u05E4\u05D5\u05DF \u05D0\u05D5 \u05D4\u05E7\u05DC\u05D9\u05D3\u05D5 \u05D0\u05EA \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD.",
+      btn(
+        "walletAdd",
+        icon("clipboard-paste", 18) + "\u05D4\u05D5\u05E1\u05E4\u05EA \u05E7\u05D5\u05E4\u05D5\u05DF",
+        "pill wallet-light"
+      )
+    );
+    $("#wallet-status").textContent = walletError ? "\u05DC\u05D0 \u05DE\u05E1\u05D5\u05E0\u05DB\u05E8\u05DF" : !walletRows ? "" : couponRemote() ? "\u05DE\u05E9\u05D5\u05EA\u05E3 \u05DC\u05E2\u05D9\u05D3\u05DF \u05D5\u05DC\u05D2\u05DC" : "\u05DE\u05E6\u05D1 \u05D6\u05DE\u05E0\u05D9";
+  }
+  function walletCard(x, day2) {
+    const left = x.value - x.spent;
+    const partial = x.spent > 0 && left > 0;
+    const date = x.expires ? (walletTab === "expired" ? "\u05E4\u05D2 \u05D1\u05BE" : "\u05E2\u05D3 ") + walletDate(x.expires) : "\u05DC\u05DC\u05D0 \u05EA\u05D0\u05E8\u05D9\u05DA \u05EA\u05E4\u05D5\u05D2\u05D4";
+    const palette2 = [...x.merchant].reduce((a, c) => a + c.codePointAt(0), 0) % 5;
+    const urgent = walletTab === "available" && x.expires && Date.parse(x.expires) - Date.parse(day2) <= 30 * 864e5;
+    return btn(
+      "walletView:" + x.id,
+      `<span class="coupon-head"><span aria-hidden="true" class="shop-stamp shade-${palette2}">${esc(Array.from(x.merchant)[0])}</span>
+ <span class="coupon-label"><strong dir="auto">${esc(x.merchant)}</strong><small>${esc(x.title || x.issuer || (x.value ? "\u05E9\u05D5\u05D1\u05E8 \u05DB\u05E1\u05E4\u05D9" : "\u05D4\u05D8\u05D1\u05D4 \u05D7\u05D3\u05BE\u05E4\u05E2\u05DE\u05D9\u05EA"))}</small></span>
+ <span class="coupon-balance">${x.value ? val(walletTab === "used" ? x.value : left) : icon("ticket", 22)}${partial ? "<small>\u05DE\u05EA\u05D5\u05DA " + val(x.value) + "</small>" : ""}</span></span>
+ <span class="coupon-foot"><span class="${urgent ? "urgent" : ""}">${icon(walletTab === "used" ? "circle-check" : "calendar-days", 15)}${walletTab === "used" ? "\u05DE\u05D5\u05DE\u05E9 \u05D1\u05DE\u05DC\u05D5\u05D0\u05D5" : date}</span><span>${people[x.owner]}${icon("chevron-left", 16)}</span></span>`,
+      "card coupon-card"
+    );
+  }
+  async function refreshWallet(force = false) {
+    if (!state || tab !== "coupons" || walletBusy || !force && dlg.open) return;
+    const seq = ++walletSeq;
+    try {
+      const list = await walletCall("list");
+      if (seq !== walletSeq || !state || tab !== "coupons") return;
+      if (!Array.isArray(list) || list.some((x) => !/^[-a-f0-9]{36}$/.test(x.id)))
+        throw Error("invalid");
+      walletRows = list;
+      walletError = false;
+    } catch (e) {
+      if (seq !== walletSeq) return;
+      if (e.message === "denied" && hosted) return leaveHousehold(true);
+      walletError = true;
+    }
+    paintWallet();
+  }
+  function walletModal(title, body) {
+    modal(title, '<div class="wallet-sheet">' + body + "</div>");
+  }
+  function concealCoupon() {
+    clearTimeout(revealTimer);
+    const box = $("#voucher-private");
+    if (box) box.replaceChildren();
+    const reveal = $("#reveal-voucher");
+    if (reveal) reveal.hidden = false;
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) concealCoupon();
+  });
+  function voucherError(msg) {
+    const error = $("#voucher-error");
+    if (error) {
+      error.textContent = msg;
+      error.scrollIntoView?.({ block: "nearest" });
+    } else toast(msg);
+  }
+  var walletAlert = '<small role="alert" id="voucher-error"></small>';
+  async function mutateVoucher(op, row, payload, message, retry) {
+    if (walletBusy || tab !== "coupons") return;
+    walletBusy = true;
+    walletSeq++;
+    let confirmed = false;
+    const sheet = $(".wallet-sheet");
+    sheet?.setAttribute("inert", "");
+    if ($("#voucher-error")) $("#voucher-error").textContent = "\u05E9\u05D5\u05DE\u05E8\u05D9\u05DD\u2026";
+    try {
+      const result = await walletCall(op, row, payload);
+      if (!state || tab !== "coupons" || !sheet?.isConnected) return;
+      if (result?.duplicate) {
+        if (retry) retry();
+        voucherError("\u05D4\u05E7\u05D5\u05D3 \u05D4\u05D6\u05D4 \u05DB\u05D1\u05E8 \u05E0\u05DE\u05E6\u05D0 \u05D1\u05D0\u05E8\u05E0\u05E7. \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05DC\u05D0 \u05E0\u05E9\u05DE\u05E8 \u05E9\u05D5\u05D1.");
+        return;
+      }
+      confirmed = true;
+      walletBusy = false;
+      closeModal();
+      walletOwner = "all";
+      walletFind = "";
+      $(".wallet-search input").value = "";
+      $("#wallet-owner").value = "all";
+      walletTab = op === "delete" ? walletTab : "available";
+      await refreshWallet(true);
+      if (!state || tab !== "coupons") return;
+      const saved2 = walletRows?.find((x) => x.id === result);
+      if (saved2) {
+        walletTab = voucherState(saved2);
+        paintWallet();
+      }
+      toast(message);
+    } catch (e) {
+      if (e.message === "denied" && hosted) return leaveHousehold(true);
+      if (!state || !sheet?.isConnected) return;
+      if (e.message === "conflict") {
+        walletBusy = false;
+        walletModal(
+          "\u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05D4\u05E9\u05EA\u05E0\u05D4",
+          "<p>\u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05E2\u05D5\u05D3\u05DB\u05E0\u05D5 \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8 \u05D0\u05D7\u05E8. \u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05DE\u05D7\u05D3\u05E9 \u05DC\u05E4\u05E0\u05D9 \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9.</p>" + btn("close", "\u05E1\u05D2\u05D9\u05E8\u05D4", "primary pill")
+        );
+        refreshWallet(true);
+      } else {
+        if (retry) retry();
+        voucherError(
+          "\u05D4\u05E9\u05DE\u05D9\u05E8\u05D4 \u05DC\u05D0 \u05D0\u05D5\u05E9\u05E8\u05D4. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D5\u05D0\u05EA \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05DC\u05E4\u05E0\u05D9 \u05E0\u05D9\u05E1\u05D9\u05D5\u05DF \u05E0\u05D5\u05E1\u05E3."
+        );
+      }
+    } finally {
+      if (!confirmed) walletBusy = false;
+      sheet?.removeAttribute("inert");
+    }
+  }
+  function addVoucher() {
+    walletModal(
+      "\u05D4\u05D5\u05E1\u05E4\u05EA \u05E7\u05D5\u05E4\u05D5\u05DF",
+      `<p>\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05D4\u05D5\u05D3\u05E2\u05D4 \u05D0\u05D7\u05EA. \u05D0\u05DD \u05DB\u05DC \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05D1\u05E8\u05D5\u05E8\u05D9\u05DD, \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05D5\u05D4\u05D4\u05D5\u05D3\u05E2\u05D4 \u05D9\u05D9\u05E9\u05DE\u05E8\u05D5 \u05DE\u05D9\u05D3 ${couponRemote() ? "\u05D1\u05D0\u05E8\u05E0\u05E7 \u05D4\u05DE\u05E9\u05D5\u05EA\u05E3" : "\u05D1\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05D6\u05DE\u05E0\u05D9\u05EA"}. </p>
+ <textarea id="coupon-message" autocomplete="off" rows="5" maxlength="6000" placeholder="\u05D4\u05D3\u05D1\u05E7\u05EA \u05D4\u05D5\u05D3\u05E2\u05EA \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05DB\u05D0\u05DF\u2026" aria-label="\u05D4\u05D5\u05D3\u05E2\u05EA \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF"></textarea>
+ <small>\u05D4\u05D6\u05D9\u05D4\u05D5\u05D9 \u05E0\u05E2\u05E9\u05D4 \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8. \u05D0\u05D9\u05DF \u05DC\u05D4\u05D6\u05D9\u05DF \u05E4\u05E8\u05D8\u05D9 \u05DB\u05E8\u05D8\u05D9\u05E1 \u05D0\u05E9\u05E8\u05D0\u05D9 \u05D0\u05D5 \u05E1\u05D9\u05E1\u05DE\u05D0\u05D5\u05EA.</small>${walletAlert}
+ <button id="paste-coupon" class="primary pill">${icon("clipboard-paste")}<span>\u05D4\u05D3\u05D1\u05E7\u05D4 \u05D5\u05D4\u05D5\u05E1\u05E4\u05D4</span></button>
+ <button id="manual-coupon" class="link">\u05D4\u05D6\u05E0\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA</button>`
+    );
+    const box = $("#coupon-message"), paste = $("#paste-coupon");
+    const accept = (raw) => {
+      if (!box.isConnected || !dlg.open || dlg.classList.contains("leaving") || walletBusy)
+        return;
+      if (!raw?.trim()) {
+        box.focus();
+        return voucherError("\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05D4\u05D5\u05D3\u05E2\u05D4 \u05D1\u05E9\u05D3\u05D4 \u05D0\u05D5 \u05D1\u05D7\u05E8\u05D5 \u05D1\u05D4\u05D6\u05E0\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA.");
+      }
+      box.value = raw;
+      if (raw.length > 6e3)
+        return voucherError("\u05D4\u05D4\u05D5\u05D3\u05E2\u05D4 \u05D0\u05E8\u05D5\u05DB\u05D4 \u05DE\u05D3\u05D9. \u05E7\u05E6\u05E8\u05D5 \u05D0\u05D5\u05EA\u05D4 \u05DC\u05BE6,000 \u05EA\u05D5\u05D5\u05D9\u05DD.");
+      const { x, relative, many, certain } = parseVoucher(raw);
+      if (many) return voucherError("\u05D6\u05D5\u05D4\u05D5 \u05DB\u05DE\u05D4 \u05E7\u05D5\u05D3\u05D9\u05DD. \u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05D1\u05DB\u05DC \u05E4\u05E2\u05DD \u05E7\u05D5\u05E4\u05D5\u05DF \u05D0\u05D7\u05D3.");
+      if (!certain) return voucherForm(x, null, relative, true);
+      mutateVoucher(
+        "save",
+        null,
+        x,
+        "\u05E0\u05D5\u05E1\u05E3 \u05E7\u05D5\u05E4\u05D5\u05DF \xB7 " + x.merchant,
+        () => voucherForm(x, null, 0, true)
+      );
+    };
+    box.oninput = () => paste.querySelector("span").textContent = box.value.trim() ? "\u05D6\u05D9\u05D4\u05D5\u05D9 \u05D5\u05D4\u05D5\u05E1\u05E4\u05D4" : "\u05D4\u05D3\u05D1\u05E7\u05D4 \u05D5\u05D4\u05D5\u05E1\u05E4\u05D4";
+    box.onpaste = (e) => {
+      const raw = e.clipboardData?.getData("text/plain");
+      if (!raw || box.value.trim()) return;
+      e.preventDefault();
+      accept(raw);
+    };
+    paste.onclick = async () => {
+      if (box.value.trim()) return accept(box.value);
+      try {
+        accept(await navigator.clipboard.readText());
+      } catch {
+        if (box.isConnected) {
+          box.focus();
+          voucherError("\u05DC\u05D7\u05E6\u05D5 \u05DC\u05D7\u05D9\u05E6\u05D4 \u05D0\u05E8\u05D5\u05DB\u05D4 \u05D1\u05E9\u05D3\u05D4 \u05D5\u05D1\u05D7\u05E8\u05D5 \u05F4\u05D4\u05D3\u05D1\u05E7\u05F4.");
+        }
+      }
+    };
+    $("#manual-coupon").onclick = () => voucherForm(newVoucher());
+  }
+  function voucherForm(x, row = null, relative = 0, review = false) {
+    const text = (k, label2, extra = "", type = "text") => field(
+      label2,
+      `<input type="${type}" id="v-${k}" name="${k}" value="${esc(x[k])}" maxlength="${k === "url" ? 2e3 : k === "pin" ? 32 : 180}" ${extra}>`
+    );
+    const amount = field(
+      "\u05E9\u05D5\u05D5\u05D9 \u05D1\u05E9\u05F4\u05D7",
+      `<input type="text" name="value" class="amt" dir="ltr" inputmode="decimal" value="${amountText(x.value)}" placeholder="\u05DC\u05DC\u05D0 \u05E1\u05DB\u05D5\u05DD" ${row?.count ? "readonly" : ""}>`
+    );
+    walletModal(
+      row ? "\u05E2\u05E8\u05D9\u05DB\u05EA \u05E7\u05D5\u05E4\u05D5\u05DF" : review ? "\u05D4\u05E9\u05DC\u05DE\u05EA \u05E4\u05E8\u05D8\u05D9\u05DD" : "\u05E7\u05D5\u05E4\u05D5\u05DF \u05D7\u05D3\u05E9",
+      `<form id="voucher-form" autocomplete="off">
+ ${review ? "<small>\u05D6\u05D9\u05D4\u05D9\u05E0\u05D5 \u05D7\u05DC\u05E7 \u05DE\u05D4\u05E4\u05E8\u05D8\u05D9\u05DD. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05D5\u05EA\u05DD \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4.</small>" : ""}
+ ${text("merchant", "\u05D1\u05D9\u05EA \u05D4\u05E2\u05E1\u05E7", 'required dir="auto"') + text("title", "\u05D4\u05D4\u05D8\u05D1\u05D4", 'placeholder="\u05DC\u05D3\u05D5\u05D2\u05DE\u05D4, \u05D0\u05E8\u05D5\u05D7\u05D4 \u05D6\u05D5\u05D2\u05D9\u05EA"') + text("code", "\u05E7\u05D5\u05D3 \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9", 'required dir="ltr" autocapitalize="off" spellcheck="false"')}
+ ${relative ? `<div class="invoice">${field("\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA", '<input type="date" id="invoice" min="1900-01-01" max="2200-12-31">')}<small>\u05D4\u05EA\u05D5\u05E7\u05E3 \u05D9\u05D7\u05D5\u05E9\u05D1 \u05DC\u05E4\u05D9 ${relative} \u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05DE\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA. \u05D0\u05E4\u05E9\u05E8 \u05D2\u05DD \u05DC\u05D4\u05D6\u05D9\u05DF \u05EA\u05D5\u05E7\u05E3 \u05D9\u05E9\u05D9\u05E8\u05D5\u05EA.</small></div>` : ""}
+ <div class="fields">${amount}${text("expires", "\u05D1\u05EA\u05D5\u05E7\u05E3 \u05E2\u05D3", 'min="1900-01-01" max="2200-12-31" ' + (relative ? "required" : ""), "date")}</div>
+ ${row?.count ? "<small>\u05DB\u05D3\u05D9 \u05DC\u05E2\u05E8\u05D5\u05DA \u05D0\u05EA \u05D4\u05E9\u05D5\u05D5\u05D9 \u05D1\u05D8\u05DC\u05D5 \u05E7\u05D5\u05D3\u05DD \u05D0\u05EA \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9\u05D9\u05DD.</small>" : ""}
+ <div class="fields">${field("\u05E9\u05D9\u05D5\u05DA", select("owner", options(people, x.owner))) + text("issuer", "\u05DE\u05D5\u05E2\u05D3\u05D5\u05DF \u05D0\u05D5 \u05DE\u05E0\u05E4\u05D9\u05E7")}</div>
+ <details class="voucher-options" ${x.card || x.pin || x.url ? "open" : ""}><summary>\u05E4\u05E8\u05D8\u05D9 \u05DE\u05D9\u05DE\u05D5\u05E9 \u05E0\u05D5\u05E1\u05E4\u05D9\u05DD</summary>
+ <div class="fields">${text("pin", "\u05E7\u05D5\u05D3 \u05D0\u05D9\u05DE\u05D5\u05EA \u05DC\u05E9\u05D5\u05D1\u05E8", 'dir="ltr" inputmode="numeric"') + text("card", "\u05EA\u05D5\u05E7\u05E3 \u05D1\u05E7\u05D5\u05E4\u05D4", 'dir="ltr" placeholder="MM/YY"')}</div>
+ ${text("url", "\u05E7\u05D9\u05E9\u05D5\u05E8 \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9", 'dir="ltr" placeholder="https://"', "url")}
+ <small>\u05D4\u05D6\u05D9\u05E0\u05D5 \u05E8\u05E7 \u05E4\u05E8\u05D8\u05D9\u05DD \u05E9\u05DC \u05E9\u05D5\u05D1\u05E8. \u05D0\u05D9\u05DF \u05DC\u05D4\u05D6\u05D9\u05DF \u05E4\u05E8\u05D8\u05D9 \u05DB\u05E8\u05D8\u05D9\u05E1 \u05D0\u05E9\u05E8\u05D0\u05D9.</small></details>
+ ${field("\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA \u05D0\u05D5 \u05D4\u05D5\u05D3\u05E2\u05D4 \u05DE\u05E7\u05D5\u05E8\u05D9\u05EA", `<textarea name="note" dir="auto" rows="3" maxlength="6000">${esc(x.note)}</textarea>`)}
+ ${walletAlert}<button class="primary pill">${row ? "\u05E9\u05DE\u05D9\u05E8\u05EA \u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD" : "\u05D4\u05D5\u05E1\u05E4\u05D4 \u05DC\u05D0\u05E8\u05E0\u05E7"}</button>
+ <button type="button" class="link" id="voucher-back">\u05D7\u05D6\u05E8\u05D4</button></form>`
+    );
+    if (relative)
+      $("#invoice").onchange = (e) => $("#v-expires").value = invoiceExpiry(e.target.value, relative);
+    $("#voucher-back").onclick = () => row ? voucherDetail(row) : addVoucher();
+    const form2 = $("#voucher-form");
+    form2.onsubmit = (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(form2));
+      for (const key in v) v[key] = v[key].trim();
+      v.owner = +v.owner;
+      v.value = cents(v.value || 0);
+      if (!v.merchant || !voucherKey(v.code))
+        return voucherError("\u05DE\u05DC\u05D0\u05D5 \u05D0\u05EA \u05E9\u05DD \u05D4\u05E2\u05E1\u05E7 \u05D5\u05E7\u05D5\u05D3 \u05D4\u05E9\u05D5\u05D1\u05E8.");
+      if (!Number.isSafeInteger(v.value) || v.value < 0 || v.value >= 1e10)
+        return voucherError("\u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D5\u05D5\u05D9 \u05D0\u05D5 \u05D4\u05E9\u05D0\u05D9\u05E8\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05E8\u05D9\u05E7.");
+      if (v.card && !/^(0[1-9]|1[0-2])\/\d{2}$/.test(v.card))
+        return voucherError("\u05D4\u05D6\u05D9\u05E0\u05D5 \u05EA\u05D5\u05E7\u05E3 \u05D1\u05E7\u05D5\u05E4\u05D4 \u05D1\u05DE\u05D1\u05E0\u05D4 MM/YY.");
+      if (v.pin.length > 32) return voucherError("\u05E7\u05D5\u05D3 \u05D4\u05D0\u05D9\u05DE\u05D5\u05EA \u05D0\u05E8\u05D5\u05DA \u05DE\u05D3\u05D9.");
+      if (v.url && !safeVoucherUrl(v.url))
+        return voucherError(
+          "\u05D4\u05E7\u05D9\u05E9\u05D5\u05E8 \u05D7\u05D9\u05D9\u05D1 \u05DC\u05D4\u05EA\u05D7\u05D9\u05DC \u05D1\u05BEhttps:// \u05D5\u05DC\u05DB\u05DC\u05D5\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA \u05D0\u05EA\u05E8 \u05EA\u05E7\u05D9\u05E0\u05D4."
+        );
+      v.url = safeVoucherUrl(v.url);
+      mutateVoucher("save", row, v, row ? "\u05D4\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD \u05E0\u05E9\u05DE\u05E8\u05D5" : "\u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05E0\u05D5\u05E1\u05E3 \u05DC\u05D0\u05E8\u05E0\u05E7");
+    };
+  }
+  async function openVoucher(key) {
+    const row = walletRows?.find((x) => x.id === key);
+    if (!row || walletBusy) return;
+    const seq = ++walletSeq;
+    walletModal(
+      esc(row.merchant),
+      '<p id="voucher-wait">\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD \u05D0\u05EA \u05E4\u05E8\u05D8\u05D9 \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF\u2026</p>'
+    );
+    const wait = $("#voucher-wait");
+    try {
+      const x = await walletCall("get", row);
+      if (seq === walletSeq && wait.isConnected && dlg.open && !dlg.classList.contains("leaving"))
+        voucherDetail(x);
+    } catch (e) {
+      if (e.message === "denied" && hosted) return leaveHousehold(true);
+      if (seq !== walletSeq || !wait.isConnected) return;
+      wait.textContent = e.message === "conflict" ? "\u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05D4\u05E9\u05EA\u05E0\u05D4. \u05E4\u05EA\u05D7\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05DE\u05D7\u05D3\u05E9." : "\u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05DC\u05E7\u05E8\u05D5\u05D0 \u05D0\u05EA \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1.";
+      refreshWallet(true);
+    }
+  }
+  function voucherDetail(x) {
+    const status = voucherState(x), left = x.value - x.spent;
+    const url = safeVoucherUrl(x.url);
+    walletModal(
+      esc(x.merchant),
+      `<section class="voucher-focus">
+ <strong>${esc(x.title || "\u05E9\u05D5\u05D1\u05E8 \u05DE\u05EA\u05E0\u05D4")}</strong>
+ ${x.value ? "<div>" + val(left) + "<small>" + (x.spent ? "\u05D9\u05EA\u05E8\u05D4 \u05DE\u05EA\u05D5\u05DA " + money(x.value) : "\u05D9\u05EA\u05E8\u05D4 \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9") + "</small></div>" : "<small>\u05D4\u05D8\u05D1\u05D4 \u05D7\u05D3\u05BE\u05E4\u05E2\u05DE\u05D9\u05EA</small>"}
+ <span>${status === "used" ? "\u05DE\u05D5\u05DE\u05E9 \u05D1\u05DE\u05DC\u05D5\u05D0\u05D5" : status === "expired" ? "\u05E4\u05D2 \u05EA\u05D5\u05E7\u05E3" : x.expires ? "\u05D1\u05EA\u05D5\u05E7\u05E3 \u05E2\u05D3 " + walletDate(x.expires) : "\u05DC\u05DC\u05D0 \u05EA\u05D0\u05E8\u05D9\u05DA \u05EA\u05E4\u05D5\u05D2\u05D4"}</span>
+ <small>${[people[x.owner], esc(x.issuer)].filter(Boolean).join(" \xB7 ")}</small></section>
+ <div class="voucher-secret"><button class="pill wallet-light" id="reveal-voucher">${icon("eye", 18)}\u05D4\u05E6\u05D2\u05EA \u05D4\u05E7\u05D5\u05D3 \u05D5\u05D4\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA</button><div id="voucher-private"></div></div>
+ ${status === "available" ? '<button class="primary pill" id="redeem-voucher">' + icon("ticket-check", 19) + "\u05E8\u05D9\u05E9\u05D5\u05DD \u05DE\u05D9\u05DE\u05D5\u05E9</button>" : ""}
+ ${x.uses.length ? `<details class="voucher-options"><summary>\u05D4\u05D9\u05E1\u05D8\u05D5\u05E8\u05D9\u05D9\u05EA \u05DE\u05D9\u05DE\u05D5\u05E9\u05D9\u05DD (${x.uses.length})</summary>${[
+        ...x.uses
+      ].reverse().map(
+        (u) => `<div class="between"><span>${walletDate(u.day)} \xB7 ${people[u.by]}</span>${u.amount ? val(u.amount) : "\u05DE\u05D5\u05DE\u05E9"}</div>`
+      ).join(
+        ""
+      )}<button class="link" id="undo-voucher">${icon("undo-2", 17)}\u05D1\u05D9\u05D8\u05D5\u05DC \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF</button></details>` : ""}
+ <div class="voucher-actions"><button class="link" id="edit-voucher">${icon("pencil", 17)}\u05E2\u05E8\u05D9\u05DB\u05D4</button><button class="link bad" id="delete-voucher">${icon("trash-2", 17)}\u05DE\u05D7\u05D9\u05E7\u05D4</button></div>${walletAlert}`
+    );
+    const reveal = $("#reveal-voucher");
+    reveal.onclick = () => {
+      reveal.hidden = true;
+      $("#voucher-private").innerHTML = `<div class="coupon-code"><bdi dir="ltr">${esc(x.code)}</bdi><button id="copy-code" class="ib" aria-label="\u05D4\u05E2\u05EA\u05E7\u05EA \u05D4\u05E7\u05D5\u05D3">${icon("copy", 20)}</button></div>
+  <div class="voucher-pair">${x.pin ? '<span>\u05E7\u05D5\u05D3 \u05D0\u05D9\u05DE\u05D5\u05EA <bdi dir="ltr">' + esc(x.pin) + "</bdi></span>" : ""}${x.card ? '<span>\u05EA\u05D5\u05E7\u05E3 \u05D1\u05E7\u05D5\u05E4\u05D4 <bdi dir="ltr">' + esc(x.card) + "</bdi></span>" : ""}</div>
+  ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${icon("external-link", 16)}\u05E4\u05EA\u05D9\u05D7\u05D4 \u05D1\u05D0\u05EA\u05E8 <bdi>${esc(new URL(url).hostname)}</bdi></a>` : ""}
+  ${x.note ? '<details class="voucher-options"><summary>\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA \u05D5\u05D4\u05D5\u05D3\u05E2\u05D4 \u05DE\u05E7\u05D5\u05E8\u05D9\u05EA</summary><p dir="auto">' + esc(x.note) + "</p></details>" : ""}
+  <button class="link" id="hide-code">${icon("eye-off", 17)}\u05D4\u05E1\u05EA\u05E8\u05D4</button>`;
+      $("#hide-code").onclick = concealCoupon;
+      $("#copy-code").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(x.code);
+          $("#copy-code")?.setAttribute("aria-label", "\u05D4\u05E7\u05D5\u05D3 \u05D4\u05D5\u05E2\u05EA\u05E7");
+          if ($("#copy-code")) $("#copy-code").innerHTML = icon("check");
+        } catch {
+          voucherError("\u05D1\u05D7\u05E8\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05D5\u05D4\u05E2\u05EA\u05D9\u05E7\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05D9\u05D3\u05E0\u05D9\u05EA.");
+        }
+      };
+      clearTimeout(revealTimer);
+      revealTimer = setTimeout(concealCoupon, 9e4);
+    };
+    $("#edit-voucher").onclick = () => voucherForm(x, x);
+    $("#delete-voucher").onclick = () => walletConfirm(
+      x,
+      "delete",
+      "\u05DE\u05D7\u05D9\u05E7\u05EA \u05E7\u05D5\u05E4\u05D5\u05DF",
+      "\u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05D5\u05D4\u05D9\u05E1\u05D8\u05D5\u05E8\u05D9\u05D9\u05EA \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9\u05D9\u05DD \u05E9\u05DC\u05D5 \u05D9\u05D9\u05DE\u05D7\u05E7\u05D5 \u05DC\u05E9\u05E0\u05D9\u05DB\u05DD.",
+      "\u05DE\u05D7\u05D9\u05E7\u05D4",
+      "\u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05E0\u05DE\u05D7\u05E7"
+    );
+    if ($("#undo-voucher"))
+      $("#undo-voucher").onclick = () => walletConfirm(
+        x,
+        "undo",
+        "\u05D1\u05D9\u05D8\u05D5\u05DC \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF",
+        "\u05DC\u05D4\u05D7\u05D6\u05D9\u05E8 \u05D0\u05EA \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF \u05DC\u05D9\u05EA\u05E8\u05D4 \u05D1\u05D0\u05E8\u05E0\u05E7? \u05D4\u05E4\u05E2\u05D5\u05DC\u05D4 \u05DC\u05D0 \u05DE\u05E9\u05E0\u05D4 \u05D0\u05EA \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05D1\u05D1\u05D9\u05EA \u05D4\u05E2\u05E1\u05E7.",
+        "\u05D1\u05D9\u05D8\u05D5\u05DC \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9",
+        "\u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05D1\u05D5\u05D8\u05DC"
+      );
+    if ($("#redeem-voucher"))
+      $("#redeem-voucher").onclick = () => {
+        walletModal(
+          "\u05E8\u05D9\u05E9\u05D5\u05DD \u05DE\u05D9\u05DE\u05D5\u05E9",
+          `<strong>${esc(x.merchant)}</strong><p>${x.value ? "\u05D9\u05EA\u05E8\u05D4 \u05D6\u05DE\u05D9\u05E0\u05D4 " + money(left) + ". \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9 \u05D7\u05DC\u05E7\u05D9, \u05D4\u05D6\u05D9\u05E0\u05D5 \u05E8\u05E7 \u05D0\u05EA \u05D4\u05E1\u05DB\u05D5\u05DD \u05E9\u05E0\u05D5\u05E6\u05DC." : "\u05DC\u05E1\u05DE\u05DF \u05D0\u05EA \u05D4\u05D4\u05D8\u05D1\u05D4 \u05DB\u05DE\u05DE\u05D5\u05DE\u05E9\u05EA?"}</p>${x.value ? field("\u05E1\u05DB\u05D5\u05DD \u05E9\u05E0\u05D5\u05E6\u05DC (\u20AA)", amountInput("redeemed", left / 100)) : ""}
+  <small>\u05D4\u05E8\u05D9\u05E9\u05D5\u05DD \u05DE\u05E2\u05D3\u05DB\u05DF \u05D0\u05EA \u05D4\u05D0\u05E8\u05E0\u05E7 \u05D4\u05DE\u05E9\u05D5\u05EA\u05E3 \u05D1\u05DC\u05D1\u05D3.</small>${walletAlert}
+  <button class="primary pill" id="apply-use">\u05D0\u05D9\u05E9\u05D5\u05E8 \u05DE\u05D9\u05DE\u05D5\u05E9</button><button class="link" id="return-code">\u05D7\u05D6\u05E8\u05D4 \u05DC\u05E7\u05D5\u05E4\u05D5\u05DF</button>`
+        );
+        $("#return-code").onclick = () => voucherDetail(x);
+        $("#apply-use").onclick = () => {
+          const value = x.value ? cents($("#f-redeemed").value) : 0;
+          if (x.value && (!Number.isSafeInteger(value) || value <= 0 || value > left))
+            return voucherError("\u05D4\u05D6\u05D9\u05E0\u05D5 \u05E1\u05DB\u05D5\u05DD \u05D7\u05D9\u05D5\u05D1\u05D9 \u05E2\u05D3 \u05D2\u05D5\u05D1\u05D4 \u05D4\u05D9\u05EA\u05E8\u05D4.");
+          mutateVoucher("use", x, value, "\u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05E0\u05E8\u05E9\u05DD");
+        };
+      };
+  }
+  function walletConfirm(x, op, title, body, action, msg) {
+    walletModal(
+      title,
+      `<p>${body}</p>${walletAlert}<button class="primary pill" id="wallet-confirm">${action}</button><button class="link" id="wallet-cancel">\u05D7\u05D6\u05E8\u05D4 \u05DC\u05E7\u05D5\u05E4\u05D5\u05DF</button>`
+    );
+    $("#wallet-confirm").onclick = () => mutateVoucher(op, x, null, msg);
+    $("#wallet-cancel").onclick = () => voucherDetail(x);
+  }
   var icon = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[n] || ""}</svg>`;
   var btn = (action, body, cls = "", title = "") => `<button type="button" data-a="${action}" class="${cls}" ${title ? 'aria-label="' + esc(title) + '" title="' + esc(title) + '"' : ""}>${body}</button>`;
   var ib = (a, n, t, cls = "") => btn(a, icon(n), "ib " + cls, t);
@@ -9223,13 +9854,14 @@ ${suffix}`;
     return '<i class="lens" style="--n:' + count + ";--i:" + selected + ";--from:" + (selected - previous) + '"></i>';
   }
   function render() {
+    if (tab === "coupons") return renderWallet();
     const before = captureView();
     let openGroups = lastTab === tab && tab === "budget" ? Array.from(document.querySelectorAll("details.btable"), (el) => el.open) : [];
     let demo = state.mode === "demo", tabs = ["home", "rows", "budget", "trends"], index = (t) => tabs.indexOf(t === "goals" ? "budget" : t);
     let header = `<header><div class="wrap bar">
- ${btn("tab:home", symbol + '<strong dir="ltr">Galidan</strong>', "brand", "Galidan")}
+ ${spaceBrand("finance")}
  <nav aria-label="\u05E0\u05D9\u05D5\u05D5\u05D8 \u05E8\u05D0\u05E9\u05D9">${lens(index(tab), index(lastTab), 4)}${tabs.map((k, i) => btn("tab:" + k, portrait(pets[k]) + titles[k][0], index(tab) === i ? "active" : "")).join("")}</nav>
- <div class="flex tools">${btn("settings", portrait("together"), "duo glass", "\u05E2\u05D9\u05D3\u05DF \u05D5\u05D2\u05DC \xB7 \u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D5\u05D2\u05D9\u05D1\u05D5\u05D9")}${ib("help", "circle-help", "\u05D0\u05D9\u05DA \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD?", "glass")}</div></div></header>`;
+ <div class="flex tools">${spaceLauncher()}${btn("settings", portrait("together"), "duo glass", "\u05E2\u05D9\u05D3\u05DF \u05D5\u05D2\u05DC \xB7 \u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D5\u05D2\u05D9\u05D1\u05D5\u05D9")}${ib("help", "circle-help", "\u05D0\u05D9\u05DA \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD?", "glass")}</div></div></header>`;
     $("#app").innerHTML = header + `<main class="wrap ${tab}">
  ${temporary ? '<div class="warning">\u05D4\u05E9\u05DE\u05D9\u05E8\u05D4 \u05D0\u05D9\u05E0\u05D4 \u05D6\u05DE\u05D9\u05E0\u05D4. \u05D9\u05E9 \u05DC\u05D9\u05D9\u05E6\u05D0 \u05D2\u05D9\u05D1\u05D5\u05D9 \u05DC\u05E4\u05E0\u05D9 \u05E1\u05D2\u05D9\u05E8\u05EA \u05D4\u05D7\u05DC\u05D5\u05DF.</div>' : ""}
  ${demo ? '<div class="trial">\u05E0\u05EA\u05D5\u05E0\u05D9 \u05D3\u05D5\u05D2\u05DE\u05D4 \u05D1\u05DC\u05D1\u05D3 ' + btn("switch", "\u05D9\u05E6\u05D9\u05D0\u05D4 \u05DE\u05D4\u05D3\u05D5\u05D2\u05DE\u05D4" + icon("chevron-left", 16), "link") + "</div>" : ""}
@@ -10171,6 +10803,8 @@ ${suffix}`;
     dlg.querySelectorAll(".calc .num").forEach((el, i) => countAmount(el, 0, 50 + i * 30));
   }
   function dismissSheet() {
+    if (walletBusy && dlg.querySelector(".wallet-sheet")) return;
+    if (dlg.querySelector(".wallet-sheet")) concealCoupon();
     const finish = () => {
       dlg.close();
       dlg.innerHTML = "";
@@ -10610,11 +11244,12 @@ ${suffix}`;
   }
   async function leaveHousehold(force = false) {
     if (ending) return;
-    if (!force && pending) {
+    if (!force && (pending || walletBusy)) {
       toast("\u05DE\u05DE\u05EA\u05D9\u05E0\u05D9\u05DD \u05DC\u05E1\u05D9\u05D5\u05DD \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4");
       return;
     }
     ending = true;
+    clearWallet();
     state = lastGood = null;
     slot = null;
     if (dlg.open) dlg.close();
@@ -10697,7 +11332,7 @@ ${suffix}`;
         { passive: true, capture: true }
       );
     window.addEventListener("beforeunload", (event) => {
-      if ((pending || hasPlanDraft()) && !ending) {
+      if ((pending || walletBusy || hasPlanDraft()) && !ending) {
         event.preventDefault();
         event.returnValue = true;
       }
@@ -10716,6 +11351,7 @@ ${suffix}`;
     if (!state || ending || checking || pending) return;
     if (expired()) return leaveHousehold(true);
     if (document.hidden) return;
+    if (tab === "coupons" && !dlg.open) refreshWallet();
     checking = true;
     const known = state.rev;
     try {
@@ -10728,7 +11364,7 @@ ${suffix}`;
       state.real = result.body.real;
       state.started = result.body.started;
       lastGood = structuredClone(state);
-      if (state.mode === "real") render();
+      if (state.mode === "real" && tab !== "coupons") render();
     } catch (e) {
       if (e.message === "denied") return leaveHousehold(true);
       disconnected = true;
@@ -10859,6 +11495,7 @@ ${suffix}`;
     scope = "month";
   }
   function go(k) {
+    if (tab === "coupons" && k !== "coupons") clearWallet();
     if (k === "trends") trendView = "month";
     tab = k;
     reset();
@@ -11056,7 +11693,7 @@ ${suffix}`;
     modal(
       "\u05D2\u05D9\u05D1\u05D5\u05D9 \u05D5\u05E9\u05D7\u05D6\u05D5\u05E8",
       `<div class="settings-content">
-    <div class="settings-context"><strong>${source}</strong><p>${note} \u05E7\u05D5\u05D1\u05E6\u05D9 \u05D4\u05DE\u05E7\u05D5\u05E8 \u05DC\u05D0 \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD.</p>${cloudNote()}</div>
+    <div class="settings-context"><strong>${source}</strong><p>${note} \u05E7\u05D5\u05D1\u05E6\u05D9 \u05D4\u05DE\u05E7\u05D5\u05E8 \u05DC\u05D0 \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD. \u05D4\u05D2\u05D9\u05D1\u05D5\u05D9 \u05D5\u05D4\u05E9\u05D7\u05D6\u05D5\u05E8 \u05E9\u05DC Finance \u05D0\u05D9\u05E0\u05DD \u05DB\u05D5\u05DC\u05DC\u05D9\u05DD \u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD.</p>${cloudNote()}</div>
     <section class="setting-group" aria-label="\u05E4\u05E2\u05D5\u05DC\u05D5\u05EA \u05D2\u05D9\u05D1\u05D5\u05D9">
       ${btn("backup", `<span class="setting-icon">${icon("download", 21)}</span><span class="setting-label">\u05D9\u05D9\u05E6\u05D5\u05D0 \u05D2\u05D9\u05D1\u05D5\u05D9 <bdi>JSON</bdi><small>\u05E9\u05DE\u05D9\u05E8\u05EA \u05E2\u05D5\u05EA\u05E7 \u05E9\u05DC ${source} \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8</small></span>`, "setting-row")}
       ${btn("restore", `<span class="setting-icon">${icon("upload", 21)}</span><span class="setting-label">\u05E9\u05D7\u05D6\u05D5\u05E8 \u05DE\u05D2\u05D9\u05D1\u05D5\u05D9<small>\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05D1\u05E5 \u05DC\u05D4\u05D7\u05DC\u05E4\u05EA \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05D4\u05E7\u05D9\u05D9\u05DE\u05D9\u05DD</small></span>`, "setting-row")}
@@ -11138,6 +11775,7 @@ ${suffix}`;
       $("#discard-plan").onclick = () => resume(false);
       return;
     }
+    if (walletAction(a, k)) return;
     if (coachAction(a, k)) return;
     switch (a) {
       case "tab":
