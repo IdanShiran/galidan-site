@@ -10126,38 +10126,22 @@ ${suffix}`;
   ${scan.text ? `<details><summary>\u05D4\u05D8\u05E7\u05E1\u05D8 \u05E9\u05D6\u05D5\u05D4\u05D4</summary><p dir="auto">${esc(scan.text)}</p></details>` : ""}
   </div>`;
   }
-  function bindVoucherQR(code, grid) {
-    const button = $("#display-qr");
-    const target = $("#voucher-qr");
-    const label2 = button.querySelector("span").textContent;
-    button.onclick = async () => {
-      if (target.childElementCount) {
-        target.replaceChildren();
-        button.setAttribute("aria-expanded", "false");
-        button.querySelector("span").textContent = label2;
-        return;
-      }
-      button.disabled = true;
-      target.innerHTML = '<div class="skeleton-qr" role="status" aria-label="\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD QR"><i class="skeleton"></i></div>';
-      try {
-        const reader = await voucherQR();
-        if (!target.isConnected || document.hidden) return;
-        const canvas = document.createElement("canvas");
-        reader.draw(canvas, code, grid);
-        canvas.setAttribute("role", "img");
-        canvas.setAttribute("aria-label", "\u05E7\u05D5\u05D3 QR \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9");
-        target.replaceChildren(canvas);
-        button.setAttribute("aria-expanded", "true");
-        button.querySelector("span").textContent = "\u05E1\u05D2\u05D9\u05E8\u05EA \u05D4\u05BEQR";
-        canvas.scrollIntoView?.({ block: "nearest" });
-      } catch {
-        if (target.isConnected)
-          voucherError("\u05DC\u05D0 \u05D4\u05E6\u05DC\u05D7\u05E0\u05D5 \u05DC\u05D4\u05E6\u05D9\u05D2 QR. \u05D4\u05E7\u05D5\u05D3 \u05D6\u05DE\u05D9\u05DF \u05DC\u05D4\u05E2\u05EA\u05E7\u05D4.");
-      } finally {
-        target.querySelector(".skeleton-qr")?.remove();
-        button.disabled = false;
-      }
-    };
+  async function showVoucherQR(target, code, grid) {
+    target.innerHTML = '<div class="skeleton-qr" role="status" aria-label="\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD QR"><i class="skeleton"></i></div>';
+    try {
+      const reader = await boundedRead(voucherQR());
+      if (!target.isConnected || document.hidden || !dlg.open) return;
+      const canvas = document.createElement("canvas");
+      reader.draw(canvas, code, grid);
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", "\u05E7\u05D5\u05D3 \u05D4\u05BEQR \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9 \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9");
+      target.replaceChildren(canvas);
+      canvas.scrollIntoView?.({ block: "nearest" });
+    } catch {
+      if (!target.isConnected || document.hidden || !dlg.open) return;
+      target.innerHTML = '<small role="status">\u05DC\u05D0 \u05D4\u05E6\u05DC\u05D7\u05E0\u05D5 \u05DC\u05D4\u05E6\u05D9\u05D2 \u05D0\u05EA \u05D4\u05BEQR. \u05D4\u05E7\u05D5\u05D3 \u05D6\u05DE\u05D9\u05DF \u05DC\u05D4\u05E2\u05EA\u05E7\u05D4.</small><button type="button" class="link">\u05E0\u05D9\u05E1\u05D9\u05D5\u05DF \u05E0\u05D5\u05E1\u05E3</button>';
+      target.querySelector("button").onclick = () => showVoucherQR(target, code, grid);
+    }
   }
   var walletRows = null;
   var walletTab = "available";
@@ -10272,7 +10256,7 @@ ${suffix}`;
       case "help":
         modal(
           "\u05D0\u05D9\u05DA \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD \u05D1\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD?",
-          `<div class="stack"><p>\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05D4\u05D5\u05D3\u05E2\u05D4, \u05D1\u05D7\u05E8\u05D5 \u05E6\u05D9\u05DC\u05D5\u05DD \u05DE\u05E1\u05DA \u05D0\u05D5 \u05D4\u05D6\u05D9\u05E0\u05D5 \u05E4\u05E8\u05D8\u05D9\u05DD \u05D9\u05D3\u05E0\u05D9\u05EA. \u05D4\u05D5\u05D3\u05E2\u05D4 \u05DE\u05DC\u05D0\u05D4 \u05EA\u05EA\u05D5\u05D5\u05E1\u05E3 \u05DE\u05D9\u05D3. \u05D1\u05E1\u05E8\u05D9\u05E7\u05EA \u05EA\u05DE\u05D5\u05E0\u05D4 \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05D5\u05D0\u05E9\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D4\u05D5\u05E1\u05E4\u05D4.</p><p>\u05D1\u05E7\u05D5\u05E4\u05D4, \u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D5\u05D1\u05E8 \u05D5\u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05D4\u05E6\u05D2\u05EA \u05D4\u05E7\u05D5\u05D3. \u05D0\u05DD \u05E1\u05E8\u05E7\u05EA\u05DD \u05EA\u05DE\u05D5\u05E0\u05D4 \u05E2\u05DD QR \u05D1\u05E2\u05EA \u05D4\u05D4\u05D5\u05E1\u05E4\u05D4, \u05EA\u05D5\u05DB\u05DC\u05D5 \u05DC\u05D4\u05E6\u05D9\u05D2 \u05D0\u05EA \u05D4\u05BEQR \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9. \u05D0\u05D7\u05E8\u05D9 \u05D4\u05E8\u05DB\u05D9\u05E9\u05D4 \u05E8\u05E9\u05DE\u05D5 \u05DB\u05DE\u05D4 \u05E0\u05D9\u05E6\u05DC\u05EA\u05DD. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D1\u05D8\u05DC \u05D0\u05EA \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF.</p><p>\u05D4\u05D9\u05EA\u05E8\u05D4 \u05DE\u05EA\u05E2\u05D3\u05DB\u05E0\u05EA \u05DC\u05E4\u05D9 \u05DE\u05D4 \u05E9\u05E1\u05D9\u05DE\u05E0\u05EA\u05DD \u05DB\u05D0\u05DF. \u05D0\u05D9\u05DF \u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05D1\u05D9\u05EA \u05D4\u05E2\u05E1\u05E7 \u05D0\u05D5 \u05E8\u05D9\u05E9\u05D5\u05DD \u05D4\u05D5\u05E6\u05D0\u05D4 \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9.</p>${btn("close", "\u05D4\u05D1\u05E0\u05EA\u05D9", "primary pill")}</div>`
+          `<div class="stack"><p>\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05D4\u05D5\u05D3\u05E2\u05D4, \u05D1\u05D7\u05E8\u05D5 \u05E6\u05D9\u05DC\u05D5\u05DD \u05DE\u05E1\u05DA \u05D0\u05D5 \u05D4\u05D6\u05D9\u05E0\u05D5 \u05E4\u05E8\u05D8\u05D9\u05DD \u05D9\u05D3\u05E0\u05D9\u05EA. \u05D4\u05D5\u05D3\u05E2\u05D4 \u05DE\u05DC\u05D0\u05D4 \u05EA\u05EA\u05D5\u05D5\u05E1\u05E3 \u05DE\u05D9\u05D3. \u05D1\u05E1\u05E8\u05D9\u05E7\u05EA \u05EA\u05DE\u05D5\u05E0\u05D4 \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05D5\u05D0\u05E9\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D4\u05D5\u05E1\u05E4\u05D4.</p><p>\u05D1\u05E7\u05D5\u05E4\u05D4, \u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D5\u05D1\u05E8 \u05D5\u05D4\u05E6\u05D9\u05D2\u05D5 \u05D0\u05EA \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD. \u05D0\u05DD \u05E1\u05E8\u05E7\u05EA\u05DD QR, \u05D4\u05D5\u05D0 \u05D9\u05D5\u05E4\u05D9\u05E2 \u05E8\u05D0\u05E9\u05D5\u05DF \u05D5\u05DE\u05EA\u05D7\u05EA\u05D9\u05D5 \u05D4\u05E7\u05D5\u05D3 \u05DC\u05D4\u05E2\u05EA\u05E7\u05D4. \u05D0\u05D7\u05E8\u05D9 \u05D4\u05E8\u05DB\u05D9\u05E9\u05D4 \u05E8\u05E9\u05DE\u05D5 \u05DB\u05DE\u05D4 \u05E0\u05D9\u05E6\u05DC\u05EA\u05DD. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D1\u05D8\u05DC \u05D0\u05EA \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF.</p><p>\u05D4\u05D9\u05EA\u05E8\u05D4 \u05DE\u05EA\u05E2\u05D3\u05DB\u05E0\u05EA \u05DC\u05E4\u05D9 \u05DE\u05D4 \u05E9\u05E1\u05D9\u05DE\u05E0\u05EA\u05DD \u05DB\u05D0\u05DF. \u05D0\u05D9\u05DF \u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05D1\u05D9\u05EA \u05D4\u05E2\u05E1\u05E7 \u05D0\u05D5 \u05E8\u05D9\u05E9\u05D5\u05DD \u05D4\u05D5\u05E6\u05D0\u05D4 \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9.</p>${btn("close", "\u05D4\u05D1\u05E0\u05EA\u05D9", "primary pill")}</div>`
         );
         break;
       default:
@@ -10757,7 +10741,7 @@ ${suffix}`;
  ${x.value ? "<div>" + couponAmount(left) + "<small>" + (x.spent ? "\u05D9\u05EA\u05E8\u05D4 \u05DE\u05EA\u05D5\u05DA " + money(x.value) : "\u05D9\u05EA\u05E8\u05D4 \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9") + "</small></div>" : "<small>\u05D4\u05D8\u05D1\u05D4 \u05D7\u05D3\u05BE\u05E4\u05E2\u05DE\u05D9\u05EA</small>"}
  <span>${status === "used" ? "\u05DE\u05D5\u05DE\u05E9 \u05D1\u05DE\u05DC\u05D5\u05D0\u05D5" : status === "expired" ? "\u05E4\u05D2 \u05EA\u05D5\u05E7\u05E3" : x.expires ? "\u05D1\u05EA\u05D5\u05E7\u05E3 \u05E2\u05D3 " + walletDate(x.expires) : "\u05DC\u05DC\u05D0 \u05EA\u05D0\u05E8\u05D9\u05DA \u05EA\u05E4\u05D5\u05D2\u05D4"}</span>
  <small>${[people[x.owner], esc(x.issuer)].filter(Boolean).join(" \xB7 ")}</small></section>
- <div class="voucher-secret"><button class="pill glass" id="reveal-voucher">${icon("eye", 18)}\u05D4\u05E6\u05D2\u05EA \u05D4\u05E7\u05D5\u05D3 \u05D5\u05D4\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA</button><div id="voucher-private"></div></div>
+ <div class="voucher-secret"><button class="pill glass" id="reveal-voucher">${x.qrGrid ? icon("qr-code", 18) + "\u05D4\u05E6\u05D2\u05EA \u05E4\u05E8\u05D8\u05D9\u05DD \u05D5\u05BEQR" : icon("eye", 18) + "\u05D4\u05E6\u05D2\u05EA \u05D4\u05E7\u05D5\u05D3 \u05D5\u05D4\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA"}</button><div id="voucher-private"></div></div>
  ${status === "available" ? '<button class="primary pill" id="redeem-voucher">' + icon("ticket-check", 19) + "\u05E8\u05D9\u05E9\u05D5\u05DD \u05DE\u05D9\u05DE\u05D5\u05E9</button>" : ""}
  ${x.uses.length ? `<details class="voucher-options"><summary>\u05D4\u05D9\u05E1\u05D8\u05D5\u05E8\u05D9\u05D9\u05EA \u05DE\u05D9\u05DE\u05D5\u05E9\u05D9\u05DD (${x.uses.length})${icon("chevron-down", 18)}</summary>${[
         ...x.uses
@@ -10771,14 +10755,13 @@ ${suffix}`;
     const reveal = $("#reveal-voucher");
     reveal.onclick = () => {
       reveal.hidden = true;
-      $("#voucher-private").innerHTML = `<div class="coupon-code"><bdi dir="ltr">${esc(x.code)}</bdi><button id="copy-code" class="ib glass" aria-label="\u05D4\u05E2\u05EA\u05E7\u05EA \u05D4\u05E7\u05D5\u05D3">${icon("copy", 20)}</button></div>
-  ${x.qrGrid ? `<button type="button" class="pill glass" id="display-qr" aria-expanded="false" aria-controls="voucher-qr">${icon("qr-code", 19)}<span>\u05D4\u05E6\u05D2\u05EA \u05D4\u05BEQR \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9</span></button>
-  <div id="voucher-qr"></div>` : ""}
-  <div class="voucher-pair">${x.pin ? '<span>\u05E7\u05D5\u05D3 \u05D0\u05D9\u05DE\u05D5\u05EA <bdi dir="ltr">' + esc(x.pin) + "</bdi></span>" : ""}${x.card ? '<span>\u05EA\u05D5\u05E7\u05E3 \u05D1\u05E7\u05D5\u05E4\u05D4 <bdi dir="ltr">' + esc(x.card) + "</bdi></span>" : ""}</div>
+      $("#voucher-private").innerHTML = `${x.qrGrid ? '<div id="voucher-qr"></div>' : ""}
+  <div class="coupon-code"><bdi dir="ltr">${esc(x.code)}</bdi><button id="copy-code" class="ib glass" aria-label="\u05D4\u05E2\u05EA\u05E7\u05EA \u05D4\u05E7\u05D5\u05D3">${icon("copy", 20)}</button></div>
+  ${x.pin || x.card ? `<div class="voucher-pair">${x.pin ? '<span>\u05E7\u05D5\u05D3 \u05D0\u05D9\u05DE\u05D5\u05EA <bdi dir="ltr">' + esc(x.pin) + "</bdi></span>" : ""}${x.card ? '<span>\u05EA\u05D5\u05E7\u05E3 \u05D1\u05E7\u05D5\u05E4\u05D4 <bdi dir="ltr">' + esc(x.card) + "</bdi></span>" : ""}</div>` : ""}
   ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${icon("external-link", 16)}\u05E4\u05EA\u05D9\u05D7\u05D4 \u05D1\u05D0\u05EA\u05E8 <bdi>${esc(new URL(url).hostname)}</bdi></a>` : ""}
   ${x.note ? '<details class="voucher-options"><summary>\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA \u05D5\u05D4\u05D5\u05D3\u05E2\u05D4 \u05DE\u05E7\u05D5\u05E8\u05D9\u05EA</summary><p dir="auto">' + esc(x.note) + "</p></details>" : ""}
   <button class="link" id="hide-code">${icon("eye-off", 17)}\u05D4\u05E1\u05EA\u05E8\u05D4</button>`;
-      if (x.qrGrid) bindVoucherQR(x.code, x.qrGrid);
+      if (x.qrGrid) showVoucherQR($("#voucher-qr"), x.code, x.qrGrid);
       $("#hide-code").onclick = concealCoupon;
       $("#copy-code").onclick = async () => {
         try {
