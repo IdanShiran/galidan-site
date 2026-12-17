@@ -9462,14 +9462,51 @@ ${suffix}`;
   ${portrait("timon", "left-cat")}${portrait("belle", "right-cat")}
   </div>`;
   }
+  function couponIcon(state2) {
+    const { paper, shade, light: light2, glyph } = {
+      available: {
+        paper: "#a772ed",
+        shade: "#693ca5",
+        light: "#e9cfff",
+        glyph: `<path fill="#fff5ce" d="M5 10h4v4H5zm7 7h4v4h-4zM14 10h2v2h-2v2h-2v2h-2v2H8v2H5v-2h2v-2h2v-2h2v-2h3z"/>
+       <path fill="#cb722a" d="M7 1h2v2h2v2H9v2H7V5H5V3h2zM24 25h2v2h-2z"/>
+       <path fill="#ffda61" d="M7 2h2v3H7zM6 3h4v1H6z"/>`
+      },
+      used: {
+        paper: "#48bd96",
+        shade: "#237967",
+        light: "#b3f6c6",
+        glyph: `<path fill="#1e6a58" d="M5 15h3v2h2v-2h2v-2h2v-2h3v4h-2v2h-2v2h-2v2H8v-2H6v-2H5z"/>
+       <path fill="#fffce1" d="M5 14h3v2h2v-2h2v-2h2v-2h3v3h-2v2h-2v2h-2v2H8v-2H6v-1H5z"/>`
+      },
+      expired: {
+        paper: "#ed9485",
+        shade: "#b95760",
+        light: "#ffd7b7",
+        glyph: `<path fill="#63354a" d="M5 9h11v2h-1v2h-2v2h-1v1h1v2h2v2h1v2H5v-2h1v-2h2v-2h1v-1H8v-2H6v-2H5z"/>
+       <path fill="#fff7da" d="M8 11h5v2h-2v2h-1v-2H8zm2 5h1v2h2v2H8v-2h2z"/>
+       <path fill="#ffbd50" d="M9 12h3v1H9zm0 7h3v1H9z"/>`
+      }
+    }[state2];
+    return `<svg class="pixel coupon-icon" viewBox="0 0 30 30" shape-rendering="crispEdges" aria-hidden="true">
+   <path fill="#392548" d="M3 6h15v1h2V6h7v1h2v7h-2v3h2v6h-2v2h-7v-1h-2v1H3v-2H1v-6h2v-3H1V8h2z"/>
+   <path fill="${shade}" d="M3 8h15v15H3v-5h2v-5H3z"/>
+   <path fill="${paper}" d="M3 8h15v13H3v-3h2v-5H3z"/>
+   <path fill="${light2}" d="M3 8h15v1H4v3H3zm0 10h2v1H3z"/>
+   <path fill="#ed8739" d="M20 8h7v5h-2v5h2v5h-7z"/>
+   <path fill="#ffcb58" d="M20 8h7v5h-2v5h2v3h-7zM18 10h2v2h-2zm0 5h2v2h-2zm0 5h2v2h-2z"/>
+   <path fill="#fff1a7" d="M20 8h7v1h-7z"/>
+   <path fill="#663b50" d="M22 11h2v1h-2zm0 3h2v1h-2zm0 2h2v3h-2z"/>
+   ${glyph}</svg>`;
+  }
+  var couponAmount = (cents2) => `<bdi dir="ltr" class="num">${money(cents2)}</bdi>`;
   function walletNav() {
-    const faces = ["bana", "belle", "milkey"];
     return spaceNav(
       "wallet-tabs",
       "\u05DE\u05E6\u05D1 \u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD",
-      Object.entries(walletTabs).map(([k, n], i) => ({
+      Object.entries(walletTabs).map(([k, n]) => ({
         action: "walletTab:" + k,
-        pet: faces[i],
+        artwork: couponIcon(k),
         title: `<span>${n} <small></small></span>`
       })),
       Object.keys(walletTabs).indexOf(walletTab)
@@ -9536,8 +9573,8 @@ ${suffix}`;
       benefits && (benefits === 1 ? "\u05D4\u05D8\u05D1\u05D4 \u05D0\u05D7\u05EA" : benefits + "\xA0\u05D4\u05D8\u05D1\u05D5\u05EA"),
       soon && (soon === 1 ? "\u05D0\u05D7\u05D3 \u05D9\u05E4\u05D5\u05D2 \u05D1\u05E7\u05E8\u05D5\u05D1" : soon + "\xA0\u05D9\u05E4\u05D5\u05D2\u05D5 \u05D1\u05E7\u05E8\u05D5\u05D1")
     ].filter(Boolean).join(" \xB7 ");
-    const summary2 = `<div class="wallet-caption">\u05D9\u05EA\u05E8\u05EA \u05D4\u05E9\u05D5\u05D1\u05E8\u05D9\u05DD ${visibilityButton()}</div>
- <strong>${walletRows ? val(sumLeft) : "\u2014"}</strong>
+    const summary2 = `<div class="wallet-caption">\u05D9\u05EA\u05E8\u05EA \u05D4\u05E9\u05D5\u05D1\u05E8\u05D9\u05DD</div>
+ <strong>${walletRows ? couponAmount(sumLeft) : "\u2014"}</strong>
  <p>${description}</p>`;
     const heading2 = {
       available: "\u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5",
@@ -9589,7 +9626,7 @@ ${suffix}`;
       "walletView:" + x.id,
       `<span class="coupon-head"><span aria-hidden="true" class="circle shop-stamp shade-${palette2}">${esc(Array.from(x.merchant)[0])}</span>
  <span class="coupon-label"><strong dir="auto">${esc(x.merchant)}</strong><small>${esc(x.title || x.issuer || (x.value ? "\u05E9\u05D5\u05D1\u05E8 \u05DB\u05E1\u05E4\u05D9" : "\u05D4\u05D8\u05D1\u05D4 \u05D7\u05D3\u05BE\u05E4\u05E2\u05DE\u05D9\u05EA"))}</small></span>
- <span class="coupon-balance">${x.value ? val(walletTab === "used" ? x.value : left) : icon("ticket", 22)}${partial ? "<small>\u05DE\u05EA\u05D5\u05DA " + val(x.value) + "</small>" : ""}</span></span>
+ <span class="coupon-balance">${x.value ? couponAmount(walletTab === "used" ? x.value : left) : icon("ticket", 22)}${partial ? "<small>\u05DE\u05EA\u05D5\u05DA " + couponAmount(x.value) + "</small>" : ""}</span></span>
  <span class="coupon-foot"><span class="${urgent ? "urgent" : ""}">${icon(walletTab === "used" ? "circle-check" : "calendar-days", 15)}${walletTab === "used" ? "\u05DE\u05D5\u05DE\u05E9 \u05D1\u05DE\u05DC\u05D5\u05D0\u05D5" : date}</span><span>${people[x.owner]}${icon("chevron-left", 16)}</span></span>`,
       "card coupon-card"
     );
@@ -9814,7 +9851,7 @@ ${suffix}`;
       esc(x.merchant),
       `<section class="voucher-focus tip">
  <strong>${esc(x.title || "\u05E9\u05D5\u05D1\u05E8 \u05DE\u05EA\u05E0\u05D4")}</strong>
- ${x.value ? "<div>" + val(left) + "<small>" + (x.spent ? "\u05D9\u05EA\u05E8\u05D4 \u05DE\u05EA\u05D5\u05DA " + money(x.value) : "\u05D9\u05EA\u05E8\u05D4 \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9") + "</small></div>" : "<small>\u05D4\u05D8\u05D1\u05D4 \u05D7\u05D3\u05BE\u05E4\u05E2\u05DE\u05D9\u05EA</small>"}
+ ${x.value ? "<div>" + couponAmount(left) + "<small>" + (x.spent ? "\u05D9\u05EA\u05E8\u05D4 \u05DE\u05EA\u05D5\u05DA " + money(x.value) : "\u05D9\u05EA\u05E8\u05D4 \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9") + "</small></div>" : "<small>\u05D4\u05D8\u05D1\u05D4 \u05D7\u05D3\u05BE\u05E4\u05E2\u05DE\u05D9\u05EA</small>"}
  <span>${status === "used" ? "\u05DE\u05D5\u05DE\u05E9 \u05D1\u05DE\u05DC\u05D5\u05D0\u05D5" : status === "expired" ? "\u05E4\u05D2 \u05EA\u05D5\u05E7\u05E3" : x.expires ? "\u05D1\u05EA\u05D5\u05E7\u05E3 \u05E2\u05D3 " + walletDate(x.expires) : "\u05DC\u05DC\u05D0 \u05EA\u05D0\u05E8\u05D9\u05DA \u05EA\u05E4\u05D5\u05D2\u05D4"}</span>
  <small>${[people[x.owner], esc(x.issuer)].filter(Boolean).join(" \xB7 ")}</small></section>
  <div class="voucher-secret"><button class="pill glass" id="reveal-voucher">${icon("eye", 18)}\u05D4\u05E6\u05D2\u05EA \u05D4\u05E7\u05D5\u05D3 \u05D5\u05D4\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA</button><div id="voucher-private"></div></div>
@@ -9822,7 +9859,7 @@ ${suffix}`;
  ${x.uses.length ? `<details class="voucher-options"><summary>\u05D4\u05D9\u05E1\u05D8\u05D5\u05E8\u05D9\u05D9\u05EA \u05DE\u05D9\u05DE\u05D5\u05E9\u05D9\u05DD (${x.uses.length})${icon("chevron-down", 18)}</summary>${[
         ...x.uses
       ].reverse().map(
-        (u) => `<div class="between"><span>${walletDate(u.day)} \xB7 ${people[u.by]}</span>${u.amount ? val(u.amount) : "\u05DE\u05D5\u05DE\u05E9"}</div>`
+        (u) => `<div class="between"><span>${walletDate(u.day)} \xB7 ${people[u.by]}</span>${u.amount ? couponAmount(u.amount) : "\u05DE\u05D5\u05DE\u05E9"}</div>`
       ).join(
         ""
       )}<button class="link" id="undo-voucher">${icon("undo-2", 17)}\u05D1\u05D9\u05D8\u05D5\u05DC \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF</button></details>` : ""}
@@ -9942,7 +9979,7 @@ ${suffix}`;
  <div class="flex tools">${spaceLauncher()}${btn("settings", portrait("together"), "duo glass", "\u05E2\u05D9\u05D3\u05DF \u05D5\u05D2\u05DC \xB7 " + settings2)}${ib("help", "circle-help", "\u05D0\u05D9\u05DA \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD?", "glass")}</div></div></header>`;
   }
   function spaceNav(id2, label2, items, index, previous = index) {
-    return `<nav id="${id2}" aria-label="${label2}" style="--tabs:${items.length}">${lens(index, previous, items.length)}${items.map(({ action, pet, title }, i) => btn(action, portrait(pet) + title, i === index ? "active" : "")).join("")}</nav>`;
+    return `<nav id="${id2}" aria-label="${label2}" style="--tabs:${items.length}">${lens(index, previous, items.length)}${items.map(({ action, artwork, title }, i) => btn(action, artwork + title, i === index ? "active" : "")).join("")}</nav>`;
   }
   var lastTab = "home";
   var trendView = "month";
@@ -9961,7 +9998,7 @@ ${suffix}`;
         "\u05E0\u05D9\u05D5\u05D5\u05D8 \u05E8\u05D0\u05E9\u05D9",
         tabs.map((k) => ({
           action: "tab:" + k,
-          pet: pets[k],
+          artwork: portrait(pets[k]),
           title: titles[k][0]
         })),
         index(tab),
