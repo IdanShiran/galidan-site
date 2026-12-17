@@ -4248,6 +4248,17 @@ dialog:has(.wallet-sheet) h2 {
   height: auto;
   border-radius: 12px;
 }
+#scan-qr-preview canvas {
+  display: block;
+  width: min(100%, 116px);
+  height: auto;
+  margin: auto;
+  image-rendering: pixelated;
+}
+.scan-review {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
 .spin {
   display: inline-block;
   flex: none;

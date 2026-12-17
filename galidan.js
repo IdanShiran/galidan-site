@@ -9176,7 +9176,7 @@ ${suffix}`;
       })
     );
   }
-  async function ocr(file, pageMode) {
+  async function ocr(file, pageMode, layout = false, retryRegion) {
     if (!window.Tesseract) await script("ocr");
     await fetchModules(["core", "worker", "heb", "eng"]);
     const setup = "self.addEventListener('message',({data})=>{if(data.action==='initialize')data.payload.langs='heb+eng'})";
@@ -9208,7 +9208,29 @@ ${suffix}`;
           limit,
           worker.setParameters({ tessedit_pageseg_mode: String(pageMode) })
         ]);
-      return (await Promise.race([limit, worker.recognize(file)])).data.text;
+      const result = await Promise.race([
+        limit,
+        layout ? worker.recognize(file, {}, { text: true, tsv: true }) : worker.recognize(file)
+      ]);
+      if (!layout) return result.data.text;
+      const retry = retryRegion?.(result.data);
+      if (retry) {
+        try {
+          await Promise.race([
+            limit,
+            worker.setParameters({
+              tessedit_pageseg_mode: retry.rectangle ? "6" : "11"
+            })
+          ]);
+          const extra = await Promise.race([
+            limit,
+            worker.recognize(file, retry, { text: true, tsv: true })
+          ]);
+          return { ...result.data, sparse: extra.data };
+        } catch {
+        }
+      }
+      return result.data;
     } finally {
       clearTimeout(timer);
       if (worker) await worker.terminate();
@@ -9802,6 +9824,11 @@ ${suffix}`;
     note: ""
   });
   var voucherKey = (s) => s.replace(/[\s-]/g, "").toUpperCase();
+  function displayVoucherCode(raw) {
+    if (!/^\d[\d -]*\d$/.test(raw)) return raw;
+    const digits = voucherKey(raw);
+    return digits.length >= 10 ? digits.match(/.{1,4}/g).join("-") : raw;
+  }
   var voucherState = (x, day2 = today()) => (x.value ? x.spent >= x.value : x.count > 0) ? "used" : x.expires && x.expires < day2 ? "expired" : "available";
   var walletDate = (s) => s ? s.split("-").reverse().join(".") : "\u05DC\u05DC\u05D0 \u05EA\u05D0\u05E8\u05D9\u05DA \u05EA\u05E4\u05D5\u05D2\u05D4";
   function safeVoucherUrl(s) {
@@ -9825,7 +9852,10 @@ ${suffix}`;
   function parseVoucher(message) {
     const x = newVoucher();
     const text = message.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim();
-    const s = text.replace(/\s+/g, " ");
+    const s = text.replace(
+      /\b\d{4}(?:[ \t]*[-–—][ \t]*\d{4}){2,4}\b/g,
+      (code) => code.replace(/[ \t]*[-–—][ \t]*/g, "-")
+    ).replace(/\s+/g, " ");
     const take = (rx) => s.match(rx)?.[1]?.trim() || "";
     const urls = s.match(/https:\/\/[^\s<>"']+/gi) || [];
     x.url = safeVoucherUrl((urls[0] || "").replace(/[.,;!?)]+$/, ""));
@@ -9936,7 +9966,38 @@ ${suffix}`;
     }
     return window.VoucherQR;
   }
-  function voucherFromScan(raw, qr, failures = []) {
+  var timedVoucherWarning = "\u05D4\u05E7\u05D5\u05D3 \u05D1\u05E6\u05D9\u05DC\u05D5\u05DD \u05D7\u05D3\u05BE\u05E4\u05E2\u05DE\u05D9 \u05D5\u05DE\u05D5\u05D2\u05D1\u05DC \u05D1\u05D6\u05DE\u05DF. \u05D9\u05E9 \u05DC\u05D4\u05E4\u05D9\u05E7 \u05E7\u05D5\u05D3 \u05E2\u05D3\u05DB\u05E0\u05D9 \u05D1\u05BEBUYME \u05DC\u05E4\u05E0\u05D9 \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9.";
+  function printedNumbers(text, tsv = "") {
+    const rows2 = /* @__PURE__ */ new Map();
+    for (const line of tsv.split("\n")) {
+      const cells = line.split("	");
+      if (cells[0] !== "5" || cells.length < 12) continue;
+      const key = cells.slice(1, 5).join(".");
+      if (!rows2.has(key)) rows2.set(key, []);
+      rows2.get(key).push({
+        left: +cells[6],
+        text: cells[11].replace(/[\u200e\u200f]/g, "").trim()
+      });
+    }
+    const numbers = /* @__PURE__ */ new Set();
+    const read = (line) => {
+      if (/ח\s*[.״"']?\s*פ|טלפון|הודפס|phone|invoice|[/:]/i.test(
+        line.replace(/^(?:קוד|מספר שובר|code)\s*:/i, "")
+      ))
+        return;
+      for (const m of line.matchAll(
+        /(?<![\w-])(?:\d{4}(?:\s*[-–— ]\s*\d{4}){2,4}|\d{12,20})(?![\w-])/g
+      ))
+        numbers.add(m[0].replace(/\D/g, ""));
+    };
+    for (const words of rows2.values())
+      read(
+        words.sort((a, b) => a.left - b.left).map((w) => w.text).join(" ")
+      );
+    if (!numbers.size) for (const line of text.split("\n")) read(line);
+    return [...numbers];
+  }
+  function voucherFromScan(raw, qr, failures = [], tsv = "") {
     const clean = raw.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/[ \t]+/g, " ").trim();
     const lines = clean.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
     const { x, relative, many } = parseVoucher(clean.slice(0, 6e3));
@@ -9952,25 +10013,52 @@ ${suffix}`;
     const idLine = clean.match(
       /(?:מזהה\s*(?:[שע]ו+בר|עובר)|מספר\s*שובר|voucher\s*id)\s*[:#-]?\s*([a-z0-9_-]{4,180})(?![\w-])/i
     );
-    const printed = idLine?.[1] || x.code;
-    if (many) {
+    const numbers = printedNumbers(clean, tsv);
+    const isBarcode = !!qr?.format && qr.format !== "QRCode";
+    const isBuyme = /\bbuyme\b|ביי\s*מי/i.test(clean);
+    let printed = idLine?.[1] || x.code;
+    if (numbers.length === 1 && (!printed || /^\d{4}$/.test(printed) || isBuyme))
+      printed = numbers[0];
+    const ambiguous = many || qr?.multiple || numbers.length > 1 && !printed && !qr?.code;
+    if (ambiguous) {
       notes.push(
         "\u05D6\u05D5\u05D4\u05D5 \u05DB\u05DE\u05D4 \u05E7\u05D5\u05D3\u05D9\u05DD. \u05D1\u05D7\u05E8\u05D5 \u05EA\u05DE\u05D5\u05E0\u05D4 \u05E9\u05DC \u05E9\u05D5\u05D1\u05E8 \u05D0\u05D7\u05D3 \u05D0\u05D5 \u05D1\u05D3\u05E7\u05D5 \u05D0\u05D9\u05D6\u05D4 \u05E7\u05D5\u05D3 \u05DC\u05D4\u05E7\u05DC\u05D9\u05D3."
       );
       x.code = "";
     } else if (qr?.code) {
       x.code = qr.code;
-      if (qr.grid) x.qrGrid = qr.grid;
-      if (printed && printed !== qr.code) {
+      if (qr.grid && !isBarcode) x.qrGrid = qr.grid;
+      if (printed && !samePrintedCode(printed, qr.code)) {
         notes.push(
-          "\u05D4\u05E7\u05D5\u05D3 \u05D4\u05DE\u05D5\u05D3\u05E4\u05E1 \u05E9\u05D5\u05E0\u05D4 \u05DE\u05D4\u05BEQR. \u05D4\u05E9\u05D3\u05D4 \u05DE\u05DB\u05D9\u05DC \u05D0\u05EA \u05EA\u05D5\u05DB\u05DF \u05D4\u05BEQR, \u05D1\u05D3\u05E7\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05DE\u05D5\u05DC \u05D4\u05E9\u05D5\u05D1\u05E8."
+          "\u05D4\u05E7\u05D5\u05D3 \u05D4\u05DE\u05D5\u05D3\u05E4\u05E1 \u05E9\u05D5\u05E0\u05D4 \u05DE" + (isBarcode ? "\u05D4\u05D1\u05E8\u05E7\u05D5\u05D3" : "\u05D4\u05BEQR") + ". \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05E9\u05E0\u05D9 \u05D4\u05E7\u05D5\u05D3\u05D9\u05DD \u05DE\u05D5\u05DC \u05D4\u05E9\u05D5\u05D1\u05E8 \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4."
         );
         x.note = "\u05DE\u05D6\u05D4\u05D4 \u05DE\u05D5\u05D3\u05E4\u05E1: " + printed;
       }
     } else {
       x.code = printed;
       if (qr?.unsupported)
-        notes.push("\u05EA\u05D5\u05DB\u05DF \u05D4\u05BEQR \u05DC\u05D0 \u05E0\u05EA\u05DE\u05DA. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05D4\u05DE\u05D5\u05D3\u05E4\u05E1 \u05D0\u05D5 \u05D4\u05D6\u05D9\u05E0\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05D9\u05D3\u05E0\u05D9\u05EA.");
+        notes.push("\u05EA\u05D5\u05DB\u05DF \u05D4\u05E7\u05D5\u05D3 \u05DC\u05D0 \u05E0\u05EA\u05DE\u05DA. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05DE\u05E1\u05E4\u05E8 \u05D4\u05DE\u05D5\u05D3\u05E4\u05E1 \u05D0\u05D5 \u05D4\u05D6\u05D9\u05E0\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05D9\u05D3\u05E0\u05D9\u05EA.");
+      else if (printed)
+        notes.push("\u05D4\u05E7\u05D5\u05D3 \u05D6\u05D5\u05D4\u05D4 \u05DE\u05D8\u05E7\u05E1\u05D8 \u05D1\u05DC\u05D1\u05D3. \u05D4\u05E9\u05D5\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05DC\u05EA\u05DE\u05D5\u05E0\u05D4 \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4.");
+    }
+    if (isBuyme) {
+      x.merchant = /buyme\s+all/i.test(clean) ? "BUYME ALL" : "BUYME";
+      x.title = "\u05E9\u05D5\u05D1\u05E8 \u05DE\u05EA\u05E0\u05D4";
+      const amount = clean.match(/המתנה[ \t:₪]*([\d,]+(?:\.\d{1,2})?)(?!\d)/)?.[1];
+      if (amount && getAmount(amount) > 0) x.value = getAmount(amount);
+      if (/פעמי|(?:תוך|דקות).{0,15}\d{1,2}:\d{2}|\d{1,2}:\d{2}\s*דקות/.test(clean)) {
+        notes.push(timedVoucherWarning);
+        x.note = [x.note, timedVoucherWarning].filter(Boolean).join("\n");
+      }
+    }
+    const snack = clean.match(
+      /פופ(?:קורן)?\s+רגיל[^\n]*?פחיות[^\n]*?(?:קטן|גדול|בינוני)/
+    )?.[0];
+    if (snack) x.title = snack.replace(/רגיל 21 פחיות/, "\u05E8\u05D2\u05D9\u05DC \u05D5\u05BE2 \u05E4\u05D7\u05D9\u05D5\u05EA");
+    const ticket = /pres[.\s]+global/i.test(clean) && (snack || /שובר זוגי לסרט/.test(clean));
+    if (ticket) {
+      x.issuer = "PRES.global";
+      if (!/בשווי|בסך|סכום השובר/.test(clean)) x.value = 0;
     }
     if (!x.expires) {
       const dated = lines.find((line) => /תוקף|תקף עד|בתוקף|expir/i.test(line));
@@ -9983,7 +10071,7 @@ ${suffix}`;
       );
       if (title) x.title = title.replace(/^[שע]ו+בר\s*/, "\u05E9\u05D5\u05D1\u05E8 ").slice(0, 180);
     }
-    const cinema = /סינמה\s*סיטי|cinema[\s-]*city/i.test(clean) || /(?:^|[^a-z])(?:inem|nem|em|m)?a-city\.co\.?i[l1]\b/im.test(clean) && /זוגי|קולנוע|סרט/.test(x.title);
+    const cinema = ticket || /סינמה\s*סיטי|cinema[\s-]*city/i.test(clean) || /(?:^|[^a-z])(?:inem|nem|em|m)?a-city\.co\.?i[l1]\b/im.test(clean) && /זוגי|קולנוע|סרט/.test(x.title);
     if (!x.merchant && cinema) x.merchant = "\u05E1\u05D9\u05E0\u05DE\u05D4 \u05E1\u05D9\u05D8\u05D9";
     const labeled = (key) => lines.map((line) => line.match(key)?.[1]).find(Boolean);
     const store = labeled(
@@ -10010,9 +10098,50 @@ ${suffix}`;
       x,
       relative: x.expires ? 0 : relative,
       text: clean.slice(0, 6e3),
-      qr: !!qr?.code && !many,
+      qr: !!qr?.code && !qr.noGrid && !ambiguous && !isBarcode,
+      barcode: !!qr?.code && !ambiguous && isBarcode,
+      checked: !!qr?.code && !ambiguous && !!printed && samePrintedCode(printed, qr.code),
+      corroborated: !ambiguous && qr?.corroborated,
       notes
     };
+  }
+  function samePrintedCode(a, b) {
+    return a === b || /^[0-9 -]+$/.test(a) && /^[0-9 -]+$/.test(b) && voucherKey(a) === voucherKey(b);
+  }
+  async function scanSymbols(pixels, failures) {
+    let hit, second, reader;
+    try {
+      if (!window.VoucherReader) await boundedRead(script("scan"));
+      hit = await boundedRead(window.VoucherReader.scan(pixels));
+    } catch {
+      failures.push("\u05E7\u05D5\u05E8\u05D0 \u05D4\u05D1\u05E8\u05E7\u05D5\u05D3\u05D9\u05DD \u05DC\u05D0 \u05D6\u05DE\u05D9\u05DF. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05DE\u05D5\u05DC \u05D4\u05DE\u05E7\u05D5\u05E8.");
+    }
+    if (hit?.multiple || hit?.unsupported) return hit;
+    try {
+      reader = await boundedRead(voucherQR());
+      second = reader.read(pixels);
+    } catch {
+      failures.push("\u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05D4\u05D9\u05D4 \u05DC\u05D4\u05E9\u05DC\u05D9\u05DD \u05D0\u05EA \u05D1\u05D3\u05D9\u05E7\u05EA \u05D4\u05BEQR.");
+    }
+    if (hit?.code && second?.code && hit.code !== second.code)
+      return { multiple: true };
+    const result = hit || second;
+    if (!result?.grid) return result;
+    for (const grid of new Set([result.grid, second?.grid].filter(Boolean))) {
+      try {
+        reader.draw(document.createElement("canvas"), result.code, grid);
+        return {
+          ...result,
+          grid,
+          corroborated: !!hit && hit.grid === second?.grid
+        };
+      } catch {
+      }
+    }
+    failures.push(
+      "\u05D4\u05BEQR \u05DC\u05D0 \u05E2\u05D1\u05E8 \u05D1\u05D3\u05D9\u05E7\u05D4 \u05D5\u05DC\u05D0 \u05D9\u05D9\u05E9\u05DE\u05E8. \u05E0\u05E1\u05D5 \u05E6\u05D9\u05DC\u05D5\u05DD \u05E0\u05D5\u05E1\u05E3 \u05D0\u05D5 \u05E9\u05DE\u05E8\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05D1\u05DC\u05D1\u05D3."
+    );
+    return { code: result.code, format: result.format, noGrid: true };
   }
   async function scanCouponImage(file, status, active) {
     if (!file || !/^image\/(?:png|jpeg|jpg|webp|heic|heif|avif|gif|bmp)$/i.test(
@@ -10036,8 +10165,8 @@ ${suffix}`;
       const w = img.naturalWidth, h = img.naturalHeight;
       const scale = Math.min(
         1,
-        2100 / Math.max(w, h),
-        Math.sqrt(3e6 / (w * h))
+        3e3 / Math.max(w, h),
+        Math.sqrt(4e6 / (w * h))
       );
       canvas.width = Math.max(1, Math.round(w * scale));
       canvas.height = Math.max(1, Math.round(h * scale));
@@ -10046,23 +10175,44 @@ ${suffix}`;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const failures = [];
-      let qr, text = "";
-      try {
-        const reader = await voucherQR();
-        if (!active()) return;
-        qr = reader.read(ctx.getImageData(0, 0, canvas.width, canvas.height));
-      } catch {
-        failures.push("\u05E1\u05E8\u05D9\u05E7\u05EA \u05D4\u05BEQR \u05DC\u05D0 \u05D6\u05DE\u05D9\u05E0\u05D4. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05DE\u05D5\u05DC \u05D4\u05DE\u05E7\u05D5\u05E8.");
-      }
+      const qr = await scanSymbols(
+        ctx.getImageData(0, 0, canvas.width, canvas.height),
+        failures
+      );
       if (!active()) return;
-      status.textContent = qr?.code ? "\u05E0\u05DE\u05E6\u05D0 QR, \u05E7\u05D5\u05E8\u05D0\u05D9\u05DD \u05D0\u05EA \u05E4\u05E8\u05D8\u05D9 \u05D4\u05E9\u05D5\u05D1\u05E8\u2026" : "\u05E7\u05D5\u05E8\u05D0\u05D9\u05DD \u05D0\u05EA \u05D4\u05D8\u05E7\u05E1\u05D8 \u05D1\u05EA\u05DE\u05D5\u05E0\u05D4\u2026";
+      status.textContent = qr?.code ? "\u05E0\u05DE\u05E6\u05D0 \u05E7\u05D5\u05D3, \u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D0\u05EA \u05E4\u05E8\u05D8\u05D9 \u05D4\u05E9\u05D5\u05D1\u05E8\u2026" : "\u05E7\u05D5\u05E8\u05D0\u05D9\u05DD \u05D0\u05EA \u05D4\u05D8\u05E7\u05E1\u05D8 \u05D1\u05EA\u05DE\u05D5\u05E0\u05D4\u2026";
+      let data2;
       try {
-        text = await ocr(canvas, 6);
+        data2 = await ocr(canvas, 6, true, (first) => {
+          if (!active() || qr?.multiple || qr?.unsupported) return false;
+          if (qr?.code && !/^\d{12,20}$/.test(qr.code)) return false;
+          if (printedNumbers(first.text || "", first.tsv).length || parseVoucher(first.text || "").x.code)
+            return false;
+          status.textContent = "\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05E9\u05D5\u05D1 \u05D0\u05EA \u05D4\u05DE\u05E1\u05E4\u05E8 \u05D4\u05DE\u05D5\u05D3\u05E4\u05E1\u2026";
+          if (qr?.position && w > h) {
+            const { topRight, bottomRight } = qr.position;
+            const size = bottomRight.y - topRight.y;
+            const left = topRight.x;
+            const top = Math.max(0, Math.floor(topRight.y - size * 0.2));
+            if (size > 0 && canvas.width - left > 3 * size)
+              return {
+                rectangle: {
+                  left,
+                  top,
+                  width: Math.min(canvas.width - left, Math.floor(5.5 * size)),
+                  height: Math.min(canvas.height - top, Math.floor(1.45 * size))
+                }
+              };
+          }
+          return {};
+        });
       } catch {
         failures.push("\u05E7\u05E8\u05D9\u05D0\u05EA \u05D4\u05D8\u05E7\u05E1\u05D8 \u05DC\u05D0 \u05D4\u05E6\u05DC\u05D9\u05D7\u05D4. \u05D4\u05E9\u05DC\u05D9\u05DE\u05D5 \u05D0\u05EA \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05D9\u05D3\u05E0\u05D9\u05EA.");
       }
       if (active()) {
-        const result = voucherFromScan(text, qr, failures);
+        const extra = data2?.sparse ? printedNumbers(data2.sparse.text || "", data2.sparse.tsv) : [];
+        const text = [data2?.text, ...extra].filter(Boolean).join("\n");
+        const result = voucherFromScan(text, qr, failures, data2?.tsv);
         canvas.setAttribute("role", "img");
         canvas.setAttribute("aria-label", "\u05D4\u05EA\u05DE\u05D5\u05E0\u05D4 \u05E9\u05E0\u05D1\u05D7\u05E8\u05D4 \u05DC\u05D1\u05D3\u05D9\u05E7\u05D4");
         reviewed = true;
@@ -10084,7 +10234,7 @@ ${suffix}`;
       $("#voucher-error").textContent = "";
       const controls = [...sheet.querySelectorAll("button,textarea")];
       controls.forEach((el) => el.disabled = true);
-      status.textContent = "\u05DE\u05D7\u05E4\u05E9\u05D9\u05DD \u05E7\u05D5\u05D3 QR \u05D1\u05EA\u05DE\u05D5\u05E0\u05D4\u2026";
+      status.textContent = "\u05DE\u05D7\u05E4\u05E9\u05D9\u05DD QR \u05D0\u05D5 \u05D1\u05E8\u05E7\u05D5\u05D3 \u05D1\u05EA\u05DE\u05D5\u05E0\u05D4\u2026";
       try {
         const scan2 = await scanCouponImage(file, status, active);
         if (scan2 && active()) {
@@ -10118,8 +10268,11 @@ ${suffix}`;
     return scan;
   }
   function scanReview(scan) {
+    const label2 = scan.qr && scan.x.qrGrid ? "\u05E7\u05D5\u05D3 \u05D4\u05BEQR \u05E0\u05E7\u05E8\u05D0" : scan.barcode ? "\u05D4\u05D1\u05E8\u05E7\u05D5\u05D3 \u05E0\u05E7\u05E8\u05D0" : "\u05D1\u05D3\u05D9\u05E7\u05EA \u05E4\u05E8\u05D8\u05D9 \u05D4\u05EA\u05DE\u05D5\u05E0\u05D4";
     return `<div class="scan-review tip">
-  <strong>${icon(scan.qr ? "qr-code" : "image", 18)}${scan.qr ? "\u05E7\u05D5\u05D3 \u05D4\u05BEQR \u05E0\u05E7\u05E8\u05D0" : "\u05D1\u05D3\u05D9\u05E7\u05EA \u05E4\u05E8\u05D8\u05D9 \u05D4\u05EA\u05DE\u05D5\u05E0\u05D4"}</strong>
+  <strong>${icon(scan.qr ? "qr-code" : "image", 18)}${label2}</strong>
+  ${scan.x.qrGrid ? '<div id="scan-qr-preview"></div>' : ""}
+  ${scan.checked ? "<small>\u05D4\u05E7\u05D5\u05D3 \u05EA\u05D5\u05D0\u05DD \u05DC\u05DE\u05E1\u05E4\u05E8 \u05D4\u05DE\u05D5\u05D3\u05E4\u05E1.</small>" : scan.corroborated ? "<small>\u05E9\u05E0\u05D9 \u05E7\u05D5\u05E8\u05D0\u05D9\u05DD \u05D6\u05D9\u05D4\u05D5 QR \u05D6\u05D4\u05D4.</small>" : ""}
   <small>\u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3, \u05D4\u05D4\u05D8\u05D1\u05D4 \u05D5\u05D4\u05EA\u05D5\u05E7\u05E3 \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4. \u05D4\u05EA\u05DE\u05D5\u05E0\u05D4 \u05DC\u05D0 \u05EA\u05D9\u05E9\u05DE\u05E8.</small>
   ${scan.notes.map((n) => `<small class="bad">${esc(n)}</small>`).join("")}
   <details><summary>\u05D4\u05E9\u05D5\u05D5\u05D0\u05D4 \u05DC\u05EA\u05DE\u05D5\u05E0\u05D4 \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9\u05EA</summary><div id="scan-original"></div></details>
@@ -10136,7 +10289,8 @@ ${suffix}`;
       canvas.setAttribute("role", "img");
       canvas.setAttribute("aria-label", "\u05E7\u05D5\u05D3 \u05D4\u05BEQR \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9 \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9");
       target.replaceChildren(canvas);
-      canvas.scrollIntoView?.({ block: "nearest" });
+      if (target.id === "voucher-qr")
+        canvas.scrollIntoView?.({ block: "nearest" });
     } catch {
       if (!target.isConnected || document.hidden || !dlg.open) return;
       target.innerHTML = '<small role="status">\u05DC\u05D0 \u05D4\u05E6\u05DC\u05D7\u05E0\u05D5 \u05DC\u05D4\u05E6\u05D9\u05D2 \u05D0\u05EA \u05D4\u05BEQR. \u05D4\u05E7\u05D5\u05D3 \u05D6\u05DE\u05D9\u05DF \u05DC\u05D4\u05E2\u05EA\u05E7\u05D4.</small><button type="button" class="link">\u05E0\u05D9\u05E1\u05D9\u05D5\u05DF \u05E0\u05D5\u05E1\u05E3</button>';
@@ -10409,7 +10563,10 @@ ${suffix}`;
     $(".wallet .toolbar h1").textContent = heading2[walletTab];
     $("#wallet-summary").hidden = walletTab !== "available";
     const waiting = !walletRows && !walletError;
-    setWalletContent(ledger, waiting ? `<div class="skeleton-total">${ghost("58%")}${ghost("78%", 30)}${ghost("94%")}</div>` : summary2);
+    setWalletContent(
+      ledger,
+      waiting ? `<div class="skeleton-total">${ghost("58%")}${ghost("78%", 30)}${ghost("94%")}</div>` : summary2
+    );
     const selected = rows2.filter(
       (x) => voucherState(x, day2) === walletTab && (walletOwner === "all" || x.owner === +walletOwner) && norm([x.merchant, x.title, x.issuer].join(" ")).includes(
         norm(walletFind)
@@ -10524,6 +10681,10 @@ ${suffix}`;
       if (result?.duplicate) {
         if (retry) retry();
         voucherError("\u05D4\u05E7\u05D5\u05D3 \u05D4\u05D6\u05D4 \u05DB\u05D1\u05E8 \u05E0\u05DE\u05E6\u05D0 \u05D1\u05D0\u05E8\u05E0\u05E7. \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05DC\u05D0 \u05E0\u05E9\u05DE\u05E8 \u05E9\u05D5\u05D1.");
+        if (op === "save" && !row && payload.note?.includes("[galidan-qr-v1:")) {
+          const scan = unpackVoucherQR(payload);
+          if (scan.qrGrid) offerQRRepair(scan);
+        }
         return;
       }
       confirmed = true;
@@ -10589,7 +10750,9 @@ ${suffix}`;
       if (raw.length > 6e3)
         return voucherError("\u05D4\u05D4\u05D5\u05D3\u05E2\u05D4 \u05D0\u05E8\u05D5\u05DB\u05D4 \u05DE\u05D3\u05D9. \u05E7\u05E6\u05E8\u05D5 \u05D0\u05D5\u05EA\u05D4 \u05DC\u05BE6,000 \u05EA\u05D5\u05D5\u05D9\u05DD.");
       if (raw.includes("[galidan-qr-v1:"))
-        return voucherError("\u05D4\u05E1\u05D9\u05E8\u05D5 \u05D0\u05EA \u05E1\u05D9\u05DE\u05D5\u05DF \u05D4\u05BEQR \u05DE\u05D4\u05D4\u05D5\u05D3\u05E2\u05D4 \u05D0\u05D5 \u05E1\u05E8\u05E7\u05D5 \u05D0\u05EA \u05D4\u05EA\u05DE\u05D5\u05E0\u05D4 \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9\u05EA.");
+        return voucherError(
+          "\u05D4\u05E1\u05D9\u05E8\u05D5 \u05D0\u05EA \u05E1\u05D9\u05DE\u05D5\u05DF \u05D4\u05BEQR \u05DE\u05D4\u05D4\u05D5\u05D3\u05E2\u05D4 \u05D0\u05D5 \u05E1\u05E8\u05E7\u05D5 \u05D0\u05EA \u05D4\u05EA\u05DE\u05D5\u05E0\u05D4 \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9\u05EA."
+        );
       const { x, relative, many, certain } = parseVoucher(raw);
       if (many) return voucherError("\u05D6\u05D5\u05D4\u05D5 \u05DB\u05DE\u05D4 \u05E7\u05D5\u05D3\u05D9\u05DD. \u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05D1\u05DB\u05DC \u05E4\u05E2\u05DD \u05E7\u05D5\u05E4\u05D5\u05DF \u05D0\u05D7\u05D3.");
       if (!certain) return voucherForm(x, null, relative, true);
@@ -10646,10 +10809,65 @@ ${suffix}`;
     );
     return tail ? { ...x, note: x.note.slice(0, tail.index), qrGrid: tail[1] } : x;
   }
+  function offerQRRepair(scan) {
+    const box = $("#voucher-error");
+    if (!box || !walletRows?.length) return;
+    const list = [...walletRows].sort((a, b) => {
+      const score = (v) => Number(v.merchant === scan.merchant) * 2 + Number(v.title === scan.title);
+      return score(b) - score(a);
+    });
+    const repair = document.createElement("div");
+    repair.className = "stack";
+    repair.innerHTML = `<select aria-label="\u05D1\u05D7\u05D9\u05E8\u05EA \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05DC\u05E2\u05D3\u05DB\u05D5\u05DF" id="repair-row">
+    <option value="">\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05E4\u05D5\u05DF \u05DC\u05E2\u05D3\u05DB\u05D5\u05DF \u05D4\u05BEQR</option>
+    ${list.map((v, i) => `<option value="${i}">${esc([v.merchant, v.title, walletDate(v.expires)].filter(Boolean).join(" \xB7 "))}</option>`).join("")}
+  </select><span role="status"></span><button type="button" class="pill glass" id="repair-qr" hidden>\u05E9\u05DE\u05D9\u05E8\u05EA \u05D4\u05BEQR \u05D1\u05E7\u05D5\u05E4\u05D5\u05DF \u05D4\u05E7\u05D9\u05D9\u05DD</button>`;
+    box.append(repair);
+    const select2 = $("#repair-row"), save = $("#repair-qr"), message = repair.querySelector("span");
+    select2.onchange = async () => {
+      save.hidden = true;
+      save.onclick = null;
+      message.textContent = "";
+      if (!select2.value) return;
+      select2.disabled = true;
+      message.textContent = "\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D4\u05EA\u05D0\u05DE\u05D4\u2026";
+      try {
+        const current = unpackVoucherQR(
+          await boundedRead(walletCall("get", list[+select2.value]))
+        );
+        if (!repair.isConnected || !dlg.open || tab !== "coupons") return;
+        if (!samePrintedCode(current.code, scan.code)) {
+          message.textContent = "\u05D4\u05E7\u05D5\u05D3\u05D9\u05DD \u05E9\u05D5\u05E0\u05D9\u05DD. \u05D1\u05D7\u05E8\u05D5 \u05E7\u05D5\u05E4\u05D5\u05DF \u05D0\u05D7\u05E8.";
+          return;
+        }
+        if (current.qrGrid === scan.qrGrid) {
+          message.textContent = "\u05D4\u05BEQR \u05D4\u05D6\u05D4 \u05DB\u05D1\u05E8 \u05E9\u05DE\u05D5\u05E8 \u05D1\u05E7\u05D5\u05E4\u05D5\u05DF \u05E9\u05D1\u05D7\u05E8\u05EA\u05DD.";
+          return;
+        }
+        const payload = newVoucher();
+        for (const k of Object.keys(payload)) payload[k] = current[k];
+        payload.code = scan.code;
+        payload.note += "\n[galidan-qr-v1:" + scan.qrGrid + "]";
+        if (payload.note.length > 6e3) {
+          message.textContent = "\u05D0\u05D9\u05DF \u05DE\u05E7\u05D5\u05DD \u05DC\u05BEQR. \u05E7\u05E6\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D4\u05E2\u05E8\u05D5\u05EA \u05D1\u05E7\u05D5\u05E4\u05D5\u05DF \u05D4\u05E7\u05D9\u05D9\u05DD.";
+          return;
+        }
+        message.textContent = "\u05D4\u05E7\u05D5\u05D3 \u05EA\u05D5\u05D0\u05DD. \u05E8\u05E7 \u05D4\u05BEQR \u05D9\u05EA\u05E2\u05D3\u05DB\u05DF. \u05D4\u05D9\u05EA\u05E8\u05D4, \u05E4\u05E8\u05D8\u05D9 \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05D5\u05D4\u05DE\u05D9\u05DE\u05D5\u05E9\u05D9\u05DD \u05D9\u05D9\u05E9\u05DE\u05E8\u05D5.";
+        save.hidden = false;
+        save.onclick = () => mutateVoucher("save", current, payload, "\u05D4\u05BEQR \u05E0\u05E9\u05DE\u05E8 \u05D1\u05E7\u05D5\u05E4\u05D5\u05DF \u05D4\u05E7\u05D9\u05D9\u05DD");
+      } catch (e) {
+        if (e.message === "denied" && hosted) return leaveHousehold(true);
+        message.textContent = "\u05DC\u05D0 \u05D4\u05E6\u05DC\u05D7\u05E0\u05D5 \u05DC\u05D0\u05DE\u05EA \u05D0\u05EA \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF. \u05E8\u05E2\u05E0\u05E0\u05D5 \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1.";
+      } finally {
+        select2.disabled = false;
+      }
+    };
+    repair.scrollIntoView?.({ block: "nearest" });
+  }
   function voucherForm(x, row = null, relative = 0, review = false) {
     const text = (k, label2, extra = "", type = "text") => field(
       label2,
-      `<input type="${type}" id="v-${k}" name="${k}" value="${esc(x[k])}" maxlength="${k === "url" ? 2e3 : k === "pin" ? 32 : 180}" ${extra}>`
+      `<input type="${type}" id="v-${k}" name="${k}" value="${esc(k === "code" ? displayVoucherCode(x[k]) : x[k])}" maxlength="${k === "url" ? 2e3 : k === "pin" ? 32 : k === "code" ? 224 : 180}" ${extra}>`
     );
     const amount = field(
       "\u05E9\u05D5\u05D5\u05D9 \u05D1\u05E9\u05F4\u05D7",
@@ -10677,14 +10895,42 @@ ${suffix}`;
       $("#invoice").onchange = (e) => $("#v-expires").value = invoiceExpiry(e.target.value, relative);
     $("#voucher-back").onclick = () => row ? voucherDetail(row) : addVoucher();
     const form2 = $("#voucher-form");
-    if (x.qrGrid)
-      form2.elements.code.oninput = () => {
-        $("#qr-change").hidden = form2.elements.code.value.trim() === x.code;
-      };
+    const input = form2.elements.code;
+    if ($("#scan-qr-preview"))
+      showVoucherQR($("#scan-qr-preview"), x.code, x.qrGrid);
+    let insertedGroups = false;
+    const rawCode = () => {
+      const value = input.value.trim();
+      if (samePrintedCode(value, x.code)) return x.code;
+      return /^\d{4}(?:-\d{4})+-\d{1,4}$/.test(value) ? voucherKey(value) : value;
+    };
+    input.oninput = (e) => {
+      if (insertedGroups && e.inputType === "insertText" && /[^\d -]/.test(e.data || "")) {
+        input.value = input.value.replace(/(\d{4})-(?=\d)/g, "$1");
+        insertedGroups = false;
+      }
+      const current = input.value;
+      const formatted = displayVoucherCode(current);
+      if (!e.isComposing && formatted !== current) {
+        const count = current.slice(0, input.selectionStart).replace(/\D/g, "").length;
+        insertedGroups = true;
+        input.value = formatted;
+        const pos = count + Math.max(0, Math.floor((count - 1) / 4));
+        input.setSelectionRange(pos, pos);
+      }
+      if (x.qrGrid) {
+        const changed = rawCode() !== x.code;
+        $("#qr-change").hidden = !changed;
+        if ($("#scan-qr-preview")) $("#scan-qr-preview").hidden = changed;
+      }
+      $("#voucher-error").replaceChildren();
+    };
     form2.onsubmit = (e) => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(form2));
       for (const key in v) v[key] = v[key].trim();
+      v.code = rawCode();
+      if (v.code.length > 180) return voucherError("\u05E7\u05D5\u05D3 \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05D0\u05E8\u05D5\u05DA \u05DE\u05D3\u05D9.");
       v.owner = +v.owner;
       v.value = cents(v.value || 0);
       if (!v.merchant || !voucherKey(v.code))
@@ -10756,7 +11002,8 @@ ${suffix}`;
     reveal.onclick = () => {
       reveal.hidden = true;
       $("#voucher-private").innerHTML = `${x.qrGrid ? '<div id="voucher-qr"></div>' : ""}
-  <div class="coupon-code"><bdi dir="ltr">${esc(x.code)}</bdi><button id="copy-code" class="ib glass" aria-label="\u05D4\u05E2\u05EA\u05E7\u05EA \u05D4\u05E7\u05D5\u05D3">${icon("copy", 20)}</button></div>
+  ${x.note?.includes(timedVoucherWarning) ? '<small class="bad">' + timedVoucherWarning + "</small>" : ""}
+  <div class="coupon-code"><bdi dir="ltr">${esc(displayVoucherCode(x.code))}</bdi><button id="copy-code" class="ib glass" aria-label="\u05D4\u05E2\u05EA\u05E7\u05EA \u05D4\u05E7\u05D5\u05D3">${icon("copy", 20)}</button></div>
   ${x.pin || x.card ? `<div class="voucher-pair">${x.pin ? '<span>\u05E7\u05D5\u05D3 \u05D0\u05D9\u05DE\u05D5\u05EA <bdi dir="ltr">' + esc(x.pin) + "</bdi></span>" : ""}${x.card ? '<span>\u05EA\u05D5\u05E7\u05E3 \u05D1\u05E7\u05D5\u05E4\u05D4 <bdi dir="ltr">' + esc(x.card) + "</bdi></span>" : ""}</div>` : ""}
   ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${icon("external-link", 16)}\u05E4\u05EA\u05D9\u05D7\u05D4 \u05D1\u05D0\u05EA\u05E8 <bdi>${esc(new URL(url).hostname)}</bdi></a>` : ""}
   ${x.note ? '<details class="voucher-options"><summary>\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA \u05D5\u05D4\u05D5\u05D3\u05E2\u05D4 \u05DE\u05E7\u05D5\u05E8\u05D9\u05EA</summary><p dir="auto">' + esc(x.note) + "</p></details>" : ""}
