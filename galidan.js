@@ -8480,11 +8480,11 @@ ${suffix}`;
   };
   var amountText = (c) => c ? fmtAmount(String(c / 100)) : "";
   var actual = (k, m = month) => sum(rows(m).filter((r) => r.cat === k));
-  function totals(m = month, forecast = false) {
+  function totals(m = month, forecast = false, draft) {
     let a = { inc: 0, out: 0, sav: 0 };
     const add = (c, v) => a[c.type === "income" ? "inc" : expense(c) ? "out" : "sav"] += v;
     if (forecast) {
-      const p = plan(m);
+      const p = draft ?? plan(m);
       data().cats.forEach((c) => add(c, p[c.key] || 0));
     } else rows(m).forEach((r) => add(cat(r.cat), r.amount));
     return {
@@ -9237,7 +9237,12 @@ ${suffix}`;
  <div class="picker glass">${ib("next", "chevron-right", "\u05D4\u05D7\u05D5\u05D3\u05E9 \u05D4\u05D1\u05D0")}${btn("month", label(month), "date")}${ib("prev", "chevron-left", "\u05D4\u05D7\u05D5\u05D3\u05E9 \u05D4\u05E7\u05D5\u05D3\u05DD")}</div>
  ${toolbarActions()}</div>
  <div class="content">${{ home, budget, rows: transactions, goals, trends: explore }[tab]()}</div>
- <footer>${saveStatus()} \xB7 ${btn("settings", "\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D5\u05D2\u05D9\u05D1\u05D5\u05D9", "link")}</footer></main>`;
+ <footer>${saveStatus()} \xB7 ${btn("settings", "\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D5\u05D2\u05D9\u05D1\u05D5\u05D9", "link")}</footer></main>
+ ${tab === "budget" && !hidden ? `<div id="planbar" role="group" aria-label="\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD \u05D1\u05EA\u05DB\u05E0\u05D5\u05DF" hidden>
+   <span role="status" id="plan-count"></span>
+   ${btn("resetplan", icon("rotate-ccw", 17) + "\u05D0\u05D9\u05E4\u05D5\u05E1", "pill plan-reset", "\u05D0\u05D9\u05E4\u05D5\u05E1 \u05D4\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD")}
+   ${btn("saveplan", icon("check", 19) + "\u05E9\u05DE\u05D9\u05E8\u05D4", "primary pill")}
+ </div>` : ""}`;
     document.querySelectorAll("details.btable").forEach((group, i) => {
       group.open = !!openGroups[i];
     });
@@ -9366,7 +9371,7 @@ ${suffix}`;
       let list = data().cats.filter((c) => c.type === g && !isSalary(c.key)), good = expense(list[0]), s = sum(list, (c) => p[c.key] || 0), u = sum(list, (c) => actual(c.key));
       return `<details class="card btable fold"><summary><span class="gname"><span class="gicon">${icon({ income: "trending-up", fixed: "house", variable: "shopping-cart", debt: "credit-card", save: "piggy-bank" }[g] || "tag", 19)}</span>${g === "income" ? "\u05D4\u05DB\u05E0\u05E1\u05D5\u05EA \u05E0\u05D5\u05E1\u05E4\u05D5\u05EA" : groups[g]}</span><span class="planline">\u05EA\u05DB\u05E0\u05D5\u05DF ${val(s)}</span></summary><div class="between heading"><small>\u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05E1\u05DB\u05D5\u05DD \u05D1\u05E4\u05D5\u05E2\u05DC \u05DB\u05D3\u05D9 \u05DC\u05D1\u05D3\u05D5\u05E7 \u05DE\u05D4 \u05E0\u05E8\u05E9\u05DD.</small>${btn("newcat:" + g, icon("plus", 17) + "\u05D4\u05D5\u05E1\u05E4\u05D4", "link")}</div><div class="brow meta"><span>\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4</span><span>\u05EA\u05DB\u05E0\u05D5\u05DF (\u20AA)</span><span>\u05D1\u05E4\u05D5\u05E2\u05DC</span><span>\u05D4\u05E4\u05E8\u05E9</span></div>` + list.map((c) => {
         let v = actual(c.key), target = p[c.key] || 0, d = (target - v) * (good ? 1 : -1);
-        return `<div class="brow">${btn("cat:" + c.key, icon(c.icon, 18) + "<span>" + esc(c.name) + "</span>", "cname")}<span class="planedit"><input ${hidden ? "disabled" : ""} type="${hidden ? "password" : "text"}" inputmode="decimal" autocomplete="off" class="amt" value="${hidden ? "" : target ? amountText(target) : "0"}" data-plan="${c.key}" data-orig="${target}" aria-label="\u05EA\u05DB\u05E0\u05D5\u05DF ${esc(c.name)}">${hidden ? "" : btn("saveplan:" + c.key, icon("check", 16), "planok", "\u05E9\u05DE\u05D9\u05E8\u05EA \u05EA\u05DB\u05E0\u05D5\u05DF " + c.name)}</span>${btn("actual:" + c.key, val(v) + icon("pencil", 14), "act")}${val(d, d < 0 ? "bad" : d ? "green" : "")}</div>`;
+        return `<div class="brow">${btn("cat:" + c.key, icon(c.icon, 18) + "<span>" + esc(c.name) + "</span>", "cname")}<span class="planedit"><input ${hidden ? "disabled" : ""} type="${hidden ? "password" : "text"}" inputmode="decimal" autocomplete="off" class="amt" value="${hidden ? "" : target ? amountText(target) : "0"}" placeholder="0" enterkeyhint="done" data-plan="${c.key}" data-orig="${target}" aria-label="\u05EA\u05DB\u05E0\u05D5\u05DF ${esc(c.name)}"></span>${btn("actual:" + c.key, val(v) + icon("pencil", 14), "act")}${val(d, d < 0 ? "bad" : d ? "green" : "")}</div>`;
       }).join("") + `<div class="brow sum">\u05E1\u05D4\u05F4\u05DB ${val(s)}${val(u)}${val((s - u) * (good ? 1 : -1))}</div></details>`;
     }).join("");
   }
@@ -9835,7 +9840,7 @@ ${suffix}`;
       budget: [
         "\u05D0\u05D9\u05DA \u05D9\u05D5\u05D3\u05E2\u05D9\u05DD \u05DB\u05DE\u05D4 \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D4\u05D5\u05E6\u05D9\u05D0?",
         "\u05D4\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05DE\u05EA\u05E2\u05D3\u05DB\u05E0\u05D5\u05EA \u05DE\u05D4\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA. \u05D4\u05D6\u05D9\u05E0\u05D5 \u05D0\u05EA \u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \u05D4\u05E7\u05D1\u05D5\u05E2\u05D5\u05EA \u05D5\u05D4\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF \u05D4\u05E8\u05E6\u05D5\u05D9. \u05D4\u05D9\u05EA\u05E8\u05D4 \u05D1\u05EA\u05DB\u05E0\u05D5\u05DF \u05DE\u05E8\u05D0\u05D4 \u05DB\u05DE\u05D4 \u05E4\u05E0\u05D5\u05D9 \u05DC\u05E9\u05D0\u05E8 \u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA.",
-        "\u05E4\u05EA\u05D7\u05D5 \u05E7\u05D1\u05D5\u05E6\u05D4 \u05DB\u05D3\u05D9 \u05DC\u05E2\u05E8\u05D5\u05DA \u05D0\u05EA \u05D4\u05EA\u05DB\u05E0\u05D5\u05DF. \u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05F4\u05D1\u05E4\u05D5\u05E2\u05DC\u05F4 \u05DB\u05D3\u05D9 \u05DC\u05D2\u05DC\u05D5\u05EA \u05D0\u05D9\u05DC\u05D5 \u05D7\u05D9\u05D5\u05D1\u05D9\u05DD \u05D9\u05E6\u05E8\u05D5 \u05E4\u05E2\u05E8. \u05D4\u05EA\u05DB\u05E0\u05D5\u05DF \u05DE\u05DE\u05E9\u05D9\u05DA \u05DC\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05D1\u05D0\u05D9\u05DD \u05E2\u05D3 \u05E9\u05EA\u05E2\u05D3\u05DB\u05E0\u05D5 \u05D0\u05D5\u05EA\u05D5.",
+        "\u05E4\u05EA\u05D7\u05D5 \u05E7\u05D1\u05D5\u05E6\u05D4 \u05D5\u05E2\u05E8\u05DB\u05D5 \u05DB\u05DE\u05D4 \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD \u05D9\u05D7\u05D3. \u05E9\u05D3\u05D4 \u05E8\u05D9\u05E7 \u05E0\u05D7\u05E9\u05D1 \u05DC\u05D0\u05E4\u05E1. \u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05E9\u05DE\u05D9\u05E8\u05D4 \u05DC\u05E2\u05D3\u05DB\u05D5\u05DF \u05D4\u05EA\u05DB\u05E0\u05D5\u05DF \u05D0\u05D5 \u05E2\u05DC \u05D0\u05D9\u05E4\u05D5\u05E1 \u05DC\u05D1\u05D9\u05D8\u05D5\u05DC \u05D4\u05E2\u05E8\u05D9\u05DB\u05D5\u05EA. \u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05F4\u05D1\u05E4\u05D5\u05E2\u05DC\u05F4 \u05DB\u05D3\u05D9 \u05DC\u05D2\u05DC\u05D5\u05EA \u05D0\u05D9\u05DC\u05D5 \u05D7\u05D9\u05D5\u05D1\u05D9\u05DD \u05D9\u05E6\u05E8\u05D5 \u05E4\u05E2\u05E8. \u05D4\u05EA\u05DB\u05E0\u05D5\u05DF \u05DE\u05DE\u05E9\u05D9\u05DA \u05DC\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05D1\u05D0\u05D9\u05DD \u05E2\u05D3 \u05E9\u05EA\u05E2\u05D3\u05DB\u05E0\u05D5 \u05D0\u05D5\u05EA\u05D5.",
         "tab:budget",
         "\u05DC\u05EA\u05E7\u05E6\u05D9\u05D1 \u05E9\u05DC\u05E0\u05D5"
       ],
@@ -9890,7 +9895,10 @@ ${suffix}`;
         persist(isAuto() ? "\u05D4\u05EA\u05DB\u05E0\u05D5\u05DF \u05D4\u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9 \u05D4\u05D5\u05E4\u05E2\u05DC" : "\u05D4\u05EA\u05DB\u05E0\u05D5\u05DF \u05D4\u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9 \u05DB\u05D5\u05D1\u05D4");
         break;
       case "saveplan":
-        savePlan(document.querySelector('[data-plan="' + k + '"]'));
+        finishPlan(true);
+        break;
+      case "resetplan":
+        finishPlan(false);
         break;
       case "install":
         installHelp();
@@ -10689,7 +10697,7 @@ ${suffix}`;
         { passive: true, capture: true }
       );
     window.addEventListener("beforeunload", (event) => {
-      if (pending && !ending) {
+      if ((pending || hasPlanDraft()) && !ending) {
         event.preventDefault();
         event.returnValue = true;
       }
@@ -10702,7 +10710,7 @@ ${suffix}`;
     return Date.now() - lastActivity > 30 * 60 * 1e3;
   }
   function editing() {
-    return pending || locked || dlg.open || document.activeElement?.matches("input,select,textarea");
+    return pending || locked || hasPlanDraft() || dlg.open || document.activeElement?.matches("input,select,textarea");
   }
   async function refresh() {
     if (!state || ending || checking || pending) return;
@@ -11117,6 +11125,19 @@ ${suffix}`;
     if (hosted && a === "logout") return leaveHousehold();
     if (hosted && (!state || locked && !["backup", "reload"].includes(a)))
       return;
+    if (hasPlanDraft() && !dlg.open && !["saveplan", "resetplan"].includes(a)) {
+      modal(
+        "\u05D9\u05E9 \u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD \u05D1\u05EA\u05DB\u05E0\u05D5\u05DF",
+        '<p>\u05DC\u05E9\u05DE\u05D5\u05E8 \u05D0\u05EA \u05D4\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD \u05DC\u05E4\u05E0\u05D9 \u05E9\u05DE\u05DE\u05E9\u05D9\u05DB\u05D9\u05DD?</p><button class="primary pill" id="keep-plan">\u05E9\u05DE\u05D9\u05E8\u05D4 \u05D5\u05D4\u05DE\u05E9\u05DA</button><button class="link" id="discard-plan">\u05D1\u05D9\u05D8\u05D5\u05DC \u05D4\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD \u05D5\u05D4\u05DE\u05E9\u05DA</button>' + btn("close", "\u05D7\u05D6\u05E8\u05D4 \u05DC\u05E2\u05E8\u05D9\u05DB\u05D4", "link")
+      );
+      const resume = (save) => {
+        closeModal();
+        if (finishPlan(save)) el.click();
+      };
+      $("#keep-plan").onclick = () => resume(true);
+      $("#discard-plan").onclick = () => resume(false);
+      return;
+    }
     if (coachAction(a, k)) return;
     switch (a) {
       case "tab":
@@ -11318,11 +11339,8 @@ ${suffix}`;
     }
   });
   document.addEventListener("change", (e) => {
-    let t = e.target, k = t.dataset.plan;
-    if (k) {
-      savePlan(t);
-      return;
-    }
+    const t = e.target;
+    if (t.dataset.plan) return normalizePlanField(t);
     switch (t.id) {
       case "scope":
         throughDay = 31;
@@ -11346,40 +11364,106 @@ ${suffix}`;
     }
     render();
   });
-  function savePlan(t) {
-    const k = t?.dataset.plan;
-    if (!k || hidden) return;
-    const raw = t.value.trim();
-    if (!/^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/.test(raw) || cents(raw) > 99999999900) {
-      toast("\u05D4\u05DB\u05E0\u05D9\u05E1\u05D5 \u05E1\u05DB\u05D5\u05DD \u05EA\u05E7\u05D9\u05DF");
-      t.value = amountText(+t.dataset.orig) || "0";
-      t.closest(".planedit").classList.remove("dirty");
-      return;
+  var hasPlanDraft = () => !!$("#planbar:not([hidden])");
+  var planFields = () => [
+    ...document.querySelectorAll(".btable [data-plan]:not(:disabled)")
+  ];
+  function planValue(t) {
+    const raw = t.value.trim() || "0";
+    const value = cents(raw);
+    return /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(raw) && Number.isSafeInteger(value) && value <= 99999999900 ? value : null;
+  }
+  function normalizePlanField(t) {
+    if (!t.isConnected || t.disabled) return;
+    const n = planValue(t);
+    if (n !== null) t.value = amountText(n) || "0";
+    updatePlanDraft();
+  }
+  function placePlanBar() {
+    const bar = $("#planbar"), viewport = window.visualViewport;
+    if (!bar || bar.hidden || !viewport) return;
+    const inset = Math.max(
+      0,
+      window.innerHeight - viewport.height - viewport.offsetTop
+    );
+    bar.style.setProperty("--keyboard", Math.round(inset) + "px");
+  }
+  window.visualViewport?.addEventListener("resize", placePlanBar);
+  window.visualViewport?.addEventListener("scroll", placePlanBar);
+  function updatePlanDraft() {
+    const bar = $("#planbar");
+    if (!bar || hidden) return;
+    const draft = plan();
+    let count = 0;
+    for (const t2 of planFields()) {
+      const n = planValue(t2), dirty = n !== +t2.dataset.orig;
+      t2.closest(".planedit").classList.toggle("dirty", dirty);
+      if (n === null) t2.setAttribute("aria-invalid", "true");
+      else t2.removeAttribute("aria-invalid");
+      if (dirty) count++;
+      if (n !== null) draft[t2.dataset.plan] = n;
     }
-    if (cents(raw) === +t.dataset.orig) {
-      t.value = amountText(+t.dataset.orig) || "0";
-      t.closest(".planedit").classList.remove("dirty");
-      return;
+    bar.hidden = !count;
+    $("#plan-count").textContent = count === 1 ? "\u05E9\u05D9\u05E0\u05D5\u05D9 \u05D0\u05D7\u05D3" : count + " \u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD";
+    placePlanBar();
+    function show(el, value, color = false) {
+      if (+el.dataset.amount === value) return;
+      cancelAnimationFrameSafe(el);
+      el.dataset.amount = value;
+      el.textContent = money(value);
+      if (color) {
+        el.classList.toggle("bad", value < 0);
+        el.classList.toggle("green", value > 0);
+      }
     }
-    {
-      setPlan(k, cents(raw));
-      t.dataset.orig = cents(raw);
-      t.value = amountText(cents(raw)) || "0";
-      t.closest(".planedit").classList.remove("dirty");
-      let temp = document.createElement("div");
-      temp.innerHTML = budget();
-      let vals = temp.querySelectorAll(".brow .num,.summary .num,.planline .num");
-      document.querySelectorAll(".brow .num,.summary .num,.planline .num").forEach((el, i) => {
-        let x = vals[i];
-        el.className = x.className;
-        const prior = el.dataset.amount;
-        el.textContent = x.textContent;
-        el.dataset.amount = x.dataset.amount;
-        if (el.matches(".summary .num,.planline .num")) countAmount(el, prior);
-      });
-      persist("\u05D4\u05EA\u05DB\u05E0\u05D5\u05DF \u05E0\u05E9\u05DE\u05E8");
+    const t = totals(month, true, draft);
+    document.querySelectorAll(".budget .summary .num").forEach((el, i) => show(el, [t.inc, t.out, t.sav, t.net][i]));
+    for (const group of document.querySelectorAll(".btable")) {
+      let planned = 0, delta = 0;
+      for (const field2 of group.querySelectorAll("[data-plan]")) {
+        const key = field2.dataset.plan, target = draft[key] || 0;
+        const [actual2, difference] = field2.closest(".brow").querySelectorAll(".num");
+        const d = (target - Number(actual2.dataset.amount)) * (expense(cat(key)) ? 1 : -1);
+        planned += target;
+        delta += d;
+        show(difference, d, true);
+      }
+      const cells = group.querySelectorAll(".sum .num");
+      show(group.querySelector(".planline .num"), planned);
+      show(cells[0], planned);
+      show(cells[2], delta);
     }
   }
+  function finishPlan(save) {
+    if (!hasPlanDraft() || hidden || locked) return false;
+    const fields = planFields();
+    if (save) {
+      const invalid = fields.find((t) => planValue(t) === null);
+      if (invalid) {
+        invalid.closest("details").open = true;
+        invalid.focus();
+        toast("\u05D4\u05D6\u05D9\u05E0\u05D5 \u05E1\u05DB\u05D5\u05DD \u05EA\u05E7\u05D9\u05DF \u05D0\u05D5 \u05D4\u05E9\u05D0\u05D9\u05E8\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D3\u05D4 \u05E8\u05D9\u05E7");
+        return false;
+      }
+    }
+    for (const t of fields) {
+      const original = +t.dataset.orig, n = save ? planValue(t) : original;
+      if (n !== original) setPlan(t.dataset.plan, n);
+      t.dataset.orig = n;
+      t.value = amountText(n) || "0";
+    }
+    document.activeElement?.closest("[data-plan]")?.blur();
+    updatePlanDraft();
+    if (save) persist("\u05D4\u05EA\u05DB\u05E0\u05D5\u05DF \u05E0\u05E9\u05DE\u05E8");
+    return true;
+  }
+  document.addEventListener("focusout", (e) => {
+    if (e.target.dataset?.plan) normalizePlanField(e.target);
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("#planbar button") && document.activeElement?.matches("[data-plan]"))
+      e.preventDefault();
+  });
   function budgetOptions() {
     const on = isAuto(), row = (a, ic, title, desc, tail = "") => `<button type="button" data-a="${a}" class="optrow"${a === "autoplan" ? ' role="switch" aria-checked="' + on + '"' : ""}><span class="opticon">${icon(ic, 22)}</span><span class="opttext"><strong>${title}</strong><small>${desc}</small></span>${tail}</button>`;
     modal(
@@ -11400,7 +11484,7 @@ ${suffix}`;
         "layers",
         "\u05EA\u05DB\u05E0\u05D5\u05DF \u05DC\u05D3\u05D5\u05D2\u05DE\u05D4",
         "\u05DE\u05DE\u05DC\u05D0 \u05D0\u05EA \u05D4\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D5\u05EA \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9\u05D5\u05EA \u05D1\u05E1\u05DB\u05D5\u05DE\u05D9 \u05D4\u05D3\u05D5\u05D2\u05DE\u05D4."
-      ) + "</div><small>\u05D0\u05E4\u05E9\u05E8 \u05D2\u05DD \u05DC\u05E2\u05E8\u05D5\u05DA \u05E1\u05DB\u05D5\u05DD \u05D9\u05E9\u05D9\u05E8\u05D5\u05EA \u05D1\u05D8\u05D1\u05DC\u05D4 \u05D5\u05DC\u05E9\u05DE\u05D5\u05E8 \u05D1\u05DC\u05D7\u05D9\u05E6\u05D4 \u05E2\u05DC \u2713.</small>"
+      ) + "</div><small>\u05D0\u05E4\u05E9\u05E8 \u05DC\u05E2\u05E8\u05D5\u05DA \u05DB\u05DE\u05D4 \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD \u05D9\u05D7\u05D3 \u05D5\u05DC\u05DC\u05D7\u05D5\u05E5 \u05E2\u05DC \u05E9\u05DE\u05D9\u05E8\u05D4. \u05D0\u05D9\u05E4\u05D5\u05E1 \u05DE\u05D1\u05D8\u05DC \u05D0\u05EA \u05D4\u05E2\u05E8\u05D9\u05DB\u05D5\u05EA \u05E9\u05D8\u05E8\u05DD \u05E0\u05E9\u05DE\u05E8\u05D5.</small>"
     );
   }
   document.addEventListener("input", (e) => {
@@ -11411,17 +11495,13 @@ ${suffix}`;
     let i = 0, n = 0;
     for (; i < t.value.length && n < digits; i++) if (t.value[i] !== ",") n++;
     t.setSelectionRange(i, i);
-    if (t.dataset.plan)
-      t.closest(".planedit").classList.toggle(
-        "dirty",
-        cents(t.value || 0) !== +t.dataset.orig
-      );
+    if (t.dataset.plan) updatePlanDraft();
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && e.target.dataset.plan) e.target.blur();
     if (e.key === "Escape" && e.target.dataset?.plan) {
       e.target.value = amountText(+e.target.dataset.orig) || "0";
-      e.target.closest(".planedit").classList.remove("dirty");
+      updatePlanDraft();
     }
   });
   dlg.addEventListener("click", (e) => {

@@ -2910,6 +2910,100 @@ dialog.import-review {
     gap: 5px;
   }
 }
+
+/* Actions live outside the table so editing never changes a column's width. */
+.btable .planedit input {
+  width: 100%;
+  min-width: 0;
+  scroll-margin-block: 105px;
+}
+.planedit.dirty input {
+  background: #eef7f4;
+  border-color: #79b4a5;
+}
+.planedit input[aria-invalid='true'] {
+  border-color: #bb5651;
+  background: #fff3f2;
+}
+#planbar:not([hidden]) {
+  position: fixed;
+  z-index: 12;
+  bottom: calc(var(--keyboard, 0px) + max(13px, env(safe-area-inset-bottom)));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(91%, 370px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px;
+  border-radius: 40px;
+  border: 1px solid #fff;
+  background: #fafafae8;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow:
+    0 7px 26px #30333b26,
+    0 1px 5px #30333b1a;
+}
+#plan-count {
+  flex: 1;
+  color: #475b57;
+  font-size: 0.88rem;
+  font-weight: 650;
+  white-space: nowrap;
+  text-align: center;
+}
+#planbar button {
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 clamp(12px, 4vw, 21px);
+  font-size: 0.96rem;
+}
+#planbar .plan-reset {
+  background: #eaeaef;
+  color: #44444c;
+}
+#planbar .primary {
+  min-width: 33%;
+}
+@media (max-width: 815px) {
+  .btable .brow {
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 1.08fr) repeat(
+        2,
+        minmax(0, 1fr)
+      );
+    gap: 4px;
+  }
+  .btable .brow > *,
+  .btable .brow .num {
+    min-width: 0;
+  }
+  .btable .brow .num {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #app:has(#planbar:not([hidden])) nav {
+    visibility: hidden;
+  }
+  .btable .planedit input {
+    height: 42px;
+    font-size: 16px;
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 360px) {
+  #planbar button {
+    padding-inline: 10px;
+  }
+  #plan-count {
+    font-size: 0.8rem;
+  }
+}
+@media (min-width: 816px) {
+  .budget footer {
+    padding-bottom: 90px;
+  }
+}
 :root {
   --ink: #1d1d20;
   --sub: #636369;
@@ -3322,21 +3416,6 @@ summary:active {
   min-width: 0;
   width: auto;
   max-width: 130px;
-}
-.planok {
-  flex: none;
-  display: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 50%;
-  background: linear-gradient(175deg, #6c6c70, #404044);
-  color: #fff;
-}
-.planedit.dirty .planok {
-  display: grid;
-  animation: slide 0.3s var(--spring) both;
 }
 /* Footer save status */
 .savestate {
