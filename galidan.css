@@ -3016,6 +3016,28 @@ dialog.import-review {
     padding-bottom: 90px;
   }
 }
+.paste-report-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
+}
+#report-paste {
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+  padding-inline: 12px;
+}
+#paste-report {
+  min-height: 46px;
+  padding-inline: 14px;
+}
+#paste-help {
+  line-height: 1.5;
+}
+@media (max-width: 365px) {
+  .paste-report-row { grid-template-columns: 1fr; }
+}
 :root {
   --ink: #1d1d20;
   --sub: #636369;

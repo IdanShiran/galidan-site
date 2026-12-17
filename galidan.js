@@ -8497,10 +8497,10 @@ ${suffix}`;
     const safe = (s) => typeof s === "string" && s.length < 512, key = (k) => safe(k) && /^[a-z0-9-]+$/.test(k) && !Object.hasOwn(Object.prototype, k), amt = (v) => Number.isSafeInteger(v) && Math.abs(v) < 1e14, ym = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m), who = (a) => [0, 1, 2].includes(a.person) && Number.isInteger(a.method) && !!methods[a.method];
     try {
       let keys = new Set(x.cats.map((c) => c.key));
-      return keys.size === x.cats.length && base.every((b) => keys.has(b[0])) && x.cats.every(
+      return (x.rentTransfer === void 0 || amt(x.rentTransfer.amount) && x.rentTransfer.amount > 0 && Number.isInteger(x.rentTransfer.day) && x.rentTransfer.day >= 1 && x.rentTransfer.day <= 31) && keys.size === x.cats.length && base.every((b) => keys.has(b[0])) && x.cats.every(
         (c) => key(c.key) && safe(c.name) && Object.hasOwn(types, c.type) && Object.hasOwn(icons, c.icon) && amt(c.goal) && amt(c.opening) && who(c) && (!c.segment || Object.hasOwn(segments, c.segment))
       ) && new Set(x.rows.map((r) => r.id)).size === x.rows.length && x.rows.every(
-        (r) => keys.has(r.cat) && key(r.id) && safe(r.name) && amt(r.amount) && who(r) && ym(r.date.slice(0, 7)) && new Date(r.date).toISOString().slice(0, 10) === r.date
+        (r) => keys.has(r.cat) && key(r.id) && safe(r.name) && (r.sourceKey === void 0 || safe(r.sourceKey)) && amt(r.amount) && who(r) && ym(r.date.slice(0, 7)) && new Date(r.date).toISOString().slice(0, 10) === r.date
       ) && (x.salaries === void 0 || x.salaries && typeof x.salaries === "object" && !Array.isArray(x.salaries) && Object.entries(x.salaries).every(
         ([m, rates]) => ym(m) && m >= "1900-01" && m <= "2200-12" && rates && typeof rates === "object" && !Array.isArray(rates) && Object.entries(rates).every(
           ([k, v]) => isSalary(k) && amt(v) && v >= 0 && v <= 99999999900
@@ -8511,6 +8511,248 @@ ${suffix}`;
     } catch {
       return false;
     }
+  }
+  function sourceRows(items) {
+    const counts = /* @__PURE__ */ new Map();
+    for (const x of items) {
+      if (!x.source) continue;
+      const base2 = JSON.stringify([
+        x.source,
+        x.date,
+        norm(x.sourceName || x.name),
+        x.amount,
+        x.discriminator
+      ]);
+      const occurrence = (counts.get(base2) || 0) + 1;
+      counts.set(base2, occurrence);
+      x.sourceKey = base2 + "#" + occurrence;
+      if (occurrence > 1)
+        x.detail = [x.detail, "\u05E2\u05E1\u05E7\u05D4 \u05E0\u05D5\u05E1\u05E4\u05EA \u05D1\u05D3\u05D5\u05D7 \u05D1\u05D0\u05D5\u05EA\u05D5 \u05E1\u05DB\u05D5\u05DD"].filter(Boolean).join(" \xB7 ");
+    }
+    return items;
+  }
+  function bankHeader(cells) {
+    const columns = [
+      /^תאריך$/,
+      /^תאריך ערך$/,
+      /^סוג תנועה$/,
+      /^(זכות\/חובה|חובה\/זכות)$/,
+      /^יתרה/,
+      /^אסמכת[אה]$/
+    ];
+    const headers = columns.map(
+      (rx) => cells.find((c) => rx.test(norm(c.str).replace(/\s*\/\s*/g, "/")))
+    );
+    if (headers.some((c) => !c)) return null;
+    const ends = headers.map((c) => c.transform[4] + c.width);
+    if (ends.some((v, i) => i && ends[i - 1] <= v)) return null;
+    return ends;
+  }
+  function bankItem(date, description, signed, ref, person2) {
+    const debit = signed < 0;
+    const name = description.replace(/\s*\([יפ]\)\s*$/, "").trim();
+    const day2 = Number(date.slice(-2));
+    const rent = data().rentTransfer;
+    const isRent = debit && /^העברה לבנק אחר$/.test(name) && rent?.amount === -signed && rent.day === day2;
+    const fee = /^עמלת? |^דמי (?:ניהול|חשבון)/.test(name);
+    const refund = !debit && /^החזר עמל/.test(name);
+    const card = /מקס איט|לאומי קארד|ישראכרט|כרטיסי? אשראי|כאל(?:\s|$)/.test(name);
+    const review = !debit ? "\u05D6\u05D9\u05DB\u05D5\u05D9 \u05D1\u05E0\u05E7\u05D0\u05D9 \xB7 \u05D1\u05D3\u05E7\u05D5 \u05D0\u05DD \u05D6\u05D5 \u05D4\u05DB\u05E0\u05E1\u05D4, \u05DE\u05E9\u05DB\u05D5\u05E8\u05EA \u05E9\u05DB\u05D1\u05E8 \u05E0\u05E1\u05E4\u05E8\u05D4 \u05D0\u05D5 \u05D4\u05E2\u05D1\u05E8\u05D4" : /כספ|כספומט|משיכת מזומן/.test(name) ? "\u05DE\u05E9\u05D9\u05DB\u05EA \u05DE\u05D6\u05D5\u05DE\u05DF \xB7 \u05D1\u05D3\u05E7\u05D5 \u05E9\u05DC\u05D0 \u05E0\u05E8\u05E9\u05DE\u05D5 \u05D2\u05DD \u05D4\u05E7\u05E0\u05D9\u05D5\u05EA \u05D1\u05DE\u05D6\u05D5\u05DE\u05DF" : "\u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05DE\u05D8\u05E8\u05EA \u05D4\u05EA\u05E9\u05DC\u05D5\u05DD \u05DC\u05E4\u05E0\u05D9 \u05E9\u05D9\u05D5\u05DA \u05DC\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA";
+    return {
+      date,
+      person: person2,
+      source: "bank",
+      sourceName: name,
+      discriminator: ref,
+      name: isRent ? "\u05E9\u05DB\u05D9\u05E8\u05D5\u05EA" : name,
+      method: isRent ? 2 : 1,
+      amount: debit || refund ? -signed : signed,
+      cat: isRent ? "rent" : refund ? "other" : !debit ? "otherin" : guess(name),
+      detail: isRent ? "\u05D4\u05D5\u05E8\u05D0\u05EA \u05E7\u05D1\u05E2 \xB7 " + name : refund ? "\u05D4\u05D7\u05D6\u05E8 \u05E2\u05DE\u05DC\u05D4" : card ? "\u05D7\u05D9\u05D5\u05D1 \u05DB\u05E8\u05D8\u05D9\u05E1 \u05D1\u05D1\u05E0\u05E7" : "\u05DE\u05D6\u05E8\u05D7\u05D9 \u05D8\u05E4\u05D7\u05D5\u05EA",
+      skip: !(isRent || fee && debit || refund),
+      flag: isRent || fee && debit || refund ? "" : card ? "\u05D7\u05D9\u05D5\u05D1 \u05DB\u05E8\u05D8\u05D9\u05E1 \u05D1\u05D1\u05E0\u05E7 \xB7 \u05DC\u05D0 \u05E0\u05DB\u05DC\u05DC \u05D1\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA" : review,
+      settlement: card && debit,
+      signed
+    };
+  }
+  function bankStatement(groups2, person2) {
+    let header, miss = 0, previous = null, delta = 0, checks = 0, unbalanced = false;
+    const items = [];
+    for (const cells of groups2) {
+      const next = bankHeader(cells);
+      if (next) {
+        header = next;
+        continue;
+      }
+      if (!header) continue;
+      const columns = header.map(() => []);
+      for (const c of cells) {
+        const right = c.transform[4] + c.width;
+        const slot2 = header.findIndex(
+          (end, i) => right <= end + 5 && (i === header.length - 1 || right > header[i + 1] + 5)
+        );
+        if (slot2 >= 0) columns[slot2].push(c);
+      }
+      const [day2, , description, value, balance, ref] = columns.map(
+        (col) => col.sort((a, b) => b.transform[4] - a.transform[4]).map((c) => c.str).join(" ").trim()
+      );
+      if (!/^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/.test(norm(day2))) {
+        if (cells.some((c) => /^\d\d\/\d\d\/\d{4}$/.test(norm(c.str)))) miss++;
+        continue;
+      }
+      const date = getDate(day2), signed = getAmount(value), after = getAmount(balance);
+      if (!date || !description || !Number.isSafeInteger(signed) || !signed || !/\d\.\d{2}[-−–]?$/.test(norm(value)) || !columns[3].some(
+        (c) => Math.abs(c.transform[4] + c.width - header[3]) < 5
+      )) {
+        miss++;
+        continue;
+      }
+      const x = bankItem(date, description, signed, ref, person2);
+      items.push(x);
+      delta += signed;
+      if (balance) {
+        if (!Number.isSafeInteger(after)) {
+          unbalanced = true;
+          continue;
+        }
+        if (previous !== null) {
+          checks++;
+          if (previous + delta !== after) unbalanced = true;
+        }
+        previous = after;
+        delta = 0;
+      }
+    }
+    if (!header) return null;
+    if (delta !== 0 && previous !== null) unbalanced = true;
+    if (unbalanced || miss)
+      for (const x of items) {
+        x.skip = true;
+        x.flag = "\u05DC\u05D0 \u05DB\u05DC \u05D4\u05D9\u05EA\u05E8\u05D5\u05EA \u05D5\u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05D4\u05D5\u05EA\u05D0\u05DE\u05D5 \xB7 \u05D1\u05D3\u05E7\u05D5 \u05DE\u05D5\u05DC \u05D4\u05D3\u05D5\u05D7";
+      }
+    return {
+      items: sourceRows(items),
+      miss,
+      checks,
+      unbalanced,
+      closing: previous,
+      summary: unbalanced || miss ? "\u05E0\u05D3\u05E8\u05E9\u05EA \u05D1\u05D3\u05D9\u05E7\u05EA \u05D9\u05EA\u05E8\u05D5\u05EA \u05D5\u05E9\u05D5\u05E8\u05D5\u05EA \u05D7\u05E1\u05E8\u05D5\u05EA" : checks ? "\u05D9\u05EA\u05E8\u05D5\u05EA \u05D4\u05D1\u05E0\u05E7 \u05E0\u05D1\u05D3\u05E7\u05D5 \xB7 \u05D6\u05D9\u05DB\u05D5\u05D9\u05D9\u05DD \u05D5\u05D4\u05E2\u05D1\u05E8\u05D5\u05EA \u05DC\u05D0 \u05DE\u05D6\u05D5\u05D4\u05D5\u05EA \u05DE\u05DE\u05EA\u05D9\u05E0\u05D9\u05DD \u05DC\u05D1\u05D3\u05D9\u05E7\u05D4" : "\u05D6\u05D5\u05D4\u05D5 \u05E2\u05DE\u05D5\u05D3\u05D5\u05EA \u05D4\u05D1\u05E0\u05E7"
+    };
+  }
+  function bankGrid(grid, person2) {
+    const index = grid.findIndex(
+      (r) => r.some((v) => /^אסמכת[אה]$/.test(norm(v))) && r.some((v) => /זכות|חובה/.test(norm(v))) && r.some((v) => /^סוג תנועה$/.test(norm(v)))
+    );
+    if (index < 0) return null;
+    const groups2 = grid.slice(index).map(
+      (r) => r.map((v, i) => ({
+        str: String(v ?? ""),
+        width: 0,
+        transform: [0, 0, 0, 0, -100 * i]
+      }))
+    );
+    return bankStatement(groups2, person2) || { items: [], miss: 1, unbalanced: true };
+  }
+  function cardCategory(name, category2) {
+    const saved2 = data().rules[norm(name)];
+    if (saved2 && cat(saved2) && expense(cat(saved2))) return saved2;
+    const hints = [
+      [/פרופיט|חדר כושר/, "gym"],
+      [/פט אנד|חיות/, "pets"],
+      [/סיטי מרקט|סופר יודה|סופרמרקט/, "market"],
+      [/דליקטסן|בראסרי|מקדונלד|פלאפל/, "food"],
+      [/apple\.com\/bill/i, "media"],
+      [/ביטוח.*רכב|רכב חובה/, "gas"]
+    ];
+    const direct = hints.find(([rx]) => rx.test(name))?.[1] || guess(name);
+    if (direct !== "other") return direct;
+    return [
+      ["\u05DE\u05E1\u05E2\u05D3\u05D5\u05EA", "food"],
+      ["\u05DE\u05D6\u05D5\u05DF", "market"],
+      ["\u05EA\u05D7\u05D1\u05D5\u05E8\u05D4", "gas"],
+      ["\u05D3\u05DC\u05E7", "gas"],
+      ["\u05E4\u05E0\u05D0\u05D9", "fun"],
+      ["\u05D0\u05D5\u05E4\u05E0\u05D4", "shop"],
+      ["\u05D8\u05D9\u05E4\u05D5\u05D7", "shop"],
+      ["\u05E8\u05E4\u05D5\u05D0\u05D4", "health"],
+      ["\u05E2\u05D9\u05E6\u05D5\u05D1 \u05D4\u05D1\u05D9\u05EA", "shop"]
+    ].find(([word]) => category2.includes(word))?.[1] || "other";
+  }
+  function maxSheet(grid, person2) {
+    const index = grid.findIndex(
+      (r) => r.map(norm).includes("\u05E1\u05DB\u05D5\u05DD \u05D7\u05D9\u05D5\u05D1") && r.some((v) => /ספרות אחרונות של כרטיס/.test(norm(v)))
+    );
+    if (index < 0) return null;
+    const h = grid[index].map(norm), col = (rx) => h.findIndex((v) => rx.test(v));
+    const date = col(/^תאריך (?:ה)?עסקה$/), name = col(/^שם בית העסק$/), amount = col(/^סכום חיוב$/), currency = col(/^מטבע חיוב$/), due = col(/^תאריך חיוב$/), card = col(/ספרות אחרונות של כרטיס/), kind = col(/^סוג עסקה$/), note = col(/^הערות$/), category2 = col(/^קטגוריה$/);
+    if ([date, name, amount, currency, due].some((i) => i < 0))
+      return { items: [], miss: 1, unbalanced: true };
+    const items = [];
+    let total = null, miss = 0;
+    for (let i = index + 1; i < grid.length; i++) {
+      const row = grid[i];
+      if (row.some((c) => /^סך הכל$|^סה["״']?כ$/.test(norm(c)))) {
+        const cell = [...row, ...grid[i + 1] || []].find(
+          (c) => c !== "" && Number.isFinite(getAmount(c))
+        );
+        if (cell != null) total = getAmount(cell);
+        break;
+      }
+      if (!row.some((c) => norm(c))) continue;
+      const bought = getDate(row[date]), billed = getDate(row[due]), merchant = String(row[name] || "").trim(), charge = getAmount(row[amount]), installment = norm(row[note]).match(/תשלום\s*(\d+)\s*מתוך\s*(\d+)/), split = !!installment || norm(row[kind]) === "\u05EA\u05E9\u05DC\u05D5\u05DE\u05D9\u05DD";
+      if (!bought || !merchant || !Number.isSafeInteger(charge) || !charge || !billed) {
+        miss++;
+        continue;
+      }
+      const foreign = !/^(₪|ils|nis|ש["״']?ח)$/.test(norm(row[currency]));
+      const part = installment ? installment[1] + "/" + installment[2] : "";
+      items.push({
+        name: merchant.slice(0, 120),
+        date: split ? billed : bought,
+        amount: charge,
+        cat: cardCategory(merchant, norm(row[category2])),
+        person: person2,
+        method: 0,
+        source: "max",
+        billed,
+        bought,
+        split,
+        cardGroup: String(row[card] ?? ""),
+        discriminator: [
+          String(row[card] ?? ""),
+          bought,
+          split ? billed : "",
+          part
+        ],
+        skip: foreign,
+        detail: [
+          "MAX",
+          split ? "\u05EA\u05E9\u05DC\u05D5\u05DD " + part : charge < 0 ? "\u05D6\u05D9\u05DB\u05D5\u05D9" : "",
+          split ? "\u05E8\u05DB\u05D9\u05E9\u05D4 " + short(bought) : ""
+        ].filter(Boolean).join(" \xB7 "),
+        flag: foreign ? "\u05E1\u05DB\u05D5\u05DD \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D0\u05D9\u05E0\u05D5 \u05D1\u05E9\u05E7\u05DC\u05D9\u05DD \xB7 \u05D9\u05E9 \u05DC\u05D1\u05D3\u05D5\u05E7 \u05D0\u05EA \u05D4\u05E9\u05D5\u05D5\u05D9" : ""
+      });
+    }
+    const unbalanced = total !== null && total !== sum(items) || !!miss;
+    if (unbalanced)
+      for (const x of items) {
+        x.skip = true;
+        x.flag = "\u05E1\u05DB\u05D5\u05DD \u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05D0\u05D9\u05E0\u05D5 \u05EA\u05D5\u05D0\u05DD \u05DC\u05E1\u05D9\u05DB\u05D5\u05DD \u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \xB7 \u05D1\u05D3\u05E7\u05D5 \u05DE\u05D5\u05DC \u05D4\u05DE\u05E7\u05D5\u05E8";
+      }
+    return { items, miss, total, unbalanced };
+  }
+  function readStatements(sheets, person2, invert) {
+    const items = [];
+    let miss = 0, unbalanced = false, verified = 0;
+    for (const g of sheets) {
+      const part = maxSheet(g, person2) || bankGrid(g, person2) || tableRows(g, person2, invert);
+      items.push(...part.items);
+      miss += part.miss;
+      if (part.unbalanced) unbalanced = true;
+      else if (part.total != null) verified++;
+    }
+    const summary2 = unbalanced ? "\u05E4\u05E2\u05E8 \u05D1\u05D9\u05DF \u05D4\u05E9\u05D5\u05E8\u05D5\u05EA \u05DC\u05E1\u05D9\u05DB\u05D5\u05DD \xB7 \u05D1\u05D3\u05E7\u05D5 \u05DC\u05E4\u05E0\u05D9 \u05D4\u05D9\u05D9\u05D1\u05D5\u05D0" : verified === sheets.length && verified ? "MAX \xB7 \u05D4\u05E1\u05DB\u05D5\u05DD \u05EA\u05D5\u05D0\u05DD \u05DC\u05D3\u05D5\u05D7 " + (hidden ? "" : money(sum(items))) + " \xB7 \u05DB\u05D5\u05DC\u05DC \u05D6\u05D9\u05DB\u05D5\u05D9\u05D9\u05DD" : "";
+    return { items: sourceRows(items), miss, unbalanced, summary: summary2 };
   }
   var norm = (s) => String(s ?? "").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
   function getDate(v) {
@@ -8603,12 +8845,19 @@ ${suffix}`;
   var amountRx = /(?:^|\s|₪)([-−(]?\d[\d,]*(?:\.\d{1,2})?[)-]?)(?=\s|₪|$)/g;
   function statementText(text, person2, invert) {
     let items = [], miss = 0;
+    if (/אסמכת[אה]/.test(text) && /יתרה|זכות|חובה/.test(text))
+      return {
+        items,
+        miss: 1,
+        unbalanced: true,
+        summary: "\u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05DC\u05D6\u05D4\u05D5\u05EA \u05D0\u05EA \u05E2\u05DE\u05D5\u05D3\u05D5\u05EA \u05D4\u05D1\u05E0\u05E7. \u05D1\u05D7\u05E8\u05D5 \u05D0\u05EA \u05D3\u05D5\u05D7 \u05D4\u05BEPDF \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9."
+      };
     for (let line of text.split("\n")) {
       let s = norm(line), dates = s.match(dateRx);
       if (!dates) continue;
       let date = getDate(dates[0]);
       s = s.replace(dateRx, " ");
-      let amounts2 = [...s.matchAll(amountRx)], a = amounts2.at(-1)?.[1], amount = getAmount(a) * (invert ? -1 : 1);
+      let amounts2 = [...s.matchAll(amountRx)], a = amounts2.length === 1 ? amounts2[0][1] : void 0, amount = getAmount(a) * (invert ? -1 : 1);
       let name = s.replace(amountRx, " ").replace(/₪/g, "").trim();
       if (!date || !amount || !name || /סה["״]?כ|total/.test(name)) {
         miss++;
@@ -8673,35 +8922,84 @@ ${suffix}`;
     return [x.date, norm(x.name), x.person, x.amount].join("|");
   }
   function flagDuplicates(items) {
-    let known = new Set(data().rows.map(duplicateKey)), sal = new Set(
-      data().rows.filter((r) => ["i", "g"].includes(r.cat)).map((r) => r.date.slice(0, 7) + r.cat)
+    const saved2 = data().rows;
+    const known = new Set(saved2.map(duplicateKey)), exact = new Set(saved2.map((r) => r.sourceKey).filter(Boolean));
+    const legacy = /* @__PURE__ */ new Map(), settlements = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set();
+    const loose = (x, date = x.date) => JSON.stringify([date, norm(x.name), x.amount]);
+    for (const r of saved2) {
+      if (r.sourceKey) continue;
+      const key = loose(r);
+      if (!legacy.has(key)) legacy.set(key, []);
+      legacy.get(key).push(r);
+    }
+    for (const x of items) {
+      if (x.source !== "max" || seen.has(x.sourceKey)) continue;
+      seen.add(x.sourceKey);
+      const key = JSON.stringify([x.billed, x.cardGroup]);
+      settlements.set(key, {
+        date: x.billed,
+        amount: (settlements.get(key)?.amount || 0) + x.amount
+      });
+    }
+    const matches = [...settlements.values()];
+    const sal = new Set(
+      saved2.filter((r) => isSalary(r.cat)).map((r) => r.date.slice(0, 7) + r.cat)
     );
-    for (let x of items) {
-      let k = duplicateKey(x), s = x.date.slice(0, 7) + x.cat, isSalary2 = ["i", "g"].includes(x.cat);
+    for (const x of items) {
+      delete x.move;
+      x.confirmedDuplicate = false;
+      const k = duplicateKey(x), s = x.date.slice(0, 7) + x.cat;
       if (x.cat === "otherin" && /משכורת|משכורות|שכר|salary|payroll/i.test(x.name)) {
         x.skip = true;
         x.flag = "\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E7\u05D1\u05D5\u05E2\u05D5\u05EA \u05E0\u05DB\u05DC\u05DC\u05D5\u05EA \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA. \u05E1\u05DE\u05E0\u05D5 \u05E8\u05E7 \u05D0\u05DD \u05D6\u05D5 \u05D4\u05DB\u05E0\u05E1\u05D4 \u05E0\u05D5\u05E1\u05E4\u05EA.";
       }
-      if (x.method === 1 && x.amount > 0 && x.cat !== "otherin" && /(?:^|[^a-z])max(?:$|[^a-z])|(?:^|\s)מקס(?:ימום)?(?:\s|$|[-־])|לאומי קארד|כרטיסי? אשראי|חיוב אשראי|ישראכרט|כאל(?:\s|$)/i.test(
+      if (x.settlement || x.method === 1 && x.amount > 0 && x.cat !== "otherin" && /(?:^|[^a-z])max(?:$|[^a-z])|(?:^|\s)מקס(?:ימום)?(?:\s|$|[-־])|לאומי קארד|כרטיסי? אשראי|חיוב אשראי|ישראכרט|כאל(?:\s|$)/i.test(
         norm(x.name)
       )) {
         x.skip = true;
-        x.flag = "\u05D9\u05D9\u05EA\u05DB\u05DF \u05E9\u05D6\u05D4 \u05D7\u05D9\u05D5\u05D1 \u05DE\u05E8\u05D5\u05DB\u05D6. \u05D0\u05DD \u05D9\u05D9\u05D1\u05D0\u05EA\u05DD \u05D0\u05EA \u05E4\u05D9\u05E8\u05D5\u05D8 \u05D4\u05DB\u05E8\u05D8\u05D9\u05E1, \u05D4\u05E9\u05D0\u05D9\u05E8\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05DE\u05D7\u05D5\u05E5 \u05DC\u05D9\u05D9\u05D1\u05D5\u05D0.";
+        const match = matches.findIndex(
+          (m) => m.date === x.date && m.amount === x.amount
+        );
+        if (match >= 0) {
+          matches.splice(match, 1);
+          x.flag = "\u05D7\u05D9\u05D5\u05D1 \u05DE\u05E8\u05D5\u05DB\u05D6 \u05EA\u05D5\u05D0\u05DD \u05DC\u05E4\u05D9\u05E8\u05D5\u05D8 MAX \xB7 \u05DC\u05D0 \u05E0\u05E1\u05E4\u05E8 \u05E9\u05D5\u05D1";
+        } else
+          x.flag = "\u05D7\u05D9\u05D5\u05D1 \u05DE\u05E8\u05D5\u05DB\u05D6 \u05D0\u05E4\u05E9\u05E8\u05D9 \xB7 \u05D0\u05DD \u05D9\u05D9\u05D1\u05D0\u05EA\u05DD \u05D0\u05EA \u05E4\u05D9\u05E8\u05D5\u05D8 \u05D4\u05DB\u05E8\u05D8\u05D9\u05E1, \u05D4\u05E9\u05D0\u05D9\u05E8\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05DE\u05D7\u05D5\u05E5 \u05DC\u05D9\u05D9\u05D1\u05D5\u05D0.";
       }
-      if (known.has(k) || isSalary2 && sal.has(s)) {
-        x.flag = "\u05DB\u05E4\u05D9\u05DC\u05D5\u05EA \u05D0\u05E4\u05E9\u05E8\u05D9\u05EA \xB7 " + (x.flag || "\u05DB\u05D1\u05E8 \u05E7\u05D9\u05D9\u05DE\u05EA \u05EA\u05E0\u05D5\u05E2\u05D4 \u05D3\u05D5\u05DE\u05D4");
+      let duplicate = known.has(k);
+      if (x.sourceKey) {
+        x.confirmedDuplicate = exact.has(x.sourceKey);
+        duplicate = x.confirmedDuplicate;
+        if (!duplicate) {
+          const old = legacy.get(loose(x))?.shift();
+          if (old) duplicate = true;
+          else if (x.split && x.date !== x.bought && !x.skip) {
+            const prev = legacy.get(loose(x, x.bought));
+            if (prev?.length === 1 && prev[0].method === 0) {
+              const existing = prev.shift();
+              x.move = existing.id;
+              x.cat = existing.cat;
+              x.person = existing.person;
+              x.flag = "\u05E2\u05D3\u05DB\u05D5\u05DF \u05DE\u05D5\u05E2\u05D3 \u05E9\u05DC \u05EA\u05E9\u05DC\u05D5\u05DD \u05E7\u05D9\u05D9\u05DD \u05DE\u05BE" + short(x.bought) + " \u05DC\u05BE" + short(x.date) + " \xB7 \u05DC\u05DC\u05D0 \u05D7\u05D9\u05D5\u05D1 \u05E0\u05D5\u05E1\u05E3";
+            }
+          }
+        }
+        exact.add(x.sourceKey);
+      }
+      if (duplicate || isSalary(x.cat) && sal.has(s)) {
+        x.flag = x.confirmedDuplicate ? "\u05DB\u05D1\u05E8 \u05E0\u05E7\u05DC\u05D8 \u05DE\u05D4\u05D3\u05D5\u05D7 \u05D0\u05D5 \u05DE\u05D5\u05E4\u05D9\u05E2 \u05D1\u05E7\u05D5\u05D1\u05E5 \u05E0\u05D5\u05E1\u05E3" : "\u05DB\u05E4\u05D9\u05DC\u05D5\u05EA \u05D0\u05E4\u05E9\u05E8\u05D9\u05EA \xB7 " + (x.flag || "\u05DB\u05D1\u05E8 \u05E7\u05D9\u05D9\u05DE\u05EA \u05EA\u05E0\u05D5\u05E2\u05D4 \u05D3\u05D5\u05DE\u05D4");
         x.skip = true;
         x.dup = true;
       }
       known.add(k);
-      if (isSalary2) sal.add(s);
+      if (isSalary(x.cat)) sal.add(s);
     }
   }
   var bundles = /* @__PURE__ */ new Map();
   var bytes = (k) => bundles.get(k);
   function scriptUrl(key) {
     return new URL(
-      "./" + key + (["eng", "heb"].includes(key) ? ".bin" : ".js"),
+      "./" + key + (["eng", "heb"].includes(key) ? ".bin" : key === "qr" ? ".js?v=2" : ".js"),
       location.href
     ).href;
   }
@@ -8781,10 +9079,11 @@ ${suffix}`;
           }
         )
       ]);
-      if (pageMode) await Promise.race([
-        limit,
-        worker.setParameters({ tessedit_pageseg_mode: String(pageMode) })
-      ]);
+      if (pageMode)
+        await Promise.race([
+          limit,
+          worker.setParameters({ tessedit_pageseg_mode: String(pageMode) })
+        ]);
       return (await Promise.race([limit, worker.recognize(file)])).data.text;
     } finally {
       clearTimeout(timer);
@@ -8792,7 +9091,7 @@ ${suffix}`;
       URL.revokeObjectURL(url);
     }
   }
-  async function pdfText(file) {
+  async function pdfText(file, layout = []) {
     if (!pdfjs) {
       pdfjs = await import(scriptUrl("pdf"));
       pdfjs.GlobalWorkerOptions.workerSrc = scriptUrl("pdfworker");
@@ -8831,6 +9130,7 @@ ${suffix}`;
           lines.push(await ocr(canvas));
         } else
           for (let g of groups2.sort((a, b) => b.y - a.y)) {
+            layout.push(g.items);
             let dir = g.items.some((it) => /[א-ת]/.test(it.str)) ? -1 : 1;
             lines.push(
               g.items.sort((a, b) => dir * (a.transform[4] - b.transform[4])).map((it) => it.str).join(" ")
@@ -8849,20 +9149,32 @@ ${suffix}`;
       let sheets = await readGrid(file);
       if (sheets.some((g) => g.length >= 10001)) throw Error("size");
       text = sheets.map((sheet) => sheet.map((r) => r.join(" ")).join("\n")).join("\n");
-      if (mode === "card") {
-        result = { items: [], miss: 0 };
-        for (let g of sheets) {
-          let x = tableRows(g, p, invert);
-          result.items.push(...x.items);
-          result.miss += x.miss;
-        }
-      }
-    } else if (/\.pdf$/i.test(file.name)) text = await pdfText(file);
-    else if (/\.(png|jpe?g|webp)$/i.test(file.name)) text = await ocr(file);
+      if (mode === "card") result = readStatements(sheets, p, invert);
+    } else if (/\.pdf$/i.test(file.name)) {
+      const layout = [];
+      text = await pdfText(file, layout);
+      if (mode === "card") result = bankStatement(layout, p);
+    } else if (/\.(png|jpe?g|webp)$/i.test(file.name)) text = await ocr(file);
     else if (/\.txt$/i.test(file.name)) text = await file.text();
     else throw Error("format");
     if (mode === "salary") result = payslip(text, p);
-    else if (!result?.items.length) result = statementText(text, p, invert);
+    else if (!result || !result.items.length && !result.unbalanced && result.checks === void 0)
+      result = statementText(text, p, invert);
+    if (result.items.some((x) => x.sourceKey)) {
+      const encoder = new TextEncoder();
+      for (let i = 0; i < result.items.length; i += 100) {
+        await Promise.all(
+          result.items.slice(i, i + 100).map(async (x) => {
+            if (!x.sourceKey) return;
+            const bytes2 = await crypto.subtle.digest(
+              "SHA-256",
+              encoder.encode(x.sourceKey)
+            );
+            x.sourceKey = "v1." + btoa(String.fromCharCode(...new Uint8Array(bytes2)));
+          })
+        );
+      }
+    }
     return { ...result, text };
   }
   function providerLinks(apple = onApple()) {
@@ -8885,9 +9197,119 @@ ${suffix}`;
    <strong>\u05E6\u05E8\u05D9\u05DB\u05D9\u05DD \u05D0\u05EA \u05D4\u05E4\u05D9\u05E8\u05D5\u05D8?</strong>
    <div class="provider-pair">${sources.map(([name, ic, web, app]) => anchor(apple ? app : web, icon(ic, 19) + "<bdi>" + name + "</bdi>" + icon("arrow-up-left", 15), (apple ? "\u05E4\u05EA\u05D9\u05D7\u05EA \u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D9\u05EA " : "\u05E4\u05EA\u05D9\u05D7\u05EA \u05D0\u05EA\u05E8 ") + name)).join("")}</div>
    ${apple ? '<div class="provider-web">\u05DC\u05D0 \u05E0\u05E4\u05EA\u05D7? \u05DB\u05E0\u05D9\u05E1\u05D4 \u05DC\u05D0\u05EA\u05E8 ' + sources.map(([name, , web]) => anchor(web, "<bdi>" + name + "</bdi>", "\u05E4\u05EA\u05D9\u05D7\u05EA \u05D0\u05EA\u05E8 " + name)).join(" \xB7 ") + "</div>" : ""}
-   <small>\u05D4\u05D5\u05E8\u05D9\u05D3\u05D5 \u05D0\u05EA \u05D4\u05E4\u05D9\u05E8\u05D5\u05D8 \u05D5\u05D7\u05D6\u05E8\u05D5 \u05DC\u05D1\u05D7\u05D5\u05E8 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5 \u05DB\u05D0\u05DF. \u05D0\u05D9\u05DF \u05DC\u05D2\u05DC\u05D9\u05D3\u05DF \u05D2\u05D9\u05E9\u05D4 \u05DC\u05D7\u05E9\u05D1\u05D5\u05DF.</small>
+   <small>\u05D7\u05D6\u05E8\u05D5 \u05DC\u05DB\u05D0\u05DF \u05DB\u05D3\u05D9 \u05DC\u05D4\u05D3\u05D1\u05D9\u05E7 \u05D0\u05D5 \u05DC\u05D1\u05D7\u05D5\u05E8 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5. \u05D0\u05D9\u05DF \u05DC\u05D2\u05DC\u05D9\u05D3\u05DF \u05D2\u05D9\u05E9\u05D4 \u05DC\u05D7\u05E9\u05D1\u05D5\u05DF.</small>
    </section>`;
   }
+  var statementTypes = /* @__PURE__ */ new Map([
+    ["application/pdf", "pdf"],
+    ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"],
+    ["application/vnd.ms-excel", "xls"],
+    ["text/csv", "csv"],
+    ["text/tab-separated-values", "tsv"],
+    ["image/png", "png"],
+    ["image/jpeg", "jpg"],
+    ["image/webp", "webp"]
+  ]);
+  var reportType = (type) => type?.replace(/^web /, "").split(";")[0].toLowerCase();
+  async function pastedReport(blob) {
+    if (!blob?.size) throw Error("empty");
+    if (blob.size > 2e7) throw Error("size");
+    if (/\.(csv|xls|xlsx|pdf|jpe?g|png|webp|txt|tsv)$/i.test(blob.name || ""))
+      return blob;
+    let ext = statementTypes.get(reportType(blob.type));
+    if (!ext) {
+      const bytes2 = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
+      const start = String.fromCharCode(...bytes2);
+      if (start === "%PDF-") ext = "pdf";
+      if (start.startsWith("PK")) ext = "xlsx";
+      if (start.startsWith("\xD0\xCF\xE0")) ext = "xls";
+    }
+    if (!ext) throw Error("unsupported");
+    return new File([blob], "\u05D3\u05D5\u05D7." + ext, { type: blob.type });
+  }
+  function pastedTable(text) {
+    const raw = (text || "").trim();
+    if (!raw || raw.length > 2e7 || /^(https?|file|blob|data):/i.test(raw))
+      throw Error("text");
+    const lines = raw.split(/\r?\n/);
+    const sep = ["	", ",", ";"].find(
+      (d) => lines.some(
+        (l) => l.split(d).length >= 3 && /תאריך|date/i.test(l) && /סכום|זכות|חובה|amount|debit/i.test(l)
+      )
+    );
+    if (!sep || lines.length < 2) throw Error("text");
+    return new File([raw], sep === "	" ? "\u05D8\u05D1\u05DC\u05D4.tsv" : "\u05D8\u05D1\u05DC\u05D4.csv", {
+      type: "text/plain"
+    });
+  }
+  async function clipboardReports(items) {
+    const files = [];
+    for (const item of items) {
+      const type = item.types.find(
+        (t) => ["pdf", "xls", "xlsx", "csv", "tsv"].includes(
+          statementTypes.get(reportType(t))
+        )
+      ) || item.types.find((t) => reportType(t) === "application/octet-stream") || item.types.find((t) => statementTypes.has(reportType(t))) || item.types.find((t) => t === "text/plain");
+      if (!type) throw Error("unsupported");
+      const file = await item.getType(type);
+      files.push(
+        type === "text/plain" ? pastedTable(await file.text()) : await pastedReport(file)
+      );
+    }
+    if (!files.length) throw Error("empty");
+    return files;
+  }
+  function bindReportPaste(run) {
+    const field2 = $("#report-paste"), button = $("#paste-report"), status = $("#paste-help");
+    const active = () => dlg.open && button.isConnected && !dlg.classList.contains("leaving");
+    async function accept(getFiles) {
+      if (!active() || button.disabled) return;
+      button.disabled = true;
+      status.hidden = false;
+      status.textContent = "\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D0\u05EA \u05EA\u05D5\u05DB\u05DF \u05D4\u05DC\u05D5\u05D7 \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8\u2026";
+      try {
+        const files = await getFiles();
+        if (active()) {
+          status.hidden = true;
+          await run(files);
+        }
+      } catch (e) {
+        if (!active()) return;
+        status.textContent = e.message === "size" ? "\u05D1\u05D7\u05E8\u05D5 \u05E7\u05D5\u05D1\u05E5 \u05E2\u05D3 20 \u05DE\u05F4\u05D1." : e.name === "NotAllowedError" || e.message === "permission" ? "\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05D1\u05E9\u05D3\u05D4 \u05D1\u05DC\u05D7\u05D9\u05E6\u05D4 \u05D0\u05E8\u05D5\u05DB\u05D4 \u05D0\u05D5 \u05D1\u05D0\u05DE\u05E6\u05E2\u05D5\u05EA \u2318V / Ctrl+V." : "\u05DC\u05D0 \u05D4\u05EA\u05E7\u05D1\u05DC \u05E7\u05D5\u05D1\u05E5 \u05E0\u05EA\u05DE\u05DA. \u05D0\u05DD \u05D4\u05DE\u05D9\u05D9\u05DC \u05D4\u05E2\u05EA\u05D9\u05E7 \u05E8\u05E7 \u05E9\u05DD \u05D0\u05D5 \u05E7\u05D9\u05E9\u05D5\u05E8, \u05E9\u05DE\u05E8\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5 \u05D5\u05D1\u05D7\u05E8\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05DB\u05D0\u05DF. \u05D0\u05E4\u05E9\u05E8 \u05D2\u05DD \u05DC\u05D4\u05D3\u05D1\u05D9\u05E7 \u05D8\u05D1\u05DC\u05D4 \u05E2\u05DD \u05DB\u05D5\u05EA\u05E8\u05D5\u05EA.";
+        field2.focus();
+      } finally {
+        button.disabled = false;
+      }
+    }
+    button.onclick = () => accept(async () => {
+      if (!navigator.clipboard?.read) throw Error("permission");
+      return clipboardReports(await navigator.clipboard.read());
+    });
+    field2.oninput = () => {
+      field2.value = "";
+    };
+    button.onpaste = (e) => {
+      e.preventDefault();
+      const clip = e.clipboardData;
+      const files = Array.from(clip?.files || []);
+      if (!files.length)
+        for (const item of clip?.items || []) {
+          if (item.kind === "file") {
+            const file = item.getAsFile();
+            if (file) files.push(file);
+          }
+        }
+      const plain = clip?.getData?.("text/plain");
+      accept(
+        () => files.length ? Promise.all(files.map(pastedReport)) : [pastedTable(plain)]
+      );
+    };
+  }
+  document.addEventListener("paste", (e) => {
+    const target = $("#paste-report");
+    if (dlg.open && target && !e.defaultPrevented && target.onpaste)
+      target.onpaste(e);
+  });
   function importer(start = "card") {
     modal(
       "\u05D9\u05D9\u05D1\u05D5\u05D0 \u05E2\u05E1\u05E7\u05D0\u05D5\u05EA",
@@ -8896,6 +9318,8 @@ ${suffix}`;
  <div class="fields">${field("\u05E1\u05D5\u05D2 \u05D4\u05E7\u05D5\u05D1\u05E5", select("mode", opt("card", "\u05D0\u05E9\u05E8\u05D0\u05D9 \u05D0\u05D5 \u05D1\u05E0\u05E7", "card") + opt("salary", "\u05EA\u05DC\u05D5\u05E9 \u05E9\u05DB\u05E8", "")))}${field("\u05E9\u05D9\u05D5\u05DA", select("owner", options(people, 0)))}</div>
  <button type="button" class="drop statement-drop" id="drop">${icon("cloud-upload", 28)}<strong>\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D1\u05E6\u05D9\u05DD \u05D0\u05D5 \u05EA\u05DE\u05D5\u05E0\u05D5\u05EA</strong><small dir="ltr">Excel \xB7 CSV \xB7 PDF \xB7 JPG \xB7 PNG \xB7 TXT</small></button>
  <input id="upload" type="file" hidden multiple accept=".csv,.xls,.xlsx,.pdf,.jpg,.jpeg,.png,.webp,.txt,.tsv">
+ <div class="paste-report-row"><input type="text" id="report-paste" autocomplete="off" placeholder="\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05E7\u05D5\u05D1\u05E5 \u05D0\u05D5 \u05D8\u05D1\u05DC\u05D4 \u05DB\u05D0\u05DF" aria-label="\u05D4\u05D3\u05D1\u05E7\u05EA \u05E7\u05D5\u05D1\u05E5 \u05D0\u05D5 \u05D8\u05D1\u05DC\u05D4" aria-describedby="paste-help"><button type="button" class="pill glass" id="paste-report">${icon("clipboard-paste", 18)}\u05D4\u05D3\u05D1\u05E7\u05D4</button></div>
+ <small id="paste-help" role="status" hidden></small>
  <label class="flex import-sign" id="sign"><input type="checkbox" id="invert">\u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \u05D1\u05E7\u05D5\u05D1\u05E5 \u05DE\u05E1\u05D5\u05DE\u05E0\u05D5\u05EA \u05D1\u05DE\u05D9\u05E0\u05D5\u05E1</label>
  <small id="hint">\u05D0\u05D7\u05E8\u05D9 \u05D4\u05E7\u05E8\u05D9\u05D0\u05D4 \u05EA\u05D5\u05DB\u05DC\u05D5 \u05DC\u05D1\u05D7\u05D5\u05E8 \u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D5\u05DC\u05D1\u05D3\u05D5\u05E7 \u05D0\u05EA \u05D4\u05E2\u05E1\u05E7\u05D0\u05D5\u05EA \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4.</small>
  ${providerLinks()}
@@ -8941,10 +9365,11 @@ ${suffix}`;
         reading.textContent = "\u05E7\u05D5\u05E8\u05D0\u05D9\u05DD \u05D0\u05EA " + f.name + "\u2026";
         try {
           let result = await parseFile(f, mode, p, inv);
-          if (!result.items.length || result.miss) incomplete = true;
+          if (!result.items.length || result.miss || result.unbalanced)
+            incomplete = true;
           items.push(...result.items);
           notes.push(
-            f.name + " \xB7 " + result.items.length + " \u05E9\u05D5\u05E8\u05D5\u05EA \u05DC\u05D1\u05D3\u05D9\u05E7\u05D4" + (result.miss ? " \xB7 " + result.miss + " \u05E9\u05D5\u05E8\u05D5\u05EA \u05DC\u05D0 \u05D6\u05D5\u05D4\u05D5" : "")
+            f.name + " \xB7 " + result.items.length + " \u05E9\u05D5\u05E8\u05D5\u05EA \u05DC\u05D1\u05D3\u05D9\u05E7\u05D4" + (result.summary ? " \xB7 " + result.summary : "") + (result.miss ? " \xB7 " + result.miss + " \u05E9\u05D5\u05E8\u05D5\u05EA \u05DC\u05D0 \u05D6\u05D5\u05D4\u05D5" : "")
           );
           texts.push(result.text.slice(0, 22e3));
         } catch (err) {
@@ -8969,6 +9394,7 @@ ${suffix}`;
       }
       chooseImportMonths(items, notes, texts, mode, incomplete);
     };
+    bindReportPaste(run);
     $("#upload").onchange = (e) => run([...e.target.files]);
     $("#drop").ondragover = (e) => e.preventDefault();
     $("#drop").ondrop = (e) => {
@@ -8990,6 +9416,7 @@ ${suffix}`;
       return;
     }
     const drafts = items.map((x) => ({ ...x }));
+    const initialRows = new Set(data().rows.map((r) => r.id));
     const sourceFlags = new Map(
       drafts.map((x) => [x, { flag: x.flag, skip: x.skip }])
     );
@@ -9028,14 +9455,15 @@ ${suffix}`;
         `
       <div class="import-top"><span>${drafts.length === 1 ? "\u05D6\u05D5\u05D4\u05EA\u05D4" : "\u05D6\u05D5\u05D4\u05D5"} ${transactionCount(drafts.length)}</span><button class="link" id="toggle-months"></button></div>
       <div class="import-months" role="group" aria-label="\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05DC\u05D9\u05D9\u05D1\u05D5\u05D0">${months2.map(([m, rows2]) => {
-          const dup = rows2.filter((x) => x.dup).length, check = rows2.filter((x) => x.skip && !x.dup).length;
+          const dup = rows2.filter((x) => x.dup && !x.confirmedDuplicate).length, seen = rows2.filter((x) => x.confirmedDuplicate).length, check = rows2.filter((x) => x.skip && !x.dup).length;
           const flags = [
+            seen ? "\u05DB\u05D1\u05E8 \u05E0\u05E7\u05DC\u05D8\u05D5 \u05D0\u05D5 \u05D7\u05D5\u05D6\u05E8\u05D5\u05EA \u05D1\u05D3\u05D5\u05D7 \xB7 " + seen : "",
             dup ? dup === 1 ? "\u05DB\u05E4\u05D9\u05DC\u05D5\u05EA \u05D0\u05E4\u05E9\u05E8\u05D9\u05EA" : dup + " \u05DB\u05E4\u05D9\u05DC\u05D5\u05D9\u05D5\u05EA \u05D0\u05E4\u05E9\u05E8\u05D9\u05D5\u05EA" : "",
             check ? check + " \u05DC\u05D1\u05D3\u05D9\u05E7\u05D4" : ""
           ].filter(Boolean).join(" \xB7 ");
           return `<label class="import-month"><input type="checkbox" value="${m}" ${chosen.has(m) ? "checked" : ""}><span><strong>${label(m)}</strong>${flags ? "<small>" + flags + "</small>" : ""}</span><b>${transactionCount(rows2.length)}</b></label>`;
         }).join("")}</div>
-      <small>\u05D4\u05D7\u05DC\u05D5\u05E7\u05D4 \u05DC\u05E4\u05D9 \u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05E2\u05E1\u05E7\u05D4. \u05DB\u05E4\u05D9\u05DC\u05D5\u05D9\u05D5\u05EA \u05D0\u05E4\u05E9\u05E8\u05D9\u05D5\u05EA \u05D5\u05E9\u05D5\u05E8\u05D5\u05EA \u05E2\u05DD \u05D0\u05D6\u05D4\u05E8\u05D4 \u05D9\u05D9\u05E9\u05D0\u05E8\u05D5 \u05DC\u05D0 \u05DE\u05E1\u05D5\u05DE\u05E0\u05D5\u05EA \u05D1\u05E9\u05DC\u05D1 \u05D4\u05D1\u05D0.</small>
+      <small>\u05E8\u05DB\u05D9\u05E9\u05D5\u05EA \u05DC\u05E4\u05D9 \u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05E2\u05E1\u05E7\u05D4, \u05EA\u05E9\u05DC\u05D5\u05DE\u05D9\u05DD \u05DC\u05E4\u05D9 \u05DE\u05D5\u05E2\u05D3 \u05D4\u05D7\u05D9\u05D5\u05D1. \u05DB\u05E4\u05D9\u05DC\u05D5\u05D9\u05D5\u05EA \u05D5\u05E9\u05D5\u05E8\u05D5\u05EA \u05D1\u05E1\u05E4\u05E7 \u05D0\u05D9\u05E0\u05DF \u05DE\u05E1\u05D5\u05DE\u05E0\u05D5\u05EA \u05DE\u05E8\u05D0\u05E9.</small>
       ${info}
       <small role="alert" id="month-limit" hidden></small>
       <button id="review-months" class="primary pill"></button>`
@@ -9076,10 +9504,10 @@ ${suffix}`;
           ([m, rows2]) => `<section><h3>${label(m)}<small>${transactionCount(rows2.length)}</small></h3>${rows2.map((x) => {
             const n = i++;
             return `<div class="statement-row">
-          <label><input type="checkbox" data-row="${n}" aria-label="\u05D9\u05D9\u05D1\u05D5\u05D0 ${esc(x.name)} \xB7 ${short(x.date)}" ${x.selected ? "checked" : ""}></label>
-          <button type="button" data-edit-row="${n}" aria-label="\u05E2\u05E8\u05D9\u05DB\u05EA ${esc(x.name)}">
-            <span class="statement-desc"><strong dir="auto">${esc(x.name)}</strong><small>${short(x.date)} \xB7 ${esc(cat(x.cat).name)} \xB7 ${people[x.person]}</small></span>
-            ${val(x.amount, x.amount < 0 ? "green" : "")}${icon("pencil", 15)}
+          <label><input type="checkbox" data-row="${n}" aria-label="\u05D9\u05D9\u05D1\u05D5\u05D0 ${esc(x.name)} \xB7 ${short(x.date)}" ${x.selected ? "checked" : ""} ${x.confirmedDuplicate ? "disabled" : ""}></label>
+          <button type="button" data-edit-row="${n}" ${x.confirmedDuplicate || x.move ? "disabled" : ""} aria-label="${x.confirmedDuplicate || x.move ? "" : "\u05E2\u05E8\u05D9\u05DB\u05EA "}${esc(x.name)}" >
+            <span class="statement-desc"><strong dir="auto">${esc(x.name)}</strong><small>${short(x.date)} \xB7 ${esc(cat(x.cat).name)} \xB7 ${people[x.person]}</small>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</span>
+            ${val(x.amount, x.amount < 0 ? "green" : "")}${x.confirmedDuplicate || x.move ? "" : icon("pencil", 15)}
           </button>
           ${x.flag ? '<small class="statement-flag">' + esc(x.flag) + "</small>" : ""}
         </div>`;
@@ -9098,7 +9526,8 @@ ${suffix}`;
         $("#all").checked = !!clean.length && selected === clean.length;
         $("#all").indeterminate = selected > 0 && selected < clean.length;
         $("#commit").disabled = !n;
-        $("#commit").textContent = n ? "\u05D9\u05D9\u05D1\u05D5\u05D0 " + transactionCount(n) + (state.mode === "demo" ? " \u05DC\u05D3\u05D5\u05D2\u05DE\u05D4" : "") : "\u05D1\u05D7\u05E8\u05D5 \u05E2\u05E1\u05E7\u05D0\u05D5\u05EA \u05DC\u05D9\u05D9\u05D1\u05D5\u05D0";
+        const moves = list.filter((x) => x.selected && x.move).length;
+        $("#commit").textContent = moves ? "\u05D4\u05D5\u05E1\u05E4\u05D4 \u05E9\u05DC " + (n - moves) + " \u05D5\u05E2\u05D3\u05DB\u05D5\u05DF " + moves + " \u05EA\u05E9\u05DC\u05D5\u05DE\u05D9\u05DD" : n ? "\u05D9\u05D9\u05D1\u05D5\u05D0 " + transactionCount(n) + (state.mode === "demo" ? " \u05DC\u05D3\u05D5\u05D2\u05DE\u05D4" : "") : "\u05D1\u05D7\u05E8\u05D5 \u05E2\u05E1\u05E7\u05D0\u05D5\u05EA \u05DC\u05D9\u05D9\u05D1\u05D5\u05D0";
       }
       $("#review").scrollTop = scroll;
       $("#back-months").onclick = choose;
@@ -9115,35 +9544,53 @@ ${suffix}`;
       };
       $("#review").onclick = (e) => {
         const b = e.target.closest("[data-edit-row]");
-        if (b) editDraft(list[+b.dataset.editRow], $("#review").scrollTop);
+        if (b && !b.disabled)
+          editDraft(list[+b.dataset.editRow], $("#review").scrollTop);
       };
       recount();
       $("#commit").onclick = () => {
         if (committed || locked) return;
         const approved = active().filter((x) => x.selected);
         if (!approved.length || approved.length > 1500) return;
-        const batch = approved.map(
-          ({ cat: cat2, name, date, amount, person: person2, method }) => ({
-            id: id(),
-            cat: cat2,
-            name,
-            date,
-            amount,
-            person: person2,
-            method
-          })
-        );
+        if (data().rows.length !== initialRows.size || data().rows.some((r) => !initialRows.has(r.id))) {
+          toast("\u05D4\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D4\u05E9\u05EA\u05E0\u05D4. \u05D1\u05D7\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D3\u05D5\u05D7 \u05DE\u05D7\u05D3\u05E9");
+          return;
+        }
+        const moves = approved.filter((x) => x.move);
+        if (moves.some(
+          (x) => !data().rows.some(
+            (r) => r.id === x.move && r.date === x.bought && r.amount === x.amount
+          )
+        )) {
+          toast("\u05D4\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D4\u05E9\u05EA\u05E0\u05D4. \u05D1\u05D7\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D3\u05D5\u05D7 \u05DE\u05D7\u05D3\u05E9");
+          return;
+        }
+        const batch = approved.filter((x) => !x.move).map(({ cat: cat2, name, date, amount, person: person2, method, sourceKey }) => ({
+          ...sourceKey ? { sourceKey } : {},
+          id: id(),
+          cat: cat2,
+          name,
+          date,
+          amount,
+          person: person2,
+          method
+        }));
         committed = true;
         $("#commit").disabled = true;
-        for (const x of batch)
-          if (expense(cat(x.cat)) && norm(x.name) !== "__proto__")
+        for (const x of moves) {
+          const row = data().rows.find((r) => r.id === x.move);
+          row.date = x.date;
+          row.sourceKey = x.sourceKey;
+        }
+        for (const x of approved)
+          if (!x.move && x.source !== "bank" && expense(cat(x.cat)) && norm(x.name) !== "__proto__")
             data().rules[norm(x.name)] = x.cat;
         data().rows.push(...batch);
-        const saved2 = [...new Set(batch.map(statementMonth))].sort();
+        const saved2 = [...new Set(approved.map(statementMonth))].sort();
         if (!saved2.includes(month)) month = saved2.at(-1);
         go("home");
         persist(
-          batch.length === 1 ? "\u05E0\u05D5\u05E1\u05E4\u05D4 \u05E2\u05E1\u05E7\u05D4 \u05D0\u05D7\u05EA" : "\u05E0\u05D5\u05E1\u05E4\u05D5 " + transactionCount(batch.length) + (saved2.length > 1 ? " \u05D1\u05BE" + saved2.length + " \u05D7\u05D5\u05D3\u05E9\u05D9\u05DD" : "")
+          moves.length ? "\u05E0\u05D5\u05E1\u05E4\u05D5 " + batch.length + " \u05E2\u05E1\u05E7\u05D0\u05D5\u05EA \u05D5\u05E2\u05D5\u05D3\u05DB\u05E0\u05D5 " + moves.length + " \u05DE\u05D5\u05E2\u05D3\u05D9 \u05EA\u05E9\u05DC\u05D5\u05DD" : batch.length === 1 ? "\u05E0\u05D5\u05E1\u05E4\u05D4 \u05E2\u05E1\u05E7\u05D4 \u05D0\u05D7\u05EA" : "\u05E0\u05D5\u05E1\u05E4\u05D5 " + transactionCount(batch.length) + (saved2.length > 1 ? " \u05D1\u05BE" + saved2.length + " \u05D7\u05D5\u05D3\u05E9\u05D9\u05DD" : "")
         );
       };
     }
@@ -9362,6 +9809,7 @@ ${suffix}`;
       x.code = "";
     } else if (qr?.code) {
       x.code = qr.code;
+      if (qr.grid) x.qrGrid = qr.grid;
       if (printed && printed !== qr.code) {
         notes.push(
           "\u05D4\u05E7\u05D5\u05D3 \u05D4\u05DE\u05D5\u05D3\u05E4\u05E1 \u05E9\u05D5\u05E0\u05D4 \u05DE\u05D4\u05BEQR. \u05D4\u05E9\u05D3\u05D4 \u05DE\u05DB\u05D9\u05DC \u05D0\u05EA \u05EA\u05D5\u05DB\u05DF \u05D4\u05BEQR, \u05D1\u05D3\u05E7\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05DE\u05D5\u05DC \u05D4\u05E9\u05D5\u05D1\u05E8."
@@ -9415,7 +9863,7 @@ ${suffix}`;
       notes
     };
   }
-  async function scanCouponImage(file, status, active) {
+  async function scanCouponImage(file, status, active, qrOnly = false) {
     if (!file || !/^image\/(?:png|jpeg|jpg|webp|heic|heif|avif|gif|bmp)$/i.test(
       file.type || ""
     ) && !(file.type === "" && /\.(?:png|jpe?g|webp|heic|heif|avif)$/i.test(file.name)))
@@ -9456,6 +9904,7 @@ ${suffix}`;
         failures.push("\u05E1\u05E8\u05D9\u05E7\u05EA \u05D4\u05BEQR \u05DC\u05D0 \u05D6\u05DE\u05D9\u05E0\u05D4. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D3 \u05DE\u05D5\u05DC \u05D4\u05DE\u05E7\u05D5\u05E8.");
       }
       if (!active()) return;
+      if (qrOnly) return qr;
       status.textContent = qr?.code ? "\u05E0\u05DE\u05E6\u05D0 QR, \u05E7\u05D5\u05E8\u05D0\u05D9\u05DD \u05D0\u05EA \u05E4\u05E8\u05D8\u05D9 \u05D4\u05E9\u05D5\u05D1\u05E8\u2026" : "\u05E7\u05D5\u05E8\u05D0\u05D9\u05DD \u05D0\u05EA \u05D4\u05D8\u05E7\u05E1\u05D8 \u05D1\u05EA\u05DE\u05D5\u05E0\u05D4\u2026";
       try {
         text = await ocr(canvas, 6);
@@ -9527,14 +9976,15 @@ ${suffix}`;
   ${scan.text ? `<details><summary>\u05D4\u05D8\u05E7\u05E1\u05D8 \u05E9\u05D6\u05D5\u05D4\u05D4</summary><p dir="auto">${esc(scan.text)}</p></details>` : ""}
   </div>`;
   }
-  function bindVoucherQR(code) {
+  function bindVoucherQR(code, grid) {
     const button = $("#display-qr");
     const target = $("#voucher-qr");
+    const label2 = button.querySelector("span").textContent;
     button.onclick = async () => {
       if (target.childElementCount) {
         target.replaceChildren();
         button.setAttribute("aria-expanded", "false");
-        button.querySelector("span").textContent = "\u05D4\u05E6\u05D2\u05D4 \u05DB\u05BEQR";
+        button.querySelector("span").textContent = label2;
         return;
       }
       button.disabled = true;
@@ -9542,7 +9992,7 @@ ${suffix}`;
         const reader = await voucherQR();
         if (!target.isConnected || document.hidden) return;
         const canvas = document.createElement("canvas");
-        reader.draw(canvas, code);
+        reader.draw(canvas, code, grid);
         canvas.setAttribute("role", "img");
         canvas.setAttribute("aria-label", "\u05E7\u05D5\u05D3 QR \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9");
         target.append(canvas);
@@ -9665,7 +10115,7 @@ ${suffix}`;
       case "help":
         modal(
           "\u05D0\u05D9\u05DA \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD \u05D1\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD?",
-          `<div class="stack"><p>\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05D4\u05D5\u05D3\u05E2\u05D4, \u05D1\u05D7\u05E8\u05D5 \u05E6\u05D9\u05DC\u05D5\u05DD \u05DE\u05E1\u05DA \u05D0\u05D5 \u05D4\u05D6\u05D9\u05E0\u05D5 \u05E4\u05E8\u05D8\u05D9\u05DD \u05D9\u05D3\u05E0\u05D9\u05EA. \u05D4\u05D5\u05D3\u05E2\u05D4 \u05DE\u05DC\u05D0\u05D4 \u05EA\u05EA\u05D5\u05D5\u05E1\u05E3 \u05DE\u05D9\u05D3. \u05D1\u05E1\u05E8\u05D9\u05E7\u05EA \u05EA\u05DE\u05D5\u05E0\u05D4 \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05D5\u05D0\u05E9\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D4\u05D5\u05E1\u05E4\u05D4.</p><p>\u05D1\u05E7\u05D5\u05E4\u05D4, \u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D5\u05D1\u05E8 \u05D5\u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05D4\u05E6\u05D2\u05EA \u05D4\u05E7\u05D5\u05D3. \u05D0\u05DD \u05D4\u05E9\u05D5\u05D1\u05E8 \u05D4\u05D2\u05D9\u05E2 \u05E2\u05DD QR, \u05D1\u05D7\u05E8\u05D5 \u05F4\u05D4\u05E6\u05D2\u05D4 \u05DB\u05BEQR\u05F4. \u05D0\u05D7\u05E8\u05D9 \u05D4\u05E8\u05DB\u05D9\u05E9\u05D4 \u05E8\u05E9\u05DE\u05D5 \u05DB\u05DE\u05D4 \u05E0\u05D9\u05E6\u05DC\u05EA\u05DD. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D1\u05D8\u05DC \u05D0\u05EA \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF.</p><p>\u05D4\u05D9\u05EA\u05E8\u05D4 \u05DE\u05EA\u05E2\u05D3\u05DB\u05E0\u05EA \u05DC\u05E4\u05D9 \u05DE\u05D4 \u05E9\u05E1\u05D9\u05DE\u05E0\u05EA\u05DD \u05DB\u05D0\u05DF. \u05D0\u05D9\u05DF \u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05D1\u05D9\u05EA \u05D4\u05E2\u05E1\u05E7 \u05D0\u05D5 \u05E8\u05D9\u05E9\u05D5\u05DD \u05D4\u05D5\u05E6\u05D0\u05D4 \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9.</p>${btn("close", "\u05D4\u05D1\u05E0\u05EA\u05D9", "primary pill")}</div>`
+          `<div class="stack"><p>\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05D4\u05D5\u05D3\u05E2\u05D4, \u05D1\u05D7\u05E8\u05D5 \u05E6\u05D9\u05DC\u05D5\u05DD \u05DE\u05E1\u05DA \u05D0\u05D5 \u05D4\u05D6\u05D9\u05E0\u05D5 \u05E4\u05E8\u05D8\u05D9\u05DD \u05D9\u05D3\u05E0\u05D9\u05EA. \u05D4\u05D5\u05D3\u05E2\u05D4 \u05DE\u05DC\u05D0\u05D4 \u05EA\u05EA\u05D5\u05D5\u05E1\u05E3 \u05DE\u05D9\u05D3. \u05D1\u05E1\u05E8\u05D9\u05E7\u05EA \u05EA\u05DE\u05D5\u05E0\u05D4 \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05D5\u05D0\u05E9\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D4\u05D5\u05E1\u05E4\u05D4.</p><p>\u05D1\u05E7\u05D5\u05E4\u05D4, \u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA \u05D4\u05E9\u05D5\u05D1\u05E8 \u05D5\u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05D4\u05E6\u05D2\u05EA \u05D4\u05E7\u05D5\u05D3. \u05D0\u05DD \u05D4\u05E9\u05D5\u05D1\u05E8 \u05D4\u05D2\u05D9\u05E2 \u05E2\u05DD QR, \u05D1\u05D7\u05E8\u05D5 \u05D1\u05D4\u05E6\u05D2\u05EA \u05D4\u05BEQR \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9. \u05D0\u05D7\u05E8\u05D9 \u05D4\u05E8\u05DB\u05D9\u05E9\u05D4 \u05E8\u05E9\u05DE\u05D5 \u05DB\u05DE\u05D4 \u05E0\u05D9\u05E6\u05DC\u05EA\u05DD. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D1\u05D8\u05DC \u05D0\u05EA \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9 \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF.</p><p>\u05D4\u05D9\u05EA\u05E8\u05D4 \u05DE\u05EA\u05E2\u05D3\u05DB\u05E0\u05EA \u05DC\u05E4\u05D9 \u05DE\u05D4 \u05E9\u05E1\u05D9\u05DE\u05E0\u05EA\u05DD \u05DB\u05D0\u05DF. \u05D0\u05D9\u05DF \u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC\u05D1\u05D9\u05EA \u05D4\u05E2\u05E1\u05E7 \u05D0\u05D5 \u05E8\u05D9\u05E9\u05D5\u05DD \u05D4\u05D5\u05E6\u05D0\u05D4 \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9.</p>${btn("close", "\u05D4\u05D1\u05E0\u05EA\u05D9", "primary pill")}</div>`
         );
         break;
       default:
@@ -9959,8 +10409,8 @@ ${suffix}`;
   function addVoucher() {
     walletModal(
       "\u05D4\u05D5\u05E1\u05E4\u05EA \u05E7\u05D5\u05E4\u05D5\u05DF",
-      `<p>\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05D4\u05D5\u05D3\u05E2\u05D4 \u05D0\u05D5 \u05D1\u05D7\u05E8\u05D5 \u05E6\u05D9\u05DC\u05D5\u05DD \u05E9\u05DC \u05E7\u05D5\u05E4\u05D5\u05DF \u05D0\u05D7\u05D3.</p>
- <textarea id="coupon-message" autocomplete="off" rows="3" maxlength="6000" placeholder="\u05D4\u05D3\u05D1\u05E7\u05EA \u05D4\u05D5\u05D3\u05E2\u05EA \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05DB\u05D0\u05DF\u2026" aria-label="\u05D4\u05D5\u05D3\u05E2\u05EA \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF"></textarea>
+      `<p>\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05EA\u05DE\u05D5\u05E0\u05D4 \u05D0\u05D5 \u05D8\u05E7\u05E1\u05D8 \u05E9\u05DC \u05E7\u05D5\u05E4\u05D5\u05DF \u05D0\u05D7\u05D3, \u05D0\u05D5 \u05D1\u05D7\u05E8\u05D5 \u05EA\u05DE\u05D5\u05E0\u05D4 \u05DE\u05D4\u05DE\u05DB\u05E9\u05D9\u05E8.</p>
+ <textarea id="coupon-message" autocomplete="off" rows="3" maxlength="6000" placeholder="\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05DB\u05D0\u05DF \u05EA\u05DE\u05D5\u05E0\u05D4 \u05D0\u05D5 \u05D8\u05E7\u05E1\u05D8 \u05E9\u05DC \u05E7\u05D5\u05E4\u05D5\u05DF\u2026" aria-label="\u05D4\u05D3\u05D1\u05E7\u05EA \u05EA\u05DE\u05D5\u05E0\u05D4 \u05D0\u05D5 \u05D8\u05E7\u05E1\u05D8 \u05E9\u05DC \u05E7\u05D5\u05E4\u05D5\u05DF"></textarea>
  <small>\u05D4\u05D5\u05D3\u05E2\u05D4 \u05DE\u05DC\u05D0\u05D4 \u05EA\u05D9\u05E9\u05DE\u05E8 \u05DE\u05D9\u05D3 ${couponRemote() ? "\u05D1\u05D0\u05E8\u05E0\u05E7 \u05D4\u05DE\u05E9\u05D5\u05EA\u05E3" : "\u05D1\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05D6\u05DE\u05E0\u05D9\u05EA"}. \u05D1\u05EA\u05DE\u05D5\u05E0\u05D4 \u05EA\u05D5\u05DB\u05DC\u05D5 \u05DC\u05D1\u05D3\u05D5\u05E7 \u05D0\u05EA \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4.</small>
  <input id="coupon-photo" type="file" accept="image/*" hidden>
  <div id="scan-status" role="status"></div>${walletAlert}
@@ -10030,6 +10480,12 @@ ${suffix}`;
     };
     $("#manual-coupon").onclick = () => voucherForm(newVoucher());
   }
+  function unpackVoucherQR(x) {
+    const tail = x.note?.match(
+      /\n\[galidan-qr-v1:(\d{2,3}\.[A-Za-z0-9+/]{1,5300}={0,2})\]$/
+    );
+    return tail ? { ...x, note: x.note.slice(0, tail.index), qrGrid: tail[1] } : x;
+  }
   function voucherForm(x, row = null, relative = 0, review = false) {
     const text = (k, label2, extra = "", type = "text") => field(
       label2,
@@ -10044,6 +10500,7 @@ ${suffix}`;
       `<form id="voucher-form" autocomplete="off">
  ${review?.x ? scanReview(review) : review ? "<small>\u05D6\u05D9\u05D4\u05D9\u05E0\u05D5 \u05D7\u05DC\u05E7 \u05DE\u05D4\u05E4\u05E8\u05D8\u05D9\u05DD. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05D5\u05EA\u05DD \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4.</small>" : ""}
  ${text("merchant", "\u05D1\u05D9\u05EA \u05D4\u05E2\u05E1\u05E7", 'required dir="auto"') + text("title", "\u05D4\u05D4\u05D8\u05D1\u05D4", 'placeholder="\u05DC\u05D3\u05D5\u05D2\u05DE\u05D4, \u05D0\u05E8\u05D5\u05D7\u05D4 \u05D6\u05D5\u05D2\u05D9\u05EA"') + text("code", "\u05E7\u05D5\u05D3 \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9", 'required dir="ltr" autocapitalize="off" spellcheck="false"')}
+ ${row ? `<input type="file" id="attach-qr" accept="image/*" hidden><button type="button" class="pill glass" id="pick-qr">${icon("qr-code", 18)}${x.qrGrid ? "\u05D4\u05D7\u05DC\u05E4\u05EA \u05EA\u05DE\u05D5\u05E0\u05EA \u05D4\u05BEQR" : "\u05E6\u05D9\u05E8\u05D5\u05E3 QR \u05DE\u05E7\u05D5\u05E8\u05D9 \u05DE\u05EA\u05DE\u05D5\u05E0\u05D4"}</button><small id="attach-status" role="status"></small>` : ""}
  ${relative ? `<div class="invoice tip">${field("\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA", '<input type="date" id="invoice" min="1900-01-01" max="2200-12-31">')}<small>\u05D4\u05EA\u05D5\u05E7\u05E3 \u05D9\u05D7\u05D5\u05E9\u05D1 \u05DC\u05E4\u05D9 ${relative} \u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05DE\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA. \u05D0\u05E4\u05E9\u05E8 \u05D2\u05DD \u05DC\u05D4\u05D6\u05D9\u05DF \u05EA\u05D5\u05E7\u05E3 \u05D9\u05E9\u05D9\u05E8\u05D5\u05EA.</small></div>` : ""}
  <div class="fields">${amount}${text("expires", "\u05D1\u05EA\u05D5\u05E7\u05E3 \u05E2\u05D3", 'min="1900-01-01" max="2200-12-31" ' + (relative ? "required" : ""), "date")}</div>
  ${row?.count ? "<small>\u05DB\u05D3\u05D9 \u05DC\u05E2\u05E8\u05D5\u05DA \u05D0\u05EA \u05D4\u05E9\u05D5\u05D5\u05D9 \u05D1\u05D8\u05DC\u05D5 \u05E7\u05D5\u05D3\u05DD \u05D0\u05EA \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9\u05D9\u05DD.</small>" : ""}
@@ -10060,6 +10517,37 @@ ${suffix}`;
       $("#invoice").onchange = (e) => $("#v-expires").value = invoiceExpiry(e.target.value, relative);
     $("#voucher-back").onclick = () => row ? voucherDetail(row) : addVoucher();
     const form2 = $("#voucher-form");
+    let grid = x.qrGrid, gridCode = x.code;
+    if (row) {
+      const input = $("#attach-qr"), pick = $("#pick-qr"), status = $("#attach-status");
+      const active = () => dlg.open && form2.isConnected && !dlg.classList.contains("leaving");
+      pick.onclick = () => input.click();
+      input.onchange = async () => {
+        const file = input.files[0];
+        if (!file) return;
+        input.value = "";
+        const submit = form2.querySelector("button.primary");
+        pick.disabled = submit.disabled = true;
+        status.textContent = "\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05E9\u05D4\u05BEQR \u05EA\u05D5\u05D0\u05DD \u05DC\u05E7\u05D5\u05D3 \u05D4\u05E9\u05D5\u05D1\u05E8\u2026";
+        try {
+          const qr = await scanCouponImage(file, status, active, true);
+          if (!active()) return;
+          if (!qr?.grid)
+            status.textContent = "\u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0 QR \u05E7\u05E8\u05D9\u05D0. \u05E0\u05E1\u05D5 \u05E6\u05D9\u05DC\u05D5\u05DD \u05D1\u05E8\u05D5\u05E8 \u05D9\u05D5\u05EA\u05E8.";
+          else if (qr.code !== form2.elements.code.value.trim())
+            status.textContent = "\u05D4\u05BEQR \u05E9\u05D9\u05D9\u05DA \u05DC\u05E7\u05D5\u05D3 \u05D0\u05D7\u05E8. \u05DC\u05D0 \u05D1\u05D5\u05E6\u05E2 \u05E9\u05D9\u05E0\u05D5\u05D9.";
+          else {
+            grid = qr.grid;
+            gridCode = qr.code;
+            status.textContent = "\u05D4\u05E7\u05D5\u05D3 \u05EA\u05D5\u05D0\u05DD. \u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05E9\u05DE\u05D9\u05E8\u05EA \u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD \u05DC\u05E6\u05D9\u05E8\u05D5\u05E3 \u05D4\u05BEQR \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9.";
+          }
+        } catch {
+          status.textContent = "\u05DC\u05D0 \u05D4\u05E6\u05DC\u05D7\u05E0\u05D5 \u05DC\u05E7\u05E8\u05D5\u05D0 \u05D0\u05EA \u05D4\u05EA\u05DE\u05D5\u05E0\u05D4. \u05E0\u05E1\u05D5 \u05E6\u05D9\u05DC\u05D5\u05DD \u05D0\u05D7\u05E8.";
+        } finally {
+          pick.disabled = submit.disabled = false;
+        }
+      };
+    }
     form2.onsubmit = (e) => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(form2));
@@ -10078,6 +10566,13 @@ ${suffix}`;
           "\u05D4\u05E7\u05D9\u05E9\u05D5\u05E8 \u05D7\u05D9\u05D9\u05D1 \u05DC\u05D4\u05EA\u05D7\u05D9\u05DC \u05D1\u05BEhttps:// \u05D5\u05DC\u05DB\u05DC\u05D5\u05DC \u05DB\u05EA\u05D5\u05D1\u05EA \u05D0\u05EA\u05E8 \u05EA\u05E7\u05D9\u05E0\u05D4."
         );
       v.url = safeVoucherUrl(v.url);
+      if (grid && gridCode === v.code) {
+        v.note += "\n[galidan-qr-v1:" + grid + "]";
+        if (v.note.length > 6e3)
+          return voucherError(
+            "\u05D0\u05D9\u05DF \u05DE\u05E1\u05E4\u05D9\u05E7 \u05DE\u05E7\u05D5\u05DD \u05DC\u05BEQR. \u05E7\u05E6\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA \u05D1\u05BE" + (v.note.length - 6e3) + " \u05EA\u05D5\u05D5\u05D9\u05DD."
+          );
+      }
       mutateVoucher("save", row, v, row ? "\u05D4\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD \u05E0\u05E9\u05DE\u05E8\u05D5" : "\u05D4\u05E7\u05D5\u05E4\u05D5\u05DF \u05E0\u05D5\u05E1\u05E3 \u05DC\u05D0\u05E8\u05E0\u05E7");
     };
   }
@@ -10091,7 +10586,7 @@ ${suffix}`;
     );
     const wait = $("#voucher-wait");
     try {
-      const x = await walletCall("get", row);
+      const x = unpackVoucherQR(await walletCall("get", row));
       if (seq === walletSeq && wait.isConnected && dlg.open && !dlg.classList.contains("leaving"))
         voucherDetail(x);
     } catch (e) {
@@ -10126,13 +10621,13 @@ ${suffix}`;
     reveal.onclick = () => {
       reveal.hidden = true;
       $("#voucher-private").innerHTML = `<div class="coupon-code"><bdi dir="ltr">${esc(x.code)}</bdi><button id="copy-code" class="ib glass" aria-label="\u05D4\u05E2\u05EA\u05E7\u05EA \u05D4\u05E7\u05D5\u05D3">${icon("copy", 20)}</button></div>
-  <button type="button" class="pill glass" id="display-qr" aria-expanded="false" aria-controls="voucher-qr">${icon("qr-code", 19)}<span>\u05D4\u05E6\u05D2\u05D4 \u05DB\u05BEQR</span></button>
+  <button type="button" class="pill glass" id="display-qr" aria-expanded="false" aria-controls="voucher-qr">${icon("qr-code", 19)}<span>${x.qrGrid ? "\u05D4\u05E6\u05D2\u05EA \u05D4\u05BEQR \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9" : "\u05D9\u05E6\u05D9\u05E8\u05EA QR \u05DE\u05D4\u05E7\u05D5\u05D3"}</span></button>
   <div id="voucher-qr"></div>
   <div class="voucher-pair">${x.pin ? '<span>\u05E7\u05D5\u05D3 \u05D0\u05D9\u05DE\u05D5\u05EA <bdi dir="ltr">' + esc(x.pin) + "</bdi></span>" : ""}${x.card ? '<span>\u05EA\u05D5\u05E7\u05E3 \u05D1\u05E7\u05D5\u05E4\u05D4 <bdi dir="ltr">' + esc(x.card) + "</bdi></span>" : ""}</div>
   ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${icon("external-link", 16)}\u05E4\u05EA\u05D9\u05D7\u05D4 \u05D1\u05D0\u05EA\u05E8 <bdi>${esc(new URL(url).hostname)}</bdi></a>` : ""}
   ${x.note ? '<details class="voucher-options"><summary>\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA \u05D5\u05D4\u05D5\u05D3\u05E2\u05D4 \u05DE\u05E7\u05D5\u05E8\u05D9\u05EA</summary><p dir="auto">' + esc(x.note) + "</p></details>" : ""}
   <button class="link" id="hide-code">${icon("eye-off", 17)}\u05D4\u05E1\u05EA\u05E8\u05D4</button>`;
-      bindVoucherQR(x.code);
+      bindVoucherQR(x.code, x.qrGrid);
       $("#hide-code").onclick = concealCoupon;
       $("#copy-code").onclick = async () => {
         try {
