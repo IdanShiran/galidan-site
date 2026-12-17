@@ -9417,6 +9417,7 @@ ${suffix}`;
       case "walletTab":
         walletTab = k;
         paintWallet();
+        window.scrollTo(0, 0);
         break;
       case "walletReload":
         refreshWallet(true);
@@ -9438,16 +9439,68 @@ ${suffix}`;
     }
     return true;
   }
+  function couponBadge() {
+    return `<div class="coupon-badge" role="img" aria-label="\u05E2\u05D9\u05D3\u05DF, \u05D2\u05DC, \u05D1\u05D0\u05E0\u05D4, \u05D8\u05D9\u05DE\u05D5\u05DF, \u05D1\u05DC \u05D5\u05DE\u05D9\u05DC\u05E7\u05D9 \u05E2\u05DD \u05E9\u05D5\u05D1\u05E8 \u05E1\u05D2\u05D5\u05DC \u05D5\u05D6\u05D4\u05D5\u05D1">
+  ${portrait("together", "couple")}${portrait("bana", "pup")}${portrait("milkey", "kitten")}
+  <svg aria-hidden="true" viewBox="0 0 124 76" shape-rendering="crispEdges">
+    <path fill="#9b78c4" opacity=".24" d="M25 69h74v1h8v3h-8v1H25v-1h-8v-3h8z"/>
+    <path fill="#392548" d="M23 31h52v2h4v-2h22v2h2v2h2v11h-3v2h-2v5h2v2h3v11h-2v2h-2v2H79v-2h-4v2H23v-2h-2v-2h-2V55h3v-2h2v-5h-2v-2h-3V35h2v-2h2z"/>
+    <path fill="#6a39a4" d="M23 33h51v2h3v31h-3v2H23v-2h-2v-9h2v-2h3v-9h-3v-2h-2v-9h2z"/>
+    <path fill="#a772ed" d="M23 33h51v2h3v28h-3v2H23v-2h-2v-6h2v-2h3v-9h-3v-2h-2v-9h2z"/>
+    <path fill="#bd92ff" d="M23 35h23v2h-2v3h-3v4h-3v3h-3v3h-3v4h-3v3h-5v-2h2v-9h-3v-2h-2v-9zM50 35h6v2h-3v3h-3v3h-3v3h-6v-2h3v-3h3v-3h3z"/>
+    <path fill="#efdbff" d="M23 33h51v2H23v9h-2v-9h2zM23 57h3v-2h2v3h-3v2h-2z"/>
+    <path fill="#eb863f" d="M78 35h2v-2h21v2h2v9h-2v2h-3v9h3v2h2v9h-2v2H80v-2h-2z"/>
+    <path fill="#ffcc58" d="M78 35h2v-2h21v2h2v9h-2v2h-3v9h3v2h2v6h-2v2H80v-2h-2z"/>
+    <path fill="#fff3ac" d="M80 33h21v2H80zm19 2h2v8h-2zM80 37h15v3H80z"/>
+    <path fill="#513460" d="M76 35h2v4h-2zm0 7h2v4h-2zm0 7h2v4h-2zm0 7h2v4h-2zm0 7h2v3h-2zM82 42h2v16h-2zm4 0h1v16h-1zm3 0h3v16h-3zm5 0h1v16h-1zM82 60h6v2h-6zm8 0h5v2h-5z"/>
+    <path fill="#713f9e" d="M41 41h9v9h-9zm13 13h9v9h-9zm14-12h2v15h-2zM33 42h2v15h-2z"/>
+    <path fill="#fff6d8" fill-rule="evenodd" d="M41 39h9v9h-9zm3 3v3h3v-3zM54 52h9v9h-9zm3 3v3h3v-3zM59 39h4v3h-3v3h-3v3h-3v3h-3v3h-3v4h-3v3h-4v-4h3v-3h3v-3h3v-3h3v-3h3v-3h3z"/>
+    <path fill="#ffe080" d="M32 46h2v3h3v2h-3v3h-2v-3h-3v-2h3zM68 45h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/>
+    <path fill="#e99a37" d="M8 16h2v4h3v2h-3v4H8v-4H5v-2h3zM112 5h2v5h4v2h-4v5h-2v-5h-4v-2h4zM30 4h3v3h-3zM115 62h3v3h-3z"/>
+    <path fill="#fff5a9" d="M8 18h2v4H8zM112 8h2v4h-2z"/>
+  </svg>
+  ${portrait("timon", "left-cat")}${portrait("belle", "right-cat")}
+  </div>`;
+  }
+  function walletNav() {
+    const faces = ["bana", "belle", "milkey"];
+    return spaceNav(
+      "wallet-tabs",
+      "\u05DE\u05E6\u05D1 \u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD",
+      Object.entries(walletTabs).map(([k, n], i) => ({
+        action: "walletTab:" + k,
+        pet: faces[i],
+        title: `<span>${n} <small></small></span>`
+      })),
+      Object.keys(walletTabs).indexOf(walletTab)
+    );
+  }
+  function updateWalletNav(rows2, day2) {
+    const bar = $("#wallet-tabs"), buttons = [...bar.querySelectorAll("button")];
+    const from = buttons.findIndex((b) => b.classList.contains("active"));
+    const to = Object.keys(walletTabs).indexOf(walletTab);
+    if (from !== to) {
+      bar.classList.remove("landed");
+      bar.querySelector(".lens").outerHTML = lens(to, from, buttons.length);
+    }
+    buttons.forEach((b, i) => {
+      const k = Object.keys(walletTabs)[i];
+      b.classList.toggle("active", i === to);
+      b.setAttribute("aria-pressed", String(i === to));
+      const count = b.querySelector("small");
+      const text = walletRows ? String(rows2.filter((x) => voucherState(x, day2) === k).length) : "";
+      if (count.textContent !== text) count.textContent = text;
+    });
+  }
   function renderWallet() {
-    $("#app").innerHTML = `<header><div class="wrap bar">${spaceBrand("coupons")}<div class="flex tools">${spaceLauncher()}${btn("settings", portrait("together"), "duo glass", "\u05E2\u05D9\u05D3\u05DF \u05D5\u05D2\u05DC \xB7 \u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D4\u05D0\u05E8\u05E0\u05E7")}${ib("help", "circle-help", "\u05D0\u05D9\u05DA \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD?", "glass")}</div></div></header>
- <main class="wrap wallet" data-screen="coupons">
+    $("#app").innerHTML = spaceHeader("coupons", walletNav(), "\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D4\u05D0\u05E8\u05E0\u05E7") + `<main class="wrap wallet" data-screen="coupons">
  ${couponRemote() ? "" : '<p class="warning">\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D6\u05DE\u05E0\u05D9\u05EA \u05D1\u05DC\u05D1\u05D3 \xB7 \u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05D1\u05D3\u05D5\u05D2\u05DE\u05D4 \u05E0\u05DE\u05D7\u05E7\u05D9\u05DD \u05D1\u05E1\u05D2\u05D9\u05E8\u05EA \u05D4\u05D7\u05DC\u05D5\u05DF.</p>'}
- <div class="toolbar"><h1>\u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5</h1>${btn("walletAdd", icon("plus", 20) + "\u05D4\u05D5\u05E1\u05E4\u05D4", "pill primary", "\u05D4\u05D5\u05E1\u05E4\u05EA \u05E7\u05D5\u05E4\u05D5\u05DF")}</div>
- <div id="wallet-summary"></div>
- <div class="wallet-filter"><div id="wallet-tabs" role="group" aria-label="\u05DE\u05E6\u05D1 \u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD"></div>
- <label class="wallet-search">${icon("search", 18)}<input type="search" dir="rtl" aria-label="\u05D7\u05D9\u05E4\u05D5\u05E9 \u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD" placeholder="\u05D7\u05D9\u05E4\u05D5\u05E9 \u05DC\u05E4\u05D9 \u05E2\u05E1\u05E7 \u05D0\u05D5 \u05D4\u05D8\u05D1\u05D4" maxlength="160" value="${esc(walletFind)}"></label>
+ <div class="toolbar"><h1>\u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5</h1>${quickButton("walletAdd", "\u05D4\u05D5\u05E1\u05E4\u05EA \u05E7\u05D5\u05E4\u05D5\u05DF")}</div>
+ <div class="content">
+ <section id="wallet-summary" class="wallet-hero"><div class="wallet-total"></div>${couponBadge()}</section>
+ <div class="wallet-filter flex">${searchBox("wallet-query", "\u05D7\u05D9\u05E4\u05D5\u05E9 \u05DC\u05E4\u05D9 \u05E2\u05E1\u05E7 \u05D0\u05D5 \u05D4\u05D8\u05D1\u05D4", walletFind, "wallet-search")}
  <select aria-label="\u05E9\u05D9\u05D5\u05DA \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF" id="wallet-owner">${opt("all", "\u05DB\u05D5\u05DC\u05DD", walletOwner) + options(people, walletOwner)}</select></div>
- <div id="wallet-list"></div>
+ <div id="wallet-list"></div></div>
  <footer>${btn("walletReload", icon("refresh-cw", 15) + "\u05E8\u05E2\u05E0\u05D5\u05DF", "link")}<span id="wallet-status" role="status"></span></footer>
  </main>`;
     $(".wallet-search input").oninput = (e) => {
@@ -9460,6 +9513,15 @@ ${suffix}`;
     };
     paintWallet();
   }
+  var walletContent = /* @__PURE__ */ new WeakMap();
+  function setWalletContent(target, html) {
+    if (walletContent.get(target) === html) return;
+    const focus = target.contains(document.activeElement) ? document.activeElement.dataset.a : null;
+    target.innerHTML = html;
+    walletContent.set(target, html);
+    if (focus)
+      Array.from(target.querySelectorAll("button")).find((b) => b.dataset.a === focus)?.focus({ preventScroll: true });
+  }
   function paintWallet() {
     if (!$("#wallet-list")) return;
     const day2 = today(), rows2 = walletRows || [], active = rows2.filter((x) => voucherState(x, day2) === "available");
@@ -9467,12 +9529,24 @@ ${suffix}`;
     const soon = active.filter(
       (x) => x.expires && Date.parse(x.expires) - Date.parse(day2) <= 30 * 864e5
     ).length;
-    $("#wallet-summary").innerHTML = `<section class="wallet-hero"><div><span>\u05D9\u05EA\u05E8\u05D4 \u05D1\u05E9\u05D5\u05D1\u05E8\u05D9\u05DD \u05DB\u05E1\u05E4\u05D9\u05D9\u05DD</span><strong>${walletRows ? val(sumLeft) : "\u2014"}</strong>
- <p>${!walletRows ? "" : !rows2.length ? "\u05E9\u05D5\u05DE\u05E8\u05D9\u05DD \u05DB\u05D0\u05DF \u05E9\u05D5\u05D1\u05E8\u05D9\u05DD \u05D5\u05D4\u05D8\u05D1\u05D5\u05EA \u05DC\u05E9\u05E0\u05D9\u05DB\u05DD" : (active.length === 1 ? "\u05E7\u05D5\u05E4\u05D5\u05DF \u05D6\u05DE\u05D9\u05DF \u05D0\u05D7\u05D3" : active.length + " \u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05D6\u05DE\u05D9\u05E0\u05D9\u05DD") + (benefits ? benefits === 1 ? " \xB7 \u05D4\u05D8\u05D1\u05D4 \u05D0\u05D7\u05EA" : " \xB7 " + benefits + " \u05D4\u05D8\u05D1\u05D5\u05EA" : "") + (soon ? soon === 1 ? " \xB7 \u05D0\u05D7\u05D3 \u05D9\u05E4\u05D5\u05D2 \u05D1\u05E7\u05E8\u05D5\u05D1" : " \xB7 " + soon + " \u05D9\u05E4\u05D5\u05D2\u05D5 \u05D1\u05E7\u05E8\u05D5\u05D1" : "")}</p></div>
- <div class="ticket-art" aria-hidden="true"><i></i><i></i><i>${icon("badge-percent", 40)}<b></b></i></div></section>`;
-    $("#wallet-tabs").innerHTML = Object.entries(walletTabs).map(
-      ([k, n]) => `<button type="button" data-a="walletTab:${k}" aria-pressed="${k === walletTab}">${n}<span>${rows2.filter((x) => voucherState(x, day2) === k).length}</span></button>`
-    ).join("");
+    updateWalletNav(rows2, day2);
+    const ledger = $("#wallet-summary .wallet-total");
+    const description = !walletRows ? "" : !rows2.length ? "\u05E9\u05D5\u05DE\u05E8\u05D9\u05DD \u05DB\u05D0\u05DF \u05E9\u05D5\u05D1\u05E8\u05D9\u05DD \u05D5\u05D4\u05D8\u05D1\u05D5\u05EA \u05DC\u05E9\u05E0\u05D9\u05DB\u05DD" : [
+      active.length === 1 ? "\u05E7\u05D5\u05E4\u05D5\u05DF \u05D6\u05DE\u05D9\u05DF \u05D0\u05D7\u05D3" : active.length + "\xA0\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05D6\u05DE\u05D9\u05E0\u05D9\u05DD",
+      benefits && (benefits === 1 ? "\u05D4\u05D8\u05D1\u05D4 \u05D0\u05D7\u05EA" : benefits + "\xA0\u05D4\u05D8\u05D1\u05D5\u05EA"),
+      soon && (soon === 1 ? "\u05D0\u05D7\u05D3 \u05D9\u05E4\u05D5\u05D2 \u05D1\u05E7\u05E8\u05D5\u05D1" : soon + "\xA0\u05D9\u05E4\u05D5\u05D2\u05D5 \u05D1\u05E7\u05E8\u05D5\u05D1")
+    ].filter(Boolean).join(" \xB7 ");
+    const summary2 = `<div class="wallet-caption">\u05D9\u05EA\u05E8\u05EA \u05D4\u05E9\u05D5\u05D1\u05E8\u05D9\u05DD ${visibilityButton()}</div>
+ <strong>${walletRows ? val(sumLeft) : "\u2014"}</strong>
+ <p>${description}</p>`;
+    const heading2 = {
+      available: "\u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5",
+      used: "\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05E9\u05DE\u05D5\u05DE\u05E9\u05D5",
+      expired: "\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05E9\u05E4\u05D2 \u05EA\u05D5\u05E7\u05E4\u05DD"
+    };
+    $(".wallet .toolbar h1").textContent = heading2[walletTab];
+    $("#wallet-summary").hidden = walletTab !== "available";
+    setWalletContent(ledger, summary2);
     const selected = rows2.filter(
       (x) => voucherState(x, day2) === walletTab && (walletOwner === "all" || x.owner === +walletOwner) && norm([x.merchant, x.title, x.issuer].join(" ")).includes(
         norm(walletFind)
@@ -9483,7 +9557,7 @@ ${suffix}`;
         (a, b) => (a.expires || "9999").localeCompare(b.expires || "9999") * (walletTab === "expired" ? -1 : 1)
       );
     const emptyWallet = (title, desc, action = "") => `<section class="card wallet-blank">${icon("ticket", 30)}<h2>${title}</h2><p>${desc}</p>${action}</section>`;
-    $("#wallet-list").innerHTML = walletError ? emptyWallet(
+    const list = walletError ? emptyWallet(
       "\u05DC\u05D0 \u05D4\u05E6\u05DC\u05D7\u05E0\u05D5 \u05DC\u05E8\u05E2\u05E0\u05DF \u05D0\u05EA \u05D4\u05D0\u05E8\u05E0\u05E7",
       "\u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1.",
       btn("walletReload", "\u05E0\u05D9\u05E1\u05D9\u05D5\u05DF \u05E0\u05D5\u05E1\u05E3", "link")
@@ -9499,9 +9573,10 @@ ${suffix}`;
       btn(
         "walletAdd",
         icon("clipboard-paste", 18) + "\u05D4\u05D5\u05E1\u05E4\u05EA \u05E7\u05D5\u05E4\u05D5\u05DF",
-        "pill wallet-light"
+        "pill glass"
       )
     );
+    setWalletContent($("#wallet-list"), list);
     $("#wallet-status").textContent = walletError ? "\u05DC\u05D0 \u05DE\u05E1\u05D5\u05E0\u05DB\u05E8\u05DF" : !walletRows ? "" : couponRemote() ? "\u05DE\u05E9\u05D5\u05EA\u05E3 \u05DC\u05E2\u05D9\u05D3\u05DF \u05D5\u05DC\u05D2\u05DC" : "\u05DE\u05E6\u05D1 \u05D6\u05DE\u05E0\u05D9";
   }
   function walletCard(x, day2) {
@@ -9512,7 +9587,7 @@ ${suffix}`;
     const urgent = walletTab === "available" && x.expires && Date.parse(x.expires) - Date.parse(day2) <= 30 * 864e5;
     return btn(
       "walletView:" + x.id,
-      `<span class="coupon-head"><span aria-hidden="true" class="shop-stamp shade-${palette2}">${esc(Array.from(x.merchant)[0])}</span>
+      `<span class="coupon-head"><span aria-hidden="true" class="circle shop-stamp shade-${palette2}">${esc(Array.from(x.merchant)[0])}</span>
  <span class="coupon-label"><strong dir="auto">${esc(x.merchant)}</strong><small>${esc(x.title || x.issuer || (x.value ? "\u05E9\u05D5\u05D1\u05E8 \u05DB\u05E1\u05E4\u05D9" : "\u05D4\u05D8\u05D1\u05D4 \u05D7\u05D3\u05BE\u05E4\u05E2\u05DE\u05D9\u05EA"))}</small></span>
  <span class="coupon-balance">${x.value ? val(walletTab === "used" ? x.value : left) : icon("ticket", 22)}${partial ? "<small>\u05DE\u05EA\u05D5\u05DA " + val(x.value) + "</small>" : ""}</span></span>
  <span class="coupon-foot"><span class="${urgent ? "urgent" : ""}">${icon(walletTab === "used" ? "circle-check" : "calendar-days", 15)}${walletTab === "used" ? "\u05DE\u05D5\u05DE\u05E9 \u05D1\u05DE\u05DC\u05D5\u05D0\u05D5" : date}</span><span>${people[x.owner]}${icon("chevron-left", 16)}</span></span>`,
@@ -9537,7 +9612,7 @@ ${suffix}`;
     paintWallet();
   }
   function walletModal(title, body) {
-    modal(title, '<div class="wallet-sheet">' + body + "</div>");
+    modal(title, '<div class="wallet-sheet stack">' + body + "</div>");
   }
   function concealCoupon() {
     clearTimeout(revealTimer);
@@ -9675,11 +9750,11 @@ ${suffix}`;
       `<form id="voucher-form" autocomplete="off">
  ${review ? "<small>\u05D6\u05D9\u05D4\u05D9\u05E0\u05D5 \u05D7\u05DC\u05E7 \u05DE\u05D4\u05E4\u05E8\u05D8\u05D9\u05DD. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05D5\u05EA\u05DD \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4.</small>" : ""}
  ${text("merchant", "\u05D1\u05D9\u05EA \u05D4\u05E2\u05E1\u05E7", 'required dir="auto"') + text("title", "\u05D4\u05D4\u05D8\u05D1\u05D4", 'placeholder="\u05DC\u05D3\u05D5\u05D2\u05DE\u05D4, \u05D0\u05E8\u05D5\u05D7\u05D4 \u05D6\u05D5\u05D2\u05D9\u05EA"') + text("code", "\u05E7\u05D5\u05D3 \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9", 'required dir="ltr" autocapitalize="off" spellcheck="false"')}
- ${relative ? `<div class="invoice">${field("\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA", '<input type="date" id="invoice" min="1900-01-01" max="2200-12-31">')}<small>\u05D4\u05EA\u05D5\u05E7\u05E3 \u05D9\u05D7\u05D5\u05E9\u05D1 \u05DC\u05E4\u05D9 ${relative} \u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05DE\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA. \u05D0\u05E4\u05E9\u05E8 \u05D2\u05DD \u05DC\u05D4\u05D6\u05D9\u05DF \u05EA\u05D5\u05E7\u05E3 \u05D9\u05E9\u05D9\u05E8\u05D5\u05EA.</small></div>` : ""}
+ ${relative ? `<div class="invoice tip">${field("\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA", '<input type="date" id="invoice" min="1900-01-01" max="2200-12-31">')}<small>\u05D4\u05EA\u05D5\u05E7\u05E3 \u05D9\u05D7\u05D5\u05E9\u05D1 \u05DC\u05E4\u05D9 ${relative} \u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05DE\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05D7\u05E9\u05D1\u05D5\u05E0\u05D9\u05EA. \u05D0\u05E4\u05E9\u05E8 \u05D2\u05DD \u05DC\u05D4\u05D6\u05D9\u05DF \u05EA\u05D5\u05E7\u05E3 \u05D9\u05E9\u05D9\u05E8\u05D5\u05EA.</small></div>` : ""}
  <div class="fields">${amount}${text("expires", "\u05D1\u05EA\u05D5\u05E7\u05E3 \u05E2\u05D3", 'min="1900-01-01" max="2200-12-31" ' + (relative ? "required" : ""), "date")}</div>
  ${row?.count ? "<small>\u05DB\u05D3\u05D9 \u05DC\u05E2\u05E8\u05D5\u05DA \u05D0\u05EA \u05D4\u05E9\u05D5\u05D5\u05D9 \u05D1\u05D8\u05DC\u05D5 \u05E7\u05D5\u05D3\u05DD \u05D0\u05EA \u05D4\u05DE\u05D9\u05DE\u05D5\u05E9\u05D9\u05DD.</small>" : ""}
  <div class="fields">${field("\u05E9\u05D9\u05D5\u05DA", select("owner", options(people, x.owner))) + text("issuer", "\u05DE\u05D5\u05E2\u05D3\u05D5\u05DF \u05D0\u05D5 \u05DE\u05E0\u05E4\u05D9\u05E7")}</div>
- <details class="voucher-options" ${x.card || x.pin || x.url ? "open" : ""}><summary>\u05E4\u05E8\u05D8\u05D9 \u05DE\u05D9\u05DE\u05D5\u05E9 \u05E0\u05D5\u05E1\u05E4\u05D9\u05DD</summary>
+ <details class="voucher-options" ${x.card || x.pin || x.url ? "open" : ""}><summary>\u05E4\u05E8\u05D8\u05D9 \u05DE\u05D9\u05DE\u05D5\u05E9 \u05E0\u05D5\u05E1\u05E4\u05D9\u05DD${icon("chevron-down", 18)}</summary>
  <div class="fields">${text("pin", "\u05E7\u05D5\u05D3 \u05D0\u05D9\u05DE\u05D5\u05EA \u05DC\u05E9\u05D5\u05D1\u05E8", 'dir="ltr" inputmode="numeric"') + text("card", "\u05EA\u05D5\u05E7\u05E3 \u05D1\u05E7\u05D5\u05E4\u05D4", 'dir="ltr" placeholder="MM/YY"')}</div>
  ${text("url", "\u05E7\u05D9\u05E9\u05D5\u05E8 \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9", 'dir="ltr" placeholder="https://"', "url")}
  <small>\u05D4\u05D6\u05D9\u05E0\u05D5 \u05E8\u05E7 \u05E4\u05E8\u05D8\u05D9\u05DD \u05E9\u05DC \u05E9\u05D5\u05D1\u05E8. \u05D0\u05D9\u05DF \u05DC\u05D4\u05D6\u05D9\u05DF \u05E4\u05E8\u05D8\u05D9 \u05DB\u05E8\u05D8\u05D9\u05E1 \u05D0\u05E9\u05E8\u05D0\u05D9.</small></details>
@@ -9737,14 +9812,14 @@ ${suffix}`;
     const url = safeVoucherUrl(x.url);
     walletModal(
       esc(x.merchant),
-      `<section class="voucher-focus">
+      `<section class="voucher-focus tip">
  <strong>${esc(x.title || "\u05E9\u05D5\u05D1\u05E8 \u05DE\u05EA\u05E0\u05D4")}</strong>
  ${x.value ? "<div>" + val(left) + "<small>" + (x.spent ? "\u05D9\u05EA\u05E8\u05D4 \u05DE\u05EA\u05D5\u05DA " + money(x.value) : "\u05D9\u05EA\u05E8\u05D4 \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9") + "</small></div>" : "<small>\u05D4\u05D8\u05D1\u05D4 \u05D7\u05D3\u05BE\u05E4\u05E2\u05DE\u05D9\u05EA</small>"}
  <span>${status === "used" ? "\u05DE\u05D5\u05DE\u05E9 \u05D1\u05DE\u05DC\u05D5\u05D0\u05D5" : status === "expired" ? "\u05E4\u05D2 \u05EA\u05D5\u05E7\u05E3" : x.expires ? "\u05D1\u05EA\u05D5\u05E7\u05E3 \u05E2\u05D3 " + walletDate(x.expires) : "\u05DC\u05DC\u05D0 \u05EA\u05D0\u05E8\u05D9\u05DA \u05EA\u05E4\u05D5\u05D2\u05D4"}</span>
  <small>${[people[x.owner], esc(x.issuer)].filter(Boolean).join(" \xB7 ")}</small></section>
- <div class="voucher-secret"><button class="pill wallet-light" id="reveal-voucher">${icon("eye", 18)}\u05D4\u05E6\u05D2\u05EA \u05D4\u05E7\u05D5\u05D3 \u05D5\u05D4\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA</button><div id="voucher-private"></div></div>
+ <div class="voucher-secret"><button class="pill glass" id="reveal-voucher">${icon("eye", 18)}\u05D4\u05E6\u05D2\u05EA \u05D4\u05E7\u05D5\u05D3 \u05D5\u05D4\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA</button><div id="voucher-private"></div></div>
  ${status === "available" ? '<button class="primary pill" id="redeem-voucher">' + icon("ticket-check", 19) + "\u05E8\u05D9\u05E9\u05D5\u05DD \u05DE\u05D9\u05DE\u05D5\u05E9</button>" : ""}
- ${x.uses.length ? `<details class="voucher-options"><summary>\u05D4\u05D9\u05E1\u05D8\u05D5\u05E8\u05D9\u05D9\u05EA \u05DE\u05D9\u05DE\u05D5\u05E9\u05D9\u05DD (${x.uses.length})</summary>${[
+ ${x.uses.length ? `<details class="voucher-options"><summary>\u05D4\u05D9\u05E1\u05D8\u05D5\u05E8\u05D9\u05D9\u05EA \u05DE\u05D9\u05DE\u05D5\u05E9\u05D9\u05DD (${x.uses.length})${icon("chevron-down", 18)}</summary>${[
         ...x.uses
       ].reverse().map(
         (u) => `<div class="between"><span>${walletDate(u.day)} \xB7 ${people[u.by]}</span>${u.amount ? val(u.amount) : "\u05DE\u05D5\u05DE\u05E9"}</div>`
@@ -9756,7 +9831,7 @@ ${suffix}`;
     const reveal = $("#reveal-voucher");
     reveal.onclick = () => {
       reveal.hidden = true;
-      $("#voucher-private").innerHTML = `<div class="coupon-code"><bdi dir="ltr">${esc(x.code)}</bdi><button id="copy-code" class="ib" aria-label="\u05D4\u05E2\u05EA\u05E7\u05EA \u05D4\u05E7\u05D5\u05D3">${icon("copy", 20)}</button></div>
+      $("#voucher-private").innerHTML = `<div class="coupon-code"><bdi dir="ltr">${esc(x.code)}</bdi><button id="copy-code" class="ib glass" aria-label="\u05D4\u05E2\u05EA\u05E7\u05EA \u05D4\u05E7\u05D5\u05D3">${icon("copy", 20)}</button></div>
   <div class="voucher-pair">${x.pin ? '<span>\u05E7\u05D5\u05D3 \u05D0\u05D9\u05DE\u05D5\u05EA <bdi dir="ltr">' + esc(x.pin) + "</bdi></span>" : ""}${x.card ? '<span>\u05EA\u05D5\u05E7\u05E3 \u05D1\u05E7\u05D5\u05E4\u05D4 <bdi dir="ltr">' + esc(x.card) + "</bdi></span>" : ""}</div>
   ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${icon("external-link", 16)}\u05E4\u05EA\u05D9\u05D7\u05D4 \u05D1\u05D0\u05EA\u05E8 <bdi>${esc(new URL(url).hostname)}</bdi></a>` : ""}
   ${x.note ? '<details class="voucher-options"><summary>\u05D4\u05D5\u05E8\u05D0\u05D5\u05EA \u05D5\u05D4\u05D5\u05D3\u05E2\u05D4 \u05DE\u05E7\u05D5\u05E8\u05D9\u05EA</summary><p dir="auto">' + esc(x.note) + "</p></details>" : ""}
@@ -9848,6 +9923,27 @@ ${suffix}`;
   }
   var symbol = '<img class="monogram" src="mark.svg" alt="">';
   var art = () => '<div class="family" role="img" aria-label="\u05E2\u05D9\u05D3\u05DF, \u05D2\u05DC, \u05D1\u05D0\u05E0\u05D4, \u05D8\u05D9\u05DE\u05D5\u05DF, \u05D1\u05DC \u05D5\u05DE\u05D9\u05DC\u05E7\u05D9 \u05DE\u05D5\u05DC \u05D4\u05D9\u05DD"><i></i><i></i><i></i><i></i></div>';
+  var visibilityButton = () => ib(
+    "hide",
+    hidden ? "eye-off" : "eye",
+    hidden ? "\u05D4\u05E6\u05D2\u05EA \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD" : "\u05D4\u05E1\u05EA\u05E8\u05EA \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD"
+  );
+  var quickButton = (action, label2) => btn(
+    action,
+    icon("plus", 21) + "<span>\u05D4\u05D5\u05E1\u05E4\u05D4</span>",
+    "primary pill quick",
+    label2
+  );
+  var searchBox = (id2, label2, value, cls = "") => `<div class="search ${cls}">${icon("search", 18)}<input type="search" dir="rtl" id="${id2}" aria-label="${label2}" placeholder="${label2}" value="${esc(value)}"></div>`;
+  function spaceHeader(space, navigation, settings2) {
+    return `<header><div class="wrap bar">
+ ${spaceBrand(space)}
+ ${navigation}
+ <div class="flex tools">${spaceLauncher()}${btn("settings", portrait("together"), "duo glass", "\u05E2\u05D9\u05D3\u05DF \u05D5\u05D2\u05DC \xB7 " + settings2)}${ib("help", "circle-help", "\u05D0\u05D9\u05DA \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD?", "glass")}</div></div></header>`;
+  }
+  function spaceNav(id2, label2, items, index, previous = index) {
+    return `<nav id="${id2}" aria-label="${label2}" style="--tabs:${items.length}">${lens(index, previous, items.length)}${items.map(({ action, pet, title }, i) => btn(action, portrait(pet) + title, i === index ? "active" : "")).join("")}</nav>`;
+  }
   var lastTab = "home";
   var trendView = "month";
   function lens(selected, previous, count) {
@@ -9858,10 +9954,21 @@ ${suffix}`;
     const before = captureView();
     let openGroups = lastTab === tab && tab === "budget" ? Array.from(document.querySelectorAll("details.btable"), (el) => el.open) : [];
     let demo = state.mode === "demo", tabs = ["home", "rows", "budget", "trends"], index = (t) => tabs.indexOf(t === "goals" ? "budget" : t);
-    let header = `<header><div class="wrap bar">
- ${spaceBrand("finance")}
- <nav aria-label="\u05E0\u05D9\u05D5\u05D5\u05D8 \u05E8\u05D0\u05E9\u05D9">${lens(index(tab), index(lastTab), 4)}${tabs.map((k, i) => btn("tab:" + k, portrait(pets[k]) + titles[k][0], index(tab) === i ? "active" : "")).join("")}</nav>
- <div class="flex tools">${spaceLauncher()}${btn("settings", portrait("together"), "duo glass", "\u05E2\u05D9\u05D3\u05DF \u05D5\u05D2\u05DC \xB7 \u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D5\u05D2\u05D9\u05D1\u05D5\u05D9")}${ib("help", "circle-help", "\u05D0\u05D9\u05DA \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD?", "glass")}</div></div></header>`;
+    const header = spaceHeader(
+      "finance",
+      spaceNav(
+        "finance-tabs",
+        "\u05E0\u05D9\u05D5\u05D5\u05D8 \u05E8\u05D0\u05E9\u05D9",
+        tabs.map((k) => ({
+          action: "tab:" + k,
+          pet: pets[k],
+          title: titles[k][0]
+        })),
+        index(tab),
+        index(lastTab)
+      ),
+      "\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05D5\u05D2\u05D9\u05D1\u05D5\u05D9"
+    );
     $("#app").innerHTML = header + `<main class="wrap ${tab}">
  ${temporary ? '<div class="warning">\u05D4\u05E9\u05DE\u05D9\u05E8\u05D4 \u05D0\u05D9\u05E0\u05D4 \u05D6\u05DE\u05D9\u05E0\u05D4. \u05D9\u05E9 \u05DC\u05D9\u05D9\u05E6\u05D0 \u05D2\u05D9\u05D1\u05D5\u05D9 \u05DC\u05E4\u05E0\u05D9 \u05E1\u05D2\u05D9\u05E8\u05EA \u05D4\u05D7\u05DC\u05D5\u05DF.</div>' : ""}
  ${demo ? '<div class="trial">\u05E0\u05EA\u05D5\u05E0\u05D9 \u05D3\u05D5\u05D2\u05DE\u05D4 \u05D1\u05DC\u05D1\u05D3 ' + btn("switch", "\u05D9\u05E6\u05D9\u05D0\u05D4 \u05DE\u05D4\u05D3\u05D5\u05D2\u05DE\u05D4" + icon("chevron-left", 16), "link") + "</div>" : ""}
@@ -9920,7 +10027,7 @@ ${suffix}`;
     return `<section class="postcard">
  ${art()}
  <div class="ledger">
- <div class="flex netlabel">\u05DB\u05DE\u05D4 \u05E0\u05E9\u05D0\u05E8 \u05D4\u05D7\u05D5\u05D3\u05E9? ${ib("balance", "info", "\u05D0\u05D9\u05DA \u05DE\u05D7\u05E9\u05D1\u05D9\u05DD \u05D0\u05EA \u05D4\u05D9\u05EA\u05E8\u05D4?")}${ib("hide", hidden ? "eye-off" : "eye", hidden ? "\u05D4\u05E6\u05D2\u05EA \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD" : "\u05D4\u05E1\u05EA\u05E8\u05EA \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD")}</div>
+ <div class="flex netlabel">\u05DB\u05DE\u05D4 \u05E0\u05E9\u05D0\u05E8 \u05D4\u05D7\u05D5\u05D3\u05E9? ${ib("balance", "info", "\u05D0\u05D9\u05DA \u05DE\u05D7\u05E9\u05D1\u05D9\u05DD \u05D0\u05EA \u05D4\u05D9\u05EA\u05E8\u05D4?")}${visibilityButton()}</div>
  ${btn("balance", val(t.net, t.net < 0 ? "bad" : ""), "netvalue")}
  <div class="totals">${[
       ["inc", "\u05D4\u05DB\u05E0\u05E1\u05D5\u05EA", "#009879"],
@@ -10021,7 +10128,7 @@ ${suffix}`;
   }
   function transactions() {
     const active = filter !== "all" || scope !== "month" || person !== "all" || catFilter || segFilter || throughDay < 31;
-    return `<section class="card"><p class="why rowhelp">\u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05EA\u05E0\u05D5\u05E2\u05D4 \u05DB\u05D3\u05D9 \u05DC\u05EA\u05E7\u05DF \u05E1\u05DB\u05D5\u05DD \u05D0\u05D5 \u05DC\u05E9\u05E0\u05D5\u05EA \u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4.</p><div class="flex"><div class="search" style="flex:1">${icon("search", 18)}<input id="query" placeholder="\u05D7\u05D9\u05E4\u05D5\u05E9 \u05EA\u05E0\u05D5\u05E2\u05D4" value="${esc(query)}"></div>${btn("filters", icon("list-filter", 18) + "\u05E1\u05D9\u05E0\u05D5\u05DF", "soft")}</div><div class="filters" id="advanced" style="margin:14px 0;display:${active ? "flex" : "none"}">
+    return `<section class="card"><p class="why rowhelp">\u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05EA\u05E0\u05D5\u05E2\u05D4 \u05DB\u05D3\u05D9 \u05DC\u05EA\u05E7\u05DF \u05E1\u05DB\u05D5\u05DD \u05D0\u05D5 \u05DC\u05E9\u05E0\u05D5\u05EA \u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4.</p><div class="flex">${searchBox("query", "\u05D7\u05D9\u05E4\u05D5\u05E9 \u05EA\u05E0\u05D5\u05E2\u05D4", query)}${btn("filters", icon("list-filter", 18) + "\u05E1\u05D9\u05E0\u05D5\u05DF", "soft")}</div><div class="filters" id="advanced" style="margin:14px 0;display:${active ? "flex" : "none"}">
  <select id="scope" aria-label="\u05D8\u05D5\u05D5\u05D7">${opt("month", "\u05D4\u05D7\u05D5\u05D3\u05E9 \u05D4\u05E0\u05D1\u05D7\u05E8", scope) + opt("all", "\u05DB\u05DC \u05D4\u05EA\u05E7\u05D5\u05E4\u05D5\u05EA", scope)}</select>
  <select id="person" aria-label="\u05DE\u05D9 \u05E9\u05D9\u05DC\u05DD">${opt("all", "\u05DB\u05D5\u05DC\u05DD", person) + options(people, person)}</select><select id="filter" aria-label="\u05E1\u05D5\u05D2">${Object.entries(
       { all: "\u05DB\u05DC \u05D4\u05E1\u05D5\u05D2\u05D9\u05DD", out: "\u05DB\u05DC \u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA", ...groups }
@@ -10138,12 +10245,7 @@ ${suffix}`;
   }
   function toolbarActions() {
     if (tab !== "rows" && tab !== "home") return "";
-    return btn(
-      "quick",
-      icon("plus", 21) + "<span>\u05D4\u05D5\u05E1\u05E4\u05D4</span>",
-      "primary pill quick",
-      "\u05D4\u05D5\u05E1\u05E4\u05D4 \u05D0\u05D5 \u05D9\u05D9\u05D1\u05D5\u05D0"
-    );
+    return quickButton("quick", "\u05D4\u05D5\u05E1\u05E4\u05D4 \u05D0\u05D5 \u05D9\u05D9\u05D1\u05D5\u05D0");
   }
   function planningTabs() {
     let i = +(tab === "goals");
