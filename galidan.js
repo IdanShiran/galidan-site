@@ -8512,6 +8512,112 @@ ${suffix}`;
       return false;
     }
   }
+  var spin = `<svg class="spin" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+  <path d="M6 6h3v1h2V6h3v2h1v3h-1v1h-1v1h-2v2H9v-2H7v-1H6v-1H5V8h1z"/>
+  <path fill="#fff" opacity=".7" d="M7 8h2v1H8v1H7z"/>
+  ${[
+    [9, 0],
+    [15, 2],
+    [18, 9],
+    [15, 16],
+    [9, 18],
+    [3, 16],
+    [0, 9],
+    [3, 2]
+  ].map(
+    ([x, y], i) => `<rect x="${x}" y="${y}" width="2" height="2" style="--phase:${(i - 8) * 125}ms"/>`
+  ).join("")}</svg>`;
+  async function withLoadingScreen(read) {
+    const timer = setTimeout(loadingScreen, 140);
+    try {
+      return await read;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  var ghost = (width, height = 12) => `<i aria-hidden="true" class="skeleton" style="width:${width};height:${height}px"></i>`;
+  function skeletonRows(count, cards = false) {
+    return Array.from(
+      { length: count },
+      (_, i) => `<div aria-hidden="true" class="skeleton-row${cards ? " card coupon-card" : ""}">
+      <div>${ghost("38px", 38)}<div>${ghost(i % 2 ? "52%" : "70%", 14)}${ghost(i % 2 ? "76%" : "44%")}</div>${ghost("17%", 16)}</div>
+      ${cards ? ghost(i % 2 ? "48%" : "61%") : ""}
+    </div>`
+    ).join("");
+  }
+  function loadingBlock(label2, count = 2) {
+    return `<div class="loading-block" role="status"><div class="load-caption">${spin}${label2}</div>${skeletonRows(count)}</div>`;
+  }
+  function loadingScreen() {
+    $("#app").innerHTML = `<div class="wrap skeleton-page">
+    <div class="bar">${ghost("25%", 30)}${ghost("30%", 34)}</div>
+    <div class="toolbar">${ghost("36%", 26)}${ghost("28%", 38)}</div>
+    <div class="content">
+      <div class="card skeleton-hero"><div class="skeleton skeleton-scene"></div><div>${ghost("34%")}${ghost("54%", 34)}${ghost("73%")}</div></div>
+      <div class="card">${loadingBlock("\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD \u05D0\u05EA \u05D4\u05EA\u05E7\u05E6\u05D9\u05D1\u2026", 3)}</div>
+    </div></div>`;
+  }
+  async function boundedRead(read) {
+    let timer;
+    try {
+      return await Promise.race([
+        read,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(Error("timeout")), 12e3);
+        })
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  var supportsSwitch = "switch" in document.createElement("input");
+  if (supportsSwitch) document.documentElement.classList.add("system-switches");
+  var lastHaptic = -Infinity;
+  function haptic(event, duration = 8) {
+    if (!event.isTrusted || document.hidden || performance.now() - lastHaptic < 80)
+      return;
+    lastHaptic = performance.now();
+    try {
+      if (typeof navigator.vibrate === "function") {
+        navigator.vibrate(duration);
+        return;
+      }
+      if (!supportsSwitch || !navigator.maxTouchPoints || event.target.matches?.("input[switch]"))
+        return;
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.setAttribute("switch", "");
+      input.tabIndex = -1;
+      const label2 = document.createElement("label");
+      label2.className = "tap-feedback";
+      label2.setAttribute("aria-hidden", "true");
+      label2.append(input);
+      for (const type of ["click", "input", "change"])
+        label2.addEventListener(type, (e) => e.stopPropagation());
+      const root = document.querySelector("dialog[open]") || document.body;
+      root.append(label2);
+      try {
+        label2.click();
+      } finally {
+        label2.remove();
+      }
+    } catch {
+    }
+  }
+  document.addEventListener(
+    "click",
+    (e) => {
+      const button = e.target.closest("button,summary,input[type=checkbox]");
+      if (!button || button.matches(":disabled,[aria-disabled=true],.active,.current") || !e.detail || e.pointerType === "mouse")
+        return;
+      haptic(e);
+    },
+    { capture: true, passive: true }
+  );
+  function nativeToggle(action, checked, name = "") {
+    return `<input type="checkbox" class="native-toggle" switch role="switch" data-a="${action}"
+    aria-checked="${checked}" ${name ? 'aria-label="' + esc(name) + '"' : ""} ${checked ? "checked" : ""}>`;
+  }
   function sourceRows(items) {
     const counts = /* @__PURE__ */ new Map();
     for (const x of items) {
@@ -9358,7 +9464,7 @@ ${suffix}`;
       }
       modal(
         "\u05E7\u05E8\u05D9\u05D0\u05EA \u05E7\u05D1\u05E6\u05D9\u05DD",
-        '<div class="tip" id="reading">\u05D6\u05D9\u05D4\u05D5\u05D9 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8\u2026</div>'
+        `<div role="status" class="loading-block"><div class="load-caption">${spin}<span id="reading">\u05D6\u05D9\u05D4\u05D5\u05D9 \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8\u2026</span></div>${skeletonRows(3)}</div>`
       );
       let reading = $("#reading");
       for (let f of files) {
@@ -10015,6 +10121,7 @@ ${suffix}`;
         return;
       }
       button.disabled = true;
+      target.innerHTML = '<div class="skeleton-qr" role="status" aria-label="\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD QR"><i class="skeleton"></i></div>';
       try {
         const reader = await voucherQR();
         if (!target.isConnected || document.hidden) return;
@@ -10022,7 +10129,7 @@ ${suffix}`;
         reader.draw(canvas, code, grid);
         canvas.setAttribute("role", "img");
         canvas.setAttribute("aria-label", "\u05E7\u05D5\u05D3 QR \u05DC\u05DE\u05D9\u05DE\u05D5\u05E9");
-        target.append(canvas);
+        target.replaceChildren(canvas);
         button.setAttribute("aria-expanded", "true");
         button.querySelector("span").textContent = "\u05E1\u05D2\u05D9\u05E8\u05EA \u05D4\u05BEQR";
         canvas.scrollIntoView?.({ block: "nearest" });
@@ -10030,6 +10137,7 @@ ${suffix}`;
         if (target.isConnected)
           voucherError("\u05DC\u05D0 \u05D4\u05E6\u05DC\u05D7\u05E0\u05D5 \u05DC\u05D4\u05E6\u05D9\u05D2 QR. \u05D4\u05E7\u05D5\u05D3 \u05D6\u05DE\u05D9\u05DF \u05DC\u05D4\u05E2\u05EA\u05E7\u05D4.");
       } finally {
+        target.querySelector(".skeleton-qr")?.remove();
         button.disabled = false;
       }
     };
@@ -10040,6 +10148,7 @@ ${suffix}`;
   var walletOwner = "all";
   var walletBusy = false;
   var walletSeq = 0;
+  var walletRead = null;
   var walletError = false;
   var financeTab = "home";
   var revealTimer;
@@ -10130,9 +10239,19 @@ ${suffix}`;
         paintWallet();
         window.scrollTo(0, 0);
         break;
-      case "walletReload":
-        refreshWallet(true);
+      case "walletReload": {
+        const button = $('footer [data-a="walletReload"]');
+        if (button && !button.disabled) {
+          const original = button.innerHTML;
+          button.disabled = true;
+          button.innerHTML = spin + "\u05E8\u05E2\u05E0\u05D5\u05DF";
+          Promise.resolve(refreshWallet(true)).finally(() => {
+            button.innerHTML = original;
+            button.disabled = false;
+          });
+        }
         break;
+      }
       case "walletAdd":
         addVoucher();
         break;
@@ -10294,7 +10413,8 @@ ${suffix}`;
     };
     $(".wallet .toolbar h1").textContent = heading2[walletTab];
     $("#wallet-summary").hidden = walletTab !== "available";
-    setWalletContent(ledger, summary2);
+    const waiting = !walletRows && !walletError;
+    setWalletContent(ledger, waiting ? `<div class="skeleton-total">${ghost("58%")}${ghost("78%", 30)}${ghost("94%")}</div>` : summary2);
     const selected = rows2.filter(
       (x) => voucherState(x, day2) === walletTab && (walletOwner === "all" || x.owner === +walletOwner) && norm([x.merchant, x.title, x.issuer].join(" ")).includes(
         norm(walletFind)
@@ -10305,11 +10425,11 @@ ${suffix}`;
         (a, b) => (a.expires || "9999").localeCompare(b.expires || "9999") * (walletTab === "expired" ? -1 : 1)
       );
     const emptyWallet = (title, desc, action = "") => `<section class="card wallet-blank">${icon("ticket", 30)}<h2>${title}</h2><p>${desc}</p>${action}</section>`;
-    const list = walletError ? emptyWallet(
+    const list = walletError && !walletRows ? emptyWallet(
       "\u05DC\u05D0 \u05D4\u05E6\u05DC\u05D7\u05E0\u05D5 \u05DC\u05E8\u05E2\u05E0\u05DF \u05D0\u05EA \u05D4\u05D0\u05E8\u05E0\u05E7",
       "\u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1.",
       btn("walletReload", "\u05E0\u05D9\u05E1\u05D9\u05D5\u05DF \u05E0\u05D5\u05E1\u05E3", "link")
-    ) : !walletRows ? '<p role="status">\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD \u05D0\u05EA \u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD\u2026</p>' : selected.length ? selected.map((x) => walletCard(x, day2)).join("") : walletFind || walletOwner !== "all" ? emptyWallet("\u05D0\u05D9\u05DF \u05EA\u05D5\u05E6\u05D0\u05D5\u05EA", "\u05E0\u05E1\u05D5 \u05E9\u05DD \u05D0\u05D7\u05E8 \u05D0\u05D5 \u05E9\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E1\u05D9\u05E0\u05D5\u05DF.") : walletTab === "used" ? emptyWallet(
+    ) : !walletRows ? skeletonRows(4, true) : selected.length ? selected.map((x) => walletCard(x, day2)).join("") : walletFind || walletOwner !== "all" ? emptyWallet("\u05D0\u05D9\u05DF \u05EA\u05D5\u05E6\u05D0\u05D5\u05EA", "\u05E0\u05E1\u05D5 \u05E9\u05DD \u05D0\u05D7\u05E8 \u05D0\u05D5 \u05E9\u05E0\u05D5 \u05D0\u05EA \u05D4\u05E1\u05D9\u05E0\u05D5\u05DF.") : walletTab === "used" ? emptyWallet(
       "\u05E2\u05D3\u05D9\u05D9\u05DF \u05D0\u05D9\u05DF \u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05E9\u05DE\u05D5\u05DE\u05E9\u05D5",
       "\u05DB\u05D0\u05DF \u05D9\u05D5\u05E4\u05D9\u05E2\u05D5 \u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05E9\u05E0\u05D5\u05E6\u05DC\u05D5 \u05D1\u05DE\u05DC\u05D5\u05D0\u05DD."
     ) : walletTab === "expired" ? emptyWallet(
@@ -10324,8 +10444,14 @@ ${suffix}`;
         "pill glass"
       )
     );
-    setWalletContent($("#wallet-list"), list);
-    $("#wallet-status").textContent = walletError ? "\u05DC\u05D0 \u05DE\u05E1\u05D5\u05E0\u05DB\u05E8\u05DF" : !walletRows ? "" : couponRemote() ? "\u05DE\u05E9\u05D5\u05EA\u05E3 \u05DC\u05E2\u05D9\u05D3\u05DF \u05D5\u05DC\u05D2\u05DC" : "\u05DE\u05E6\u05D1 \u05D6\u05DE\u05E0\u05D9";
+    const container = $("#wallet-list");
+    container.setAttribute("aria-busy", String(waiting));
+    if (container.querySelector(".skeleton-row") && !waiting) {
+      container.setAttribute("data-loaded", "");
+      setTimeout(() => container.removeAttribute("data-loaded"), 300);
+    }
+    setWalletContent(container, list);
+    $("#wallet-status").textContent = walletError ? "\u05DC\u05D0 \u05DE\u05E1\u05D5\u05E0\u05DB\u05E8\u05DF" : !walletRows ? "\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD \u05D0\u05EA \u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD\u2026" : couponRemote() ? "\u05DE\u05E9\u05D5\u05EA\u05E3 \u05DC\u05E2\u05D9\u05D3\u05DF \u05D5\u05DC\u05D2\u05DC" : "\u05DE\u05E6\u05D1 \u05D6\u05DE\u05E0\u05D9";
   }
   function walletCard(x, day2) {
     const left = x.value - x.spent;
@@ -10342,11 +10468,19 @@ ${suffix}`;
       "card coupon-card"
     );
   }
-  async function refreshWallet(force = false) {
+  function refreshWallet(force = false) {
     if (!state || tab !== "coupons" || walletBusy || !force && dlg.open) return;
+    if (walletRead && walletRead.seq === walletSeq) return walletRead.promise;
     const seq = ++walletSeq;
+    const promise = readWalletList(seq).finally(() => {
+      if (walletRead?.seq === seq) walletRead = null;
+    });
+    walletRead = { seq, promise };
+    return promise;
+  }
+  async function readWalletList(seq) {
     try {
-      const list = await walletCall("list");
+      const list = await boundedRead(walletCall("list"));
       if (seq !== walletSeq || !state || tab !== "coupons") return;
       if (!Array.isArray(list) || list.some((x) => !/^[-a-f0-9]{36}$/.test(x.id)))
         throw Error("invalid");
@@ -10358,6 +10492,7 @@ ${suffix}`;
       walletError = true;
     }
     paintWallet();
+    return !walletError;
   }
   function walletModal(title, body) {
     modal(title, '<div class="wallet-sheet stack">' + body + "</div>");
@@ -10387,7 +10522,7 @@ ${suffix}`;
     let confirmed = false;
     const sheet = $(".wallet-sheet");
     sheet?.setAttribute("inert", "");
-    if ($("#voucher-error")) $("#voucher-error").textContent = "\u05E9\u05D5\u05DE\u05E8\u05D9\u05DD\u2026";
+    if ($("#voucher-error")) $("#voucher-error").innerHTML = spin + " \u05E9\u05D5\u05DE\u05E8\u05D9\u05DD\u2026";
     try {
       const result = await walletCall(op, row, payload);
       if (!state || tab !== "coupons" || !sheet?.isConnected) return;
@@ -10397,6 +10532,7 @@ ${suffix}`;
         return;
       }
       confirmed = true;
+      walletRows = null;
       walletBusy = false;
       closeModal();
       walletOwner = "all";
@@ -10440,7 +10576,7 @@ ${suffix}`;
  <textarea id="coupon-message" autocomplete="off" rows="3" maxlength="6000" placeholder="\u05D4\u05D3\u05D1\u05D9\u05E7\u05D5 \u05DB\u05D0\u05DF \u05EA\u05DE\u05D5\u05E0\u05D4 \u05D0\u05D5 \u05D8\u05E7\u05E1\u05D8 \u05E9\u05DC \u05E7\u05D5\u05E4\u05D5\u05DF\u2026" aria-label="\u05D4\u05D3\u05D1\u05E7\u05EA \u05EA\u05DE\u05D5\u05E0\u05D4 \u05D0\u05D5 \u05D8\u05E7\u05E1\u05D8 \u05E9\u05DC \u05E7\u05D5\u05E4\u05D5\u05DF"></textarea>
  <small>\u05D4\u05D5\u05D3\u05E2\u05D4 \u05DE\u05DC\u05D0\u05D4 \u05EA\u05D9\u05E9\u05DE\u05E8 \u05DE\u05D9\u05D3 ${couponRemote() ? "\u05D1\u05D0\u05E8\u05E0\u05E7 \u05D4\u05DE\u05E9\u05D5\u05EA\u05E3" : "\u05D1\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05D6\u05DE\u05E0\u05D9\u05EA"}. \u05D1\u05EA\u05DE\u05D5\u05E0\u05D4 \u05EA\u05D5\u05DB\u05DC\u05D5 \u05DC\u05D1\u05D3\u05D5\u05E7 \u05D0\u05EA \u05D4\u05E4\u05E8\u05D8\u05D9\u05DD \u05DC\u05E4\u05E0\u05D9 \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4.</small>
  <input id="coupon-photo" type="file" accept="image/*" hidden>
- <div id="scan-status" role="status"></div>${walletAlert}
+ <div class="load-scan"><div class="load-caption">${spin}<span id="scan-status" role="status"></span></div>${skeletonRows(2)}</div>${walletAlert}
  <button id="paste-coupon" class="primary pill">${icon("clipboard-paste")}<span>\u05D4\u05D3\u05D1\u05E7\u05D4 \u05D5\u05D4\u05D5\u05E1\u05E4\u05D4</span></button>
  <button id="choose-photo" class="pill glass">${icon("image")}\u05E1\u05E8\u05D9\u05E7\u05EA \u05EA\u05DE\u05D5\u05E0\u05D4 \u05D0\u05D5 \u05E6\u05D9\u05DC\u05D5\u05DD \u05DE\u05E1\u05DA</button>
  <small class="scan-privacy">\u05D4\u05D6\u05D9\u05D4\u05D5\u05D9 \u05E0\u05E2\u05E9\u05D4 \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8. \u05D0\u05D9\u05DF \u05DC\u05D4\u05D5\u05E1\u05D9\u05E3 \u05E4\u05E8\u05D8\u05D9 \u05D0\u05E9\u05E8\u05D0\u05D9 \u05D0\u05D5 \u05E1\u05D9\u05E1\u05DE\u05D0\u05D5\u05EA.</small>
@@ -10609,11 +10745,11 @@ ${suffix}`;
     const seq = ++walletSeq;
     walletModal(
       esc(row.merchant),
-      '<p id="voucher-wait">\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD \u05D0\u05EA \u05E4\u05E8\u05D8\u05D9 \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF\u2026</p>'
+      `<div id="voucher-wait">${loadingBlock("\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD \u05D0\u05EA \u05E4\u05E8\u05D8\u05D9 \u05D4\u05E7\u05D5\u05E4\u05D5\u05DF\u2026", 3)}</div>`
     );
     const wait = $("#voucher-wait");
     try {
-      const x = unpackVoucherQR(await walletCall("get", row));
+      const x = unpackVoucherQR(await boundedRead(walletCall("get", row)));
       if (seq === walletSeq && wait.isConnected && dlg.open && !dlg.classList.contains("leaving"))
         voucherDetail(x);
     } catch (e) {
@@ -10742,11 +10878,9 @@ ${suffix}`;
   }
   var symbol = '<img class="monogram" src="mark.svg" alt="">';
   var art = () => '<div class="family" role="img" aria-label="\u05E2\u05D9\u05D3\u05DF, \u05D2\u05DC, \u05D1\u05D0\u05E0\u05D4, \u05D8\u05D9\u05DE\u05D5\u05DF, \u05D1\u05DC \u05D5\u05DE\u05D9\u05DC\u05E7\u05D9 \u05DE\u05D5\u05DC \u05D4\u05D9\u05DD"><i></i><i></i><i></i><i></i></div>';
-  var visibilityButton = () => ib(
-    "hide",
-    hidden ? "eye-off" : "eye",
-    hidden ? "\u05D4\u05E6\u05D2\u05EA \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD" : "\u05D4\u05E1\u05EA\u05E8\u05EA \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD"
-  );
+  var visibilityButton = () => `<label class="ib amount-visibility" title="${hidden ? "\u05D4\u05E6\u05D2\u05EA \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD" : "\u05D4\u05E1\u05EA\u05E8\u05EA \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD"}">
+    ${icon(hidden ? "eye-off" : "eye")}${nativeToggle("hide", hidden, "\u05D4\u05E1\u05EA\u05E8\u05EA \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD")}
+  </label>`;
   var quickButton = (action, label2) => btn(
     action,
     icon("plus", 21) + "<span>\u05D4\u05D5\u05E1\u05E4\u05D4</span>",
@@ -11915,7 +12049,7 @@ ${suffix}`;
   var auth;
   var slot;
   var ending = false;
-  var checking = false;
+  var budgetRead = null;
   var disconnected = false;
   var lastActivity = Date.now();
   var artUrls = /* @__PURE__ */ new Map();
@@ -11957,12 +12091,12 @@ ${suffix}`;
     <p>${quick2 ? "\u05D9\u05E9 \u05DC\u05DB\u05DD \u05DE\u05E4\u05EA\u05D7 \u05D2\u05D9\u05E9\u05D4? \u05D4\u05D9\u05DB\u05E0\u05E1\u05D5 \u05E2\u05DD <bdi>Face ID</bdi>, \u05D8\u05D1\u05D9\u05E2\u05EA \u05D0\u05E6\u05D1\u05E2 \u05D0\u05D5 \u05E7\u05D5\u05D3 \u05D4\u05DE\u05DB\u05E9\u05D9\u05E8. \u05D1\u05E4\u05E2\u05DD \u05D4\u05E8\u05D0\u05E9\u05D5\u05E0\u05D4 \u05D4\u05D9\u05DB\u05E0\u05E1\u05D5 \u05E2\u05DD Google." : "\u05D4\u05D9\u05DB\u05E0\u05E1\u05D5 \u05E2\u05DD \u05D7\u05E9\u05D1\u05D5\u05DF Google \u05E9\u05DC\u05DB\u05DD \u05DB\u05D3\u05D9 \u05DC\u05E8\u05D0\u05D5\u05EA \u05D5\u05DC\u05E2\u05D3\u05DB\u05DF \u05D0\u05EA \u05D4\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D4\u05DE\u05E9\u05D5\u05EA\u05E3."}</p>
     ${quick2 && !busy ? '<button type="button" class="primary pill quick-login" id="quick">' + icon("face-id", 23) + "\u05DB\u05E0\u05D9\u05E1\u05D4 \u05DE\u05D4\u05D9\u05E8\u05D4</button>" : ""}
     <button type="button" class="google-login" id="google" ${busy ? "disabled" : ""}>
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    ${busy ? spin : `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.57c2.09-1.92 3.27-4.75 3.27-8.09Z"/>
       <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.76c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"/>
       <path fill="#FBBC05" d="M5.84 14.11a6.6 6.6 0 0 1 0-4.22V7.05H2.18a11.02 11.02 0 0 0 0 9.9z"/>
       <path fill="#EA4335" d="M12 5.36c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.56 10.56 0 0 0 12 1a11 11 0 0 0-9.82 6.05l3.66 2.84C6.71 7.29 9.14 5.36 12 5.36Z"/>
-    </svg>${busy ? "\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D4\u05E8\u05E9\u05D0\u05D4\u2026" : "\u05DB\u05E0\u05D9\u05E1\u05D4 \u05E2\u05DD Google"}</button>
+    </svg>`}${busy ? "\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D4\u05E8\u05E9\u05D0\u05D4\u2026" : "\u05DB\u05E0\u05D9\u05E1\u05D4 \u05E2\u05DD Google"}</button>
     ${message ? '<p class="gate-error" role="alert">' + esc(message) + "</p>" : ""}
     <small>${icon("lock-keyhole", 15)} \u05D4\u05D2\u05D9\u05E9\u05D4 \u05DE\u05D5\u05D2\u05D1\u05DC\u05EA \u05DC\u05E9\u05E0\u05D9 \u05D7\u05E9\u05D1\u05D5\u05E0\u05D5\u05EA \u05DE\u05D0\u05D5\u05E9\u05E8\u05D9\u05DD</small>
     </div></section></main>`;
@@ -12019,8 +12153,8 @@ ${suffix}`;
   }
   async function loadArtwork() {
     try {
-      const files = await request(
-        "/storage/v1/object/authenticated/galidan-art/family.json"
+      const files = await boundedRead(
+        request("/storage/v1/object/authenticated/galidan-art/family.json")
       );
       if (ending) return;
       for (const [path, b64] of Object.entries(files)) {
@@ -12042,6 +12176,15 @@ ${suffix}`;
         el.outerHTML = privatePortrait(el.dataset.portrait, el.dataset.style);
       });
     } catch {
+    } finally {
+      document.documentElement.classList.remove("skeleton-art");
+      if (!ending && artUrls.size) {
+        document.documentElement.classList.add("art-loaded");
+        setTimeout(
+          () => document.documentElement.classList.remove("art-loaded"),
+          320
+        );
+      }
     }
   }
   function privatePortrait(name, cls = "") {
@@ -12070,7 +12213,7 @@ ${suffix}`;
   }
   async function offerPasskey() {
     try {
-      const { data: keys, error } = await auth.passkey.list();
+      const { data: keys, error } = await boundedRead(auth.passkey.list());
       if (error || !Array.isArray(keys) || keys.length || ending || locked || !state || dlg.open)
         return;
       const offer = document.createElement("aside");
@@ -12092,7 +12235,7 @@ ${suffix}`;
     <div class="settings-context"><strong>\u05DE\u05E4\u05EA\u05D7\u05D5\u05EA \u05D4\u05D2\u05D9\u05E9\u05D4 \u05E9\u05DC ${esc(people[slot])}</strong>
       <p>\u05D0\u05E4\u05E9\u05E8 \u05DC\u05D4\u05D9\u05DB\u05E0\u05E1 \u05E2\u05DD <bdi>Face ID</bdi>, \u05D8\u05D1\u05D9\u05E2\u05EA \u05D0\u05E6\u05D1\u05E2 \u05D0\u05D5 \u05E7\u05D5\u05D3 \u05D4\u05DE\u05DB\u05E9\u05D9\u05E8. \u05D4\u05DB\u05E0\u05D9\u05E1\u05D4 \u05E2\u05DD Google \u05EA\u05DE\u05D9\u05D3 \u05D6\u05DE\u05D9\u05E0\u05D4.</p></div>
     <div class="setting-group">
-      <div id="key-list" aria-live="polite">\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD \u05DE\u05E4\u05EA\u05D7\u05D5\u05EA\u2026</div>
+      <div id="key-list" aria-live="polite">${loadingBlock("\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD \u05DE\u05E4\u05EA\u05D7\u05D5\u05EA\u2026", 1)}</div>
       ${supportsPasskeys() ? '<button type="button" class="setting-row" id="add-key" disabled><span class="setting-icon">' + icon("face-id", 21) + '</span><span class="setting-label">\u05D4\u05D5\u05E1\u05E4\u05EA \u05DE\u05E4\u05EA\u05D7 \u05D2\u05D9\u05E9\u05D4<small>\u05E8\u05E7 \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8 \u05D0\u05D9\u05E9\u05D9</small></span></button>' : '<p class="key-unavailable">\u05DC\u05D4\u05D5\u05E1\u05E4\u05EA \u05DE\u05E4\u05EA\u05D7 \u05D2\u05D9\u05E9\u05D4, \u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF \u05E9\u05EA\u05D5\u05DE\u05DA \u05D1\u05DE\u05E4\u05EA\u05D7\u05D5\u05EA \u05D2\u05D9\u05E9\u05D4.</p>'}
     </div>
     <div role="status" id="key-status">${esc(message)}</div>
@@ -12102,7 +12245,7 @@ ${suffix}`;
     const list = $("#key-list"), add = $("#add-key"), status = $("#key-status");
     const active = () => !ending && !locked && dlg.open && list.isConnected;
     try {
-      const { data: keys, error } = await auth.passkey.list();
+      const { data: keys, error } = await boundedRead(auth.passkey.list());
       if (!active()) return;
       if (error || !Array.isArray(keys)) throw Error();
       list.replaceChildren();
@@ -12211,7 +12354,7 @@ ${suffix}`;
       if (error || !login?.session) throw Error("denied");
       authenticated = true;
       lastActivity = Date.now();
-      const result = await readBudget();
+      const result = await withLoadingScreen(readBudget());
       slot = result.slot;
       remote = true;
       state = {
@@ -12223,6 +12366,7 @@ ${suffix}`;
       };
       lastGood = structuredClone(state);
       month = defaultMonth();
+      document.documentElement.classList.add("skeleton-art");
       if (!state.rev) welcome();
       else render();
       loadArtwork();
@@ -12268,36 +12412,42 @@ ${suffix}`;
   function editing() {
     return pending || locked || hasPlanDraft() || dlg.open || document.activeElement?.matches("input,select,textarea");
   }
-  async function refresh() {
-    if (!state || ending || checking || pending) return;
+  function refresh() {
+    if (!state || ending || pending) return;
     if (expired()) return leaveHousehold(true);
     if (document.hidden) return;
-    if (tab === "coupons" && !dlg.open) refreshWallet();
-    checking = true;
+    const wallet = tab === "coupons" && !dlg.open ? refreshWallet() : null;
+    budgetRead ??= refreshBudget().finally(() => {
+      budgetRead = null;
+    });
+    return wallet || budgetRead;
+  }
+  async function refreshBudget() {
     const known = state.rev;
     try {
-      const result = await readBudget(known);
+      const result = await boundedRead(readBudget(known));
       disconnected = false;
-      if (!state || ending || editing() || known !== state.rev || known === result.rev)
-        return;
+      if (!state || ending || editing() || known !== state.rev) return;
+      if (known === result.rev) return true;
       if (result.rev < known) throw Error("invalid");
       state.rev = result.rev;
       state.real = result.body.real;
       state.started = result.body.started;
       lastGood = structuredClone(state);
       if (state.mode === "real" && tab !== "coupons") render();
+      return true;
     } catch (e) {
       if (e.message === "denied") return leaveHousehold(true);
       disconnected = true;
+      return false;
     } finally {
-      checking = false;
       updateStatus();
     }
   }
   function saveStatus() {
     const warn = locked || disconnected;
     const text = locked ? "\u05D4\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD \u05DC\u05D0 \u05E0\u05E9\u05DE\u05E8\u05D5" : pending ? "\u05E9\u05D5\u05DE\u05E8\u2026" : disconnected ? "\u05D0\u05D9\u05DF \u05D7\u05D9\u05D1\u05D5\u05E8 \xB7 \u05DE\u05E0\u05E1\u05D9\u05DD \u05E9\u05D5\u05D1" : state.mode === "demo" ? "\u05D3\u05D5\u05D2\u05DE\u05D4 \u05D6\u05DE\u05E0\u05D9\u05EA" : "\u05D4\u05EA\u05E7\u05E6\u05D9\u05D1 \u05DE\u05E1\u05D5\u05E0\u05DB\u05E8\u05DF";
-    return `<span id="savestate" class="savestate ${warn ? "warn" : pending ? "busy" : "ok"}" role="status">${icon(warn ? "circle-alert" : pending ? "refresh-cw" : "circle-check", 16)}${text}</span>`;
+    return `<span id="savestate" class="savestate ${warn ? "warn" : pending ? "busy" : "ok"}" role="status">${pending && !warn ? spin : icon(warn ? "circle-alert" : "circle-check", 16)}${text}</span>`;
   }
   function updateStatus() {
     const el = $("#savestate");
@@ -12592,11 +12742,11 @@ ${suffix}`;
     <section aria-label="\u05D4\u05E2\u05D3\u05E4\u05D5\u05EA \u05D5\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD" class="setting-group">
       ${settingRow("salaries", "banknote", "\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E7\u05D1\u05D5\u05E2\u05D5\u05EA", hidden ? "\u2022\u2022\u2022\u2022" : money(sum(Object.values(salaryAt(month)), (v) => v)))}
       ${hosted ? passkeyRow() : ""}
-      <button type="button" class="setting-row" data-a="hide" role="switch" aria-checked="${hidden}">
+      <label class="setting-row">
         <span class="setting-icon">${icon("eye-off", 21)}</span>
         <span class="setting-label">\u05D4\u05E1\u05EA\u05E8\u05EA \u05E1\u05DB\u05D5\u05DE\u05D9\u05DD \u05D1\u05E1\u05E7\u05D9\u05E8\u05D4</span>
-        <span aria-hidden="true" class="switch ${hidden ? "on" : ""}"></span>
-      </button>
+        ${nativeToggle("hide", hidden)}
+      </label>
       ${settingRow("backup-settings", "database", "\u05D2\u05D9\u05D1\u05D5\u05D9 \u05D5\u05E9\u05D7\u05D6\u05D5\u05E8")}
     </section>
     <section aria-label="\u05E2\u05D6\u05E8\u05D4" class="setting-group">
@@ -12759,7 +12909,7 @@ ${suffix}`;
         hidden = !hidden;
         if (el.getAttribute("role") === "switch") {
           el.setAttribute("aria-checked", String(hidden));
-          el.querySelector(".switch").classList.toggle("on", hidden);
+          el.checked = hidden;
           const salaryValue = dlg.querySelector(
             '[data-a="salaries"] .setting-value'
           );
@@ -13024,15 +13174,17 @@ ${suffix}`;
       e.preventDefault();
   });
   function budgetOptions() {
-    const on = isAuto(), row = (a, ic, title, desc, tail = "") => `<button type="button" data-a="${a}" class="optrow"${a === "autoplan" ? ' role="switch" aria-checked="' + on + '"' : ""}><span class="opticon">${icon(ic, 22)}</span><span class="opttext"><strong>${title}</strong><small>${desc}</small></span>${tail}</button>`;
+    const on = isAuto(), row = (a, ic, title, desc) => {
+      const content = `<span class="opticon">${icon(ic, 22)}</span><span class="opttext"><strong>${title}</strong><small>${desc}</small></span>`;
+      return a === "autoplan" ? `<label class="optrow">${content}${nativeToggle(a, on)}</label>` : btn(a, content, "optrow");
+    };
     modal(
       "\u05D0\u05E4\u05E9\u05E8\u05D5\u05D9\u05D5\u05EA \u05EA\u05E7\u05E6\u05D9\u05D1",
       '<div class="optlist">' + row(
         "autoplan",
         "sparkles",
         "\u05EA\u05DB\u05E0\u05D5\u05DF \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9",
-        on ? "\u05D4\u05E1\u05DB\u05D5\u05DE\u05D9\u05DD \u05E9\u05DC " + label(month) + " \u05DE\u05DE\u05E9\u05D9\u05DB\u05D9\u05DD \u05DC\u05D1\u05D3 \u05DC\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05D1\u05D0\u05D9\u05DD, \u05E2\u05D3 \u05E9\u05EA\u05E9\u05E0\u05D5 \u05D7\u05D5\u05D3\u05E9 \u05DE\u05E1\u05D5\u05D9\u05DD." : "\u05DB\u05D1\u05D5\u05D9: " + label(month) + " \u05E2\u05D5\u05DE\u05D3 \u05D1\u05E4\u05E0\u05D9 \u05E2\u05E6\u05DE\u05D5 \u05D5\u05DC\u05D0 \u05DE\u05DE\u05E9\u05D9\u05DA \u05DC\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05D1\u05D0\u05D9\u05DD.",
-        '<span class="switch' + (on ? " on" : "") + '" aria-hidden="true"></span>'
+        on ? "\u05D4\u05E1\u05DB\u05D5\u05DE\u05D9\u05DD \u05E9\u05DC " + label(month) + " \u05DE\u05DE\u05E9\u05D9\u05DB\u05D9\u05DD \u05DC\u05D1\u05D3 \u05DC\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05D1\u05D0\u05D9\u05DD, \u05E2\u05D3 \u05E9\u05EA\u05E9\u05E0\u05D5 \u05D7\u05D5\u05D3\u05E9 \u05DE\u05E1\u05D5\u05D9\u05DD." : "\u05DB\u05D1\u05D5\u05D9: " + label(month) + " \u05E2\u05D5\u05DE\u05D3 \u05D1\u05E4\u05E0\u05D9 \u05E2\u05E6\u05DE\u05D5 \u05D5\u05DC\u05D0 \u05DE\u05DE\u05E9\u05D9\u05DA \u05DC\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05D1\u05D0\u05D9\u05DD."
       ) + row(
         "copy",
         "copy",
@@ -13148,53 +13300,127 @@ ${suffix}`;
   document.addEventListener("pointerup", releaseLens);
   document.addEventListener("pointercancel", releaseLens);
   {
-    let y0 = null, dy = 0, busy = false;
-    const ind = document.createElement("div");
-    ind.id = "ptr";
-    ind.setAttribute("aria-hidden", "true");
-    ind.innerHTML = '<span class="spin"></span>';
-    document.body.append(ind);
-    const set = (d) => {
-      ind.style.transform = `translate(-50%, ${d - 52}px) rotate(${d * 4}deg)`;
-      ind.style.opacity = Math.min(1, d / 50);
-      ind.classList.toggle("ready", d >= 70);
+    let resetPull = function() {
+      gesture = null;
+      surface.classList.remove("drag-refresh", "wait-refresh");
+      surface.style.removeProperty("--reveal");
+      indicator.className = "";
+      indicator.setAttribute("aria-hidden", "true");
+      indicator.style.removeProperty("--pull");
+      indicator.style.removeProperty("--progress");
+    }, cancelPull = function() {
+      if (!run && gesture) resetPull();
+    }, abandonPull = function() {
+      run = null;
+      resetPull();
+    }, blocked = function() {
+      return !state || locked || pending || walletBusy || dlg.open || hasPlanDraft() || document.hidden || temporary || document.activeElement?.matches(
+        "input:not([type=checkbox]),textarea,select,[contenteditable=true]"
+      );
     };
+    const indicator = document.createElement("div");
+    indicator.id = "ptr";
+    indicator.setAttribute("aria-hidden", "true");
+    indicator.innerHTML = spin;
+    document.body.append(indicator);
+    const surface = $("#app");
+    const threshold = 94;
+    let gesture = null, run = null;
     addEventListener(
       "touchstart",
       (e) => {
-        y0 = !busy && scrollY <= 0 && !dlg.open && e.touches.length === 1 && !e.target.closest("input,select,textarea") ? e.touches[0].clientY : null;
-        dy = 0;
+        if (run && run.tab !== tab) abandonPull();
+        if (run) return;
+        if (gesture) cancelPull();
+        if (blocked() || scrollY > 1 || e.touches.length !== 1 || (window.visualViewport?.scale ?? 1) > 1 || e.target.closest?.(
+          "input,select,textarea,[contenteditable],dialog,nav,.subnav,audio,video"
+        ))
+          return;
+        const t = e.touches[0];
+        gesture = {
+          x: t.clientX,
+          y: t.clientY,
+          id: t.identifier,
+          tab,
+          pulled: false,
+          ready: false
+        };
       },
       { passive: true }
     );
     addEventListener(
       "touchmove",
       (e) => {
-        if (y0 === null) return;
-        if (scrollY > 0) {
-          y0 = null;
-          return set(0);
+        if (!gesture) return;
+        const t = e.touches[0];
+        if (e.touches.length !== 1 || t.identifier !== gesture.id || scrollY > 1 || gesture.tab !== tab || blocked())
+          return cancelPull();
+        const dx = Math.abs(t.clientX - gesture.x), dy = t.clientY - gesture.y;
+        if (!gesture.pulled) {
+          if (Math.max(dx, Math.abs(dy)) < 6) return;
+          if (dy <= dx * 1.2) return cancelPull();
+          gesture.pulled = true;
+          indicator.classList.add("pulling");
+          surface.classList.add("drag-refresh");
         }
-        dy = Math.max(0, (e.touches[0].clientY - y0) * 0.5);
-        ind.style.transition = "none";
-        set(Math.min(dy, 90));
+        if (e.cancelable) e.preventDefault();
+        const progress = Math.max(0, dy / threshold);
+        const distance = Math.min(74, 52 * progress);
+        surface.style.setProperty("--reveal", Math.max(0, distance - 8) + "px");
+        indicator.style.setProperty("--pull", distance + "px");
+        indicator.style.setProperty("--progress", Math.min(1, progress * 1.5));
+        gesture.ready = progress >= 1;
+        indicator.classList.toggle("ready", gesture.ready);
+        if (gesture.ready && !gesture.ticked) {
+          gesture.ticked = true;
+          haptic(e, 12);
+        }
+      },
+      { passive: false }
+    );
+    addEventListener(
+      "touchend",
+      async (e) => {
+        if (!gesture) return;
+        if (!gesture.pulled) {
+          gesture = null;
+          return;
+        }
+        if (!gesture.ready || e.touches.length || blocked() || scrollY > 1 || gesture.tab !== tab)
+          return cancelPull();
+        const current = gesture;
+        gesture = null;
+        run = current;
+        surface.classList.replace("drag-refresh", "wait-refresh");
+        indicator.className = "busy";
+        indicator.setAttribute("role", "status");
+        indicator.setAttribute("aria-label", "\u05DE\u05E8\u05E2\u05E0\u05E0\u05D9\u05DD\u2026");
+        indicator.removeAttribute("aria-hidden");
+        try {
+          const [ok] = await Promise.all([
+            refresh(true),
+            new Promise((resolve) => setTimeout(resolve, 420))
+          ]);
+          if (ok === false && run === current && state && tab === current.tab && !dlg.open)
+            toast("\u05D4\u05E8\u05E2\u05E0\u05D5\u05DF \u05DC\u05D0 \u05D4\u05E6\u05DC\u05D9\u05D7. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1.");
+        } finally {
+          if (run === current) abandonPull();
+        }
       },
       { passive: true }
     );
-    addEventListener("touchend", () => {
-      if (y0 === null) return;
-      y0 = null;
-      ind.style.transition = "";
-      if (dy >= 70 && hosted && state && !locked) {
-        refresh();
-      } else if (dy >= 70 && !pending && !locked) {
-        busy = true;
-        ind.classList.add("busy");
-        ind.style.transform = "translate(-50%, 14px)";
-        ind.style.opacity = 1;
-        setTimeout(() => location.reload(), 450);
-      } else set(0);
-      dy = 0;
+    addEventListener("touchcancel", cancelPull, { passive: true });
+    addEventListener("blur", cancelPull);
+    addEventListener(
+      "scroll",
+      () => {
+        if (gesture && scrollY > 1) cancelPull();
+      },
+      { passive: true }
+    );
+    addEventListener("pagehide", abandonPull);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) abandonPull();
     });
   }
 })();
