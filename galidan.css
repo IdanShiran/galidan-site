@@ -4448,11 +4448,18 @@ body {
 #app.wait-refresh {
   top: calc(44px + env(safe-area-inset-top, 0px) / 2);
 }
-.tap-feedback {
-  position: fixed;
-  inset: -100px auto auto -100px;
+button:has(> galidan-tap) {
+  position: relative;
+}
+galidan-tap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  clip-path: inset(0 round 999px);
+}
+button:is(:disabled, [aria-disabled='true'], .active, .current) > galidan-tap {
   pointer-events: none;
-  opacity: 0;
 }
 #ptr {
   position: fixed;
@@ -4494,7 +4501,30 @@ body {
   animation: none;
 }
 #ptr.ready rect {
-  opacity: 0.8;
+  opacity: 1;
+}
+#ptr.ready {
+  box-shadow:
+    0 0 0 3px #43987838,
+    0 3px 12px #34304417;
+}
+body:has(.wallet) #ptr.ready {
+  box-shadow:
+    0 0 0 3px #9363bf38,
+    0 3px 12px #34304417;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #ptr.ready .spin {
+    animation: pull-tick 250ms ease-out;
+  }
+  @keyframes pull-tick {
+    45% {
+      scale: 1.24;
+    }
+    100% {
+      scale: 1;
+    }
+  }
 }
 
 /* Labels keep the whole row tappable. iOS draws its own switch and plays

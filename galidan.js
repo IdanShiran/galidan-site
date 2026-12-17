@@ -8572,35 +8572,53 @@ ${suffix}`;
   }
   var supportsSwitch = "switch" in document.createElement("input");
   if (supportsSwitch) document.documentElement.classList.add("system-switches");
+  var directSwitchTap = supportsSwitch && navigator.maxTouchPoints > 0 && typeof navigator.vibrate !== "function" && Boolean(window.customElements);
+  if (directSwitchTap) {
+    customElements.define(
+      "galidan-tap",
+      class extends HTMLElement {
+        constructor() {
+          super();
+          const input = document.createElement("input");
+          input.type = "checkbox";
+          input.setAttribute("switch", "");
+          input.tabIndex = -1;
+          input.setAttribute("aria-hidden", "true");
+          input.style.cssText = "position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;appearance:auto;cursor:pointer";
+          this.attachShadow({ mode: "open" }).append(input);
+          let start = null, cancelled = false;
+          const track = (e) => {
+            const t = e.touches[0];
+            if (e.type === "touchstart" && e.touches.length === 1) {
+              start = t;
+              cancelled = false;
+            } else if (!start || e.touches.length !== 1 || e.type === "touchcancel" || t.identifier !== start.identifier || Math.hypot(t.clientX - start.clientX, t.clientY - start.clientY) >= 9) {
+              cancelled = true;
+            }
+          };
+          for (const type of ["touchstart", "touchmove", "touchcancel"])
+            input.addEventListener(type, track, { passive: true });
+          input.addEventListener("click", (e) => {
+            if (cancelled || !this.closest("button:enabled") || !this.isConnected) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          });
+        }
+      }
+    );
+  }
+  function tapSurface(action, cls) {
+    if (!directSwitchTap) return "";
+    return /^(tab:|walletTab:)/.test(action) && ["", "active", "current"].includes(cls) || ["help", "close"].includes(action) && cls.startsWith("ib ") || ["financeHome", "walletHome", "next", "prev", "month"].includes(action) || /(^| )(quick|spaces-toggle|duo)( |$)/.test(cls) ? '<galidan-tap aria-hidden="true"></galidan-tap>' : "";
+  }
   var lastHaptic = -Infinity;
   function haptic(event, duration = 8) {
-    if (!event.isTrusted || document.hidden || performance.now() - lastHaptic < 80)
+    if (typeof navigator.vibrate !== "function" || !event.isTrusted || document.hidden || performance.now() - lastHaptic < 80)
       return;
     lastHaptic = performance.now();
     try {
-      if (typeof navigator.vibrate === "function") {
-        navigator.vibrate(duration);
-        return;
-      }
-      if (!supportsSwitch || !navigator.maxTouchPoints || event.target.matches?.("input[switch]"))
-        return;
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.setAttribute("switch", "");
-      input.tabIndex = -1;
-      const label2 = document.createElement("label");
-      label2.className = "tap-feedback";
-      label2.setAttribute("aria-hidden", "true");
-      label2.append(input);
-      for (const type of ["click", "input", "change"])
-        label2.addEventListener(type, (e) => e.stopPropagation());
-      const root = document.querySelector("dialog[open]") || document.body;
-      root.append(label2);
-      try {
-        label2.click();
-      } finally {
-        label2.remove();
-      }
+      navigator.vibrate(duration);
     } catch {
     }
   }
@@ -10162,10 +10180,10 @@ ${suffix}`;
  </svg>`;
   }
   var spaceBrand = (name) => btn(
-    name === "finance" ? "tab:home" : "walletHome",
+    name === "finance" ? "financeHome" : "walletHome",
     spaceIcon(name) + '<strong dir="ltr">' + (name === "finance" ? "Finance" : "Coupons") + "</strong>",
     "brand space-brand",
-    name === "finance" ? "Finance" : "Coupons"
+    name === "finance" ? "Finance \xB7 \u05E8\u05E2\u05E0\u05D5\u05DF \u05D5\u05D7\u05D6\u05E8\u05D4 \u05DC\u05D1\u05D9\u05EA \u05D1\u05D7\u05D5\u05D3\u05E9 \u05D4\u05E0\u05D5\u05DB\u05D7\u05D9" : "Coupons \xB7 \u05E8\u05E2\u05E0\u05D5\u05DF \u05D5\u05D7\u05D6\u05E8\u05D4 \u05DC\u05D6\u05DE\u05D9\u05E0\u05D9\u05DD"
   );
   var spaceLauncher = () => btn(
     "spaces",
@@ -10226,20 +10244,14 @@ ${suffix}`;
       ${hosted ? btn("logout", icon("log-out", 18) + "\u05D9\u05E6\u05D9\u05D0\u05D4 \u05DE\u05D4\u05D7\u05E9\u05D1\u05D5\u05DF", "settings-logout") : ""}</div>`
         );
         break;
-      case "walletHome":
-        walletTab = "available";
-        walletOwner = "all";
-        walletFind = "";
-        renderWallet();
-        window.scrollTo(0, 0);
-        refreshWallet(true);
-        break;
       case "walletTab":
         walletTab = k;
         paintWallet();
         window.scrollTo(0, 0);
         break;
       case "walletReload": {
+        if (walletBusy) break;
+        resetRefreshView();
         const button = $('footer [data-a="walletReload"]');
         if (button && !button.disabled) {
           const original = button.innerHTML;
@@ -10848,7 +10860,7 @@ ${suffix}`;
     $("#wallet-cancel").onclick = () => voucherDetail(x);
   }
   var icon = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[n] || ""}</svg>`;
-  var btn = (action, body, cls = "", title = "") => `<button type="button" data-a="${action}" class="${cls}" ${title ? 'aria-label="' + esc(title) + '" title="' + esc(title) + '"' : ""}>${body}</button>`;
+  var btn = (action, body, cls = "", title = "") => `<button type="button" data-a="${action}" class="${cls}" ${title ? 'aria-label="' + esc(title) + '" title="' + esc(title) + '"' : ""}>${body}${tapSurface(action, cls)}</button>`;
   var ib = (a, n, t, cls = "") => btn(a, icon(n), "ib " + cls, t);
   var val = (n, cl = "") => `<bdi dir="ltr" class="num ${cl}" ${hidden ? "" : "data-amount=" + n}>${hidden ? "\u2022\u2022\u2022\u2022" : money(n)}</bdi>`;
   var opt = (v, n, s) => `<option value="${esc(v)}" ${s == v ? "selected" : ""}>${esc(n)}</option>`;
@@ -12574,6 +12586,21 @@ ${suffix}`;
     render();
     window.scrollTo(0, 0);
   }
+  function resetRefreshView() {
+    now = today().slice(0, 7);
+    if (tab === "coupons") {
+      walletTab = "available";
+      walletOwner = "all";
+      walletFind = "";
+      $("#wallet-query").value = "";
+      $("#wallet-owner").value = "all";
+      paintWallet();
+      window.scrollTo(0, 0);
+    } else {
+      month = now;
+      go("home");
+    }
+  }
   function setMonth(m) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return;
     throughDay = 31;
@@ -12844,6 +12871,10 @@ ${suffix}`;
       };
       $("#keep-plan").onclick = () => resume(true);
       $("#discard-plan").onclick = () => resume(false);
+      return;
+    }
+    if (a === "financeHome" || a === "walletHome") {
+      refreshFromBrand();
       return;
     }
     if (walletAction(a, k)) return;
@@ -13299,6 +13330,7 @@ ${suffix}`;
   }
   document.addEventListener("pointerup", releaseLens);
   document.addEventListener("pointercancel", releaseLens);
+  var refreshFromBrand;
   {
     let resetPull = function() {
       gesture = null;
@@ -13326,6 +13358,32 @@ ${suffix}`;
     const surface = $("#app");
     const threshold = 94;
     let gesture = null, run = null;
+    refreshFromBrand = () => {
+      if (!run && !blocked()) return runRefresh();
+    };
+    async function runRefresh() {
+      const current = { tab };
+      gesture = null;
+      run = current;
+      surface.classList.remove("drag-refresh");
+      surface.classList.add("wait-refresh");
+      indicator.className = "busy";
+      indicator.setAttribute("role", "status");
+      indicator.setAttribute("aria-label", "\u05DE\u05E8\u05E2\u05E0\u05E0\u05D9\u05DD\u2026");
+      indicator.removeAttribute("aria-hidden");
+      try {
+        resetRefreshView();
+        current.tab = tab;
+        const [ok] = await Promise.all([
+          refresh(true),
+          new Promise((resolve) => setTimeout(resolve, 420))
+        ]);
+        if (ok === false && run === current && state && tab === current.tab && !dlg.open)
+          toast("\u05D4\u05E8\u05E2\u05E0\u05D5\u05DF \u05DC\u05D0 \u05D4\u05E6\u05DC\u05D9\u05D7. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1.");
+      } finally {
+        if (run === current) abandonPull();
+      }
+    }
     addEventListener(
       "touchstart",
       (e) => {
@@ -13388,24 +13446,7 @@ ${suffix}`;
         }
         if (!gesture.ready || e.touches.length || blocked() || scrollY > 1 || gesture.tab !== tab)
           return cancelPull();
-        const current = gesture;
-        gesture = null;
-        run = current;
-        surface.classList.replace("drag-refresh", "wait-refresh");
-        indicator.className = "busy";
-        indicator.setAttribute("role", "status");
-        indicator.setAttribute("aria-label", "\u05DE\u05E8\u05E2\u05E0\u05E0\u05D9\u05DD\u2026");
-        indicator.removeAttribute("aria-hidden");
-        try {
-          const [ok] = await Promise.all([
-            refresh(true),
-            new Promise((resolve) => setTimeout(resolve, 420))
-          ]);
-          if (ok === false && run === current && state && tab === current.tab && !dlg.open)
-            toast("\u05D4\u05E8\u05E2\u05E0\u05D5\u05DF \u05DC\u05D0 \u05D4\u05E6\u05DC\u05D9\u05D7. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1.");
-        } finally {
-          if (run === current) abandonPull();
-        }
+        return runRefresh();
       },
       { passive: true }
     );
