@@ -11484,18 +11484,17 @@ ${suffix}`;
   }
   var saved = (k) => cat(k).opening + sum(data().rows.filter((r) => r.cat === k && r.date.slice(0, 7) <= month));
   function goalCard(c) {
-    const v = saved(c.key), pct = c.goal ? Math.round(100 * v / c.goal) : 0;
+    const v = saved(c.key), capped = c.goal > 0, progress = capped ? Math.max(0, 100 * v / c.goal) : 0, fill = Math.min(progress, 100), percent = Math.round(progress) + "% \u05DE\u05D4\u05D9\u05E2\u05D3";
     return `<div class="goal" style="--c:${goalColor(c)}">
     <div class="between">
       <h3><span class="goal-badge">${icon(c.icon, 21)}</span>${esc(c.name)}</h3>
-      <div class="goal-actions">
-        ${ib("cat:" + c.key, "pencil", "\u05E2\u05E8\u05D9\u05DB\u05EA " + c.name)}
-        ${ib("removeGoal:" + c.key, "trash-2", "\u05D4\u05E1\u05E8\u05EA " + c.name)}
-      </div>
+      ${ib("cat:" + c.key, "pencil", "\u05E2\u05E8\u05D9\u05DB\u05EA " + c.name, "goal-edit")}
     </div>
-    <div class="between">${val(v)}<small>${c.goal ? "\u05DE\u05EA\u05D5\u05DA " + val(c.goal) : "\u05DC\u05DC\u05D0 \u05EA\u05E7\u05E8\u05D4"}</small></div>
-    <div class="track"><i style="width:${Math.min(Math.max(pct, 0), 100)}%"></i></div>
-    <div class="between"><small>${c.goal ? pct + "% \u05DE\u05D4\u05D9\u05E2\u05D3" : ""}</small>${btn("actual:" + c.key, "\u05D4\u05E4\u05E7\u05D3\u05D5\u05EA \u05D5\u05DE\u05E9\u05D9\u05DB\u05D5\u05EA", "link")}</div>
+    <div class="between">${val(v)}<small>${capped ? "\u05DE\u05EA\u05D5\u05DA " + val(c.goal) : "\u05DC\u05DC\u05D0 \u05EA\u05E7\u05E8\u05D4"}</small></div>
+    ${capped ? `<div class="track goal-progress" role="progressbar" aria-label="${esc(c.name)}" aria-valuenow="${fill.toFixed(2)}" aria-valuetext="${percent}">
+      <i style="width:${fill}%">${fill > 0 ? '<span class="goal-particles" aria-hidden="true"></span>' : ""}</i>
+    </div>` : ""}
+    <div class="between goal-footer">${capped ? "<small>" + percent + "</small>" : ""}${btn("actual:" + c.key, "\u05D4\u05E4\u05E7\u05D3\u05D5\u05EA \u05D5\u05DE\u05E9\u05D9\u05DB\u05D5\u05EA", "link")}</div>
   </div>`;
   }
   function removedGoalsPanel(list) {

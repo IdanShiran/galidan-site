@@ -478,17 +478,20 @@ em {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.goal-actions {
-  display: flex;
+.goal .goal-edit {
   flex: none;
+  width: 44px;
+  height: 44px;
   color: var(--sub);
 }
-.goal-actions .ib {
-  width: 42px;
-  height: 44px;
-}
-.goal-actions svg {
+.goal-edit svg {
   width: 18px;
+}
+.goal-footer {
+  margin-top: 12px;
+}
+.goal-footer .link {
+  margin-inline-start: auto;
 }
 .goal-badge {
   flex: none;
@@ -634,6 +637,64 @@ em {
   display: block;
   height: 100%;
   border-radius: inherit;
+}
+.goal-progress {
+  overflow: visible;
+  background: color-mix(in srgb, var(--c) 9%, #f2f3f6);
+  box-shadow: inset 0 1px 2px #151c3210;
+  /* Keep the sparkle inside the bar's width, even at 100%. */
+  clip-path: inset(-11px 0);
+}
+.goal-progress i {
+  position: relative;
+  background: linear-gradient(to left, var(--c), color-mix(in srgb, var(--c) 76%, white));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .goal-particles {
+    display: block;
+    height: 100%;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  /* A trail of tiny lights travels toward the leading edge of the RTL fill. */
+  .goal-particles::before {
+    content: "";
+    display: block;
+    height: 100%;
+    background:
+      radial-gradient(circle at 97% 50%, #fff 1.4px, transparent 1.8px),
+      radial-gradient(circle at 91% 30%, #fffc 1px, transparent 1.4px),
+      radial-gradient(circle at 84% 65%, #fff9 1px, transparent 1.4px);
+    animation: goal-trail 3.8s ease-in-out infinite;
+  }
+  .goal-progress i:has(.goal-particles)::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 1px;
+    top: 0;
+    width: 8px;
+    height: 8px;
+    background: var(--c);
+    clip-path: polygon(37% 0,63% 0,63% 25%,75% 25%,75% 37%,100% 37%,100% 63%,75% 63%,75% 75%,63% 75%,63% 100%,37% 100%,37% 75%,25% 75%,25% 63%,0 63%,0 37%,25% 37%,25% 25%,37% 25%);
+    animation: goal-spark 3.8s ease-out infinite;
+  }
+  .goal:nth-child(3n+2) { --spark-delay: -1.3s }
+  .goal:nth-child(3n+3) { --spark-delay: -2.6s }
+  .goal .goal-particles::before, .goal .goal-progress i::after {
+    animation-delay: var(--spark-delay, 0s);
+  }
+  @keyframes goal-trail {
+    0%, 72%, 100% { opacity: 0 }
+    0% { transform: translateX(18%) }
+    22%, 58% { opacity: .85 }
+    72%, 100% { transform: translateX(-98%) }
+  }
+  @keyframes goal-spark {
+    0%, 56% { opacity: 0; transform: scale(.3) }
+    69% { opacity: .85; transform: translateY(-7px) scale(1) }
+    89%, 100% { opacity: 0; transform: translateY(-11px) scale(.5) }
+  }
 }
 footer {
   justify-content: center;
