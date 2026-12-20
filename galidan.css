@@ -474,8 +474,139 @@ em {
     #fff
   );
 }
-.goal h3 svg {
+.goal h3, .removed-goals h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.goal-actions {
+  display: flex;
+  flex: none;
+  color: var(--sub);
+}
+.goal-actions .ib {
+  width: 42px;
+  height: 44px;
+}
+.goal-actions svg {
+  width: 18px;
+}
+.goal-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--c) 13%, white);
+  box-shadow: inset 0 1px 1px #ffffffc9;
+}
+.goal-badge, .cname .goal-mark svg {
   color: var(--c);
+}
+.removed-goals {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--edge);
+}
+.removed-goals summary, .goal-defaults summary {
+  cursor: pointer;
+  color: var(--action);
+  font-size: .94rem;
+  font-weight: 600;
+  padding-block: 10px;
+}
+.removed-goals .between {
+  padding-block: 5px;
+}
+.removed-goals .link, .goal-remove {
+  min-height: 44px;
+  flex: none;
+}
+.past-savings {
+  color: var(--sub);
+}
+.goal-style {
+  display: grid;
+  gap: 12px;
+}
+.goal-name {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+}
+.goal-name .goal-badge {
+  width: var(--field-height);
+  height: var(--field-height);
+}
+.goal-options {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.goal-options legend {
+  font-size: .91rem;
+  font-weight: 550;
+  padding: 0 0 6px;
+}
+.goal-options > div {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0,1fr));
+  gap: 6px;
+}
+.goal-options label {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 44px;
+}
+.goal-options input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.goal-options span {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--wash);
+  color: var(--action);
+  transition: background .16s, color .16s, box-shadow .16s;
+}
+.goal-options input:checked + span:not(.goal-swatch) {
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 11%, white);
+  box-shadow: inset 0 0 0 2px var(--c);
+}
+.goal-options .goal-swatch {
+  height: 32px;
+  width: 32px;
+  border-radius: 50%;
+  color: white;
+  background: var(--swatch);
+}
+.goal-options input:checked + .goal-swatch {
+  box-shadow: 0 0 0 3px white, 0 0 0 5px var(--swatch);
+}
+.goal-options input:not(:checked) + .goal-swatch svg {
+  visibility: hidden;
+}
+.goal-options input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.goal-options input:focus-visible + .goal-swatch {
+  outline-offset: 6px;
+}
+.goal-defaults .fields {
+  margin-top: 5px;
 }
 .goal > .between:nth-child(2) {
   margin-top: 15px;
@@ -1142,7 +1273,7 @@ summary {
   .btable {
     padding: 15px 11px;
   }
-  .brow svg {
+  .brow svg, .brow .goal-mark {
     display: none;
   }
   .brow input {

@@ -8300,6 +8300,37 @@ ${suffix}`;
     other: "\u05D0\u05D7\u05E8"
   };
   var expense = (c) => ["fixed", "variable", "debt"].includes(c.type);
+  var goalIcons = {
+    target: "\u05DE\u05D8\u05E8\u05D4",
+    house: "\u05D1\u05D9\u05EA",
+    plane: "\u05D7\u05D5\u05E4\u05E9\u05D4",
+    car: "\u05E8\u05DB\u05D1",
+    "shield-check": "\u05D1\u05D9\u05D8\u05D7\u05D5\u05DF",
+    gift: "\u05DE\u05EA\u05E0\u05D4",
+    heart: "\u05DC\u05D1",
+    "paw-print": "\u05D7\u05D9\u05D5\u05EA \u05DE\u05D7\u05DE\u05D3",
+    "graduation-cap": "\u05DC\u05D9\u05DE\u05D5\u05D3\u05D9\u05DD",
+    sprout: "\u05E6\u05DE\u05D9\u05D7\u05D4",
+    "piggy-bank": "\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF",
+    "landmark": "\u05D1\u05E0\u05E7"
+  };
+  var goalColors = {
+    mint: ["\u05D8\u05D5\u05E8\u05E7\u05D9\u05D6", "#128977"],
+    iris: ["\u05D0\u05D9\u05E0\u05D3\u05D9\u05D2\u05D5", "#586bd1"],
+    honey: ["\u05DB\u05EA\u05D5\u05DD", "#c77521"],
+    lilac: ["\u05E1\u05D2\u05D5\u05DC", "#9261cc"],
+    sky: ["\u05DB\u05D7\u05D5\u05DC", "#2982bc"],
+    rose: ["\u05D5\u05E8\u05D5\u05D3", "#d55272"]
+  };
+  function goalColorKey(c) {
+    if (c?.goalColor) return c.goalColor;
+    const goals2 = data().cats.filter((g) => g.type === "save");
+    const colors = Object.keys(goalColors);
+    return colors[(c ? goals2.indexOf(c) : goals2.length) % colors.length] ?? "mint";
+  }
+  var goalColor = (c) => goalColors[goalColorKey(c)][1];
+  var removedGoal = (c, m = month) => c.type === "save" && !!c.archivedFrom && c.archivedFrom <= m;
+  var activeGoals = (m = month) => data().cats.filter((c) => c.type === "save" && !removedGoal(c, m));
   function fresh(demo = false) {
     let cats = base.map(
       ([
@@ -8484,17 +8515,22 @@ ${suffix}`;
     );
   }
   var isAuto = (m = month) => !data().manual?.[m];
-  var plan = (m = month) => {
+  var storedPlan = (m = month) => {
     const d = data();
-    if (!isAuto(m)) return { ...d.plans[m], ...salaryAt(m) };
     const out = {};
-    for (const k of Object.keys(d.plans).sort())
-      if (k <= m && (k === m || isAuto(k))) Object.assign(out, d.plans[k]);
+    if (!isAuto(m)) Object.assign(out, d.plans[m]);
+    else for (const k of Object.keys(d.plans).sort())
+      if (k <= m && isAuto(k)) Object.assign(out, d.plans[k]);
     return { ...out, ...salaryAt(m) };
+  };
+  var plan = (m = month) => {
+    const out = storedPlan(m);
+    for (const c of data().cats) if (removedGoal(c, m)) delete out[c.key];
+    return out;
   };
   var setPlan = (k, c, m = month) => {
     const d = data();
-    d.plans[m] = { ...isAuto(m) ? d.plans[m] : plan(m), [k]: c };
+    d.plans[m] = { ...isAuto(m) ? d.plans[m] : storedPlan(m), [k]: c };
   };
   var fmtAmount = (raw) => {
     const neg = /^\s*-/.test(raw) ? "-" : "";
@@ -8522,7 +8558,7 @@ ${suffix}`;
     try {
       let keys = new Set(x.cats.map((c) => c.key));
       return (x.billingDay === void 0 || validDay(x.billingDay)) && (x.rentTransfer === void 0 || amt(x.rentTransfer.amount) && x.rentTransfer.amount > 0 && Number.isInteger(x.rentTransfer.day) && x.rentTransfer.day >= 1 && x.rentTransfer.day <= 31) && keys.size === x.cats.length && base.every((b) => keys.has(b[0])) && x.cats.every(
-        (c) => key(c.key) && safe(c.name) && Object.hasOwn(types, c.type) && Object.hasOwn(icons, c.icon) && amt(c.goal) && amt(c.opening) && who(c) && (!c.segment || Object.hasOwn(segments, c.segment))
+        (c) => key(c.key) && safe(c.name) && Object.hasOwn(types, c.type) && Object.hasOwn(icons, c.icon) && (c.goalColor === void 0 || c.type === "save" && typeof c.goalColor === "string" && Object.hasOwn(goalColors, c.goalColor)) && (c.archivedFrom === void 0 || c.type === "save" && typeof c.archivedFrom === "string" && ym(c.archivedFrom)) && amt(c.goal) && amt(c.opening) && who(c) && (!c.segment || Object.hasOwn(segments, c.segment))
       ) && new Set(x.rows.map((r) => r.id)).size === x.rows.length && x.rows.every(
         (r) => keys.has(r.cat) && key(r.id) && safe(r.name) && (r.sourceKey === void 0 || safe(r.sourceKey)) && (r.maxDay === void 0 || validDay(r.maxDay)) && (r.batchKey === void 0 || safe(r.batchKey) && !!r.maxDay && !!r.billed) && (r.billed === void 0 || typeof r.billed === "string" && ym(r.billed.slice(0, 7)) && new Date(r.billed).toISOString().slice(0, 10) === r.billed) && (r.installment === void 0 || r.installment === true && !!r.billed && !!r.maxDay) && amt(r.amount) && who(r) && ym(r.date.slice(0, 7)) && new Date(r.date).toISOString().slice(0, 10) === r.date
       ) && (x.salaries === void 0 || x.salaries && typeof x.salaries === "object" && !Array.isArray(x.salaries) && Object.entries(x.salaries).every(
@@ -8906,9 +8942,9 @@ ${suffix}`;
     let n = Number(s.replace(/[()+,-]/g, ""));
     return cents(n) * (/[-(]/.test(s) ? -1 : 1);
   }
-  function guess(name) {
+  function guess(name, useRule = true) {
     let s = norm(name);
-    if (Object.hasOwn(data().rules, s)) return data().rules[s];
+    if (useRule && Object.hasOwn(data().rules, s)) return data().rules[s];
     const rules = {
       market: /סופרמרקט|שופרסל|רמי לוי|יוחננוף|אושר עד|חצי חינם|ויקטורי|קרפור|סופר סל|טיב טעם|market/,
       food: /מסעד|קפה|וולט|wolt|תן ביס|פיצה|בורגר|סושי|קונדיטור|ארומה|coffee|cafe/,
@@ -9673,7 +9709,10 @@ ${suffix}`;
       $("#again").onclick = () => importer(mode);
       return;
     }
-    const drafts = items.map((x) => ({ ...x }));
+    const drafts = items.map((x) => {
+      const goal = cat(x.cat);
+      return goal && removedGoal(goal, statementMonth(x)) ? { ...x, cat: guess(x.name, false) } : { ...x };
+    });
     const initialDay = billingDay();
     const initialRows = new Set(data().rows.map((r) => r.id));
     const sourceFlags = new Map(
@@ -9870,7 +9909,7 @@ ${suffix}`;
     function editDraft(x, scroll) {
       const opts = catopts(
         x.cat,
-        data().cats.filter((c) => !isSalary(c.key))
+        data().cats.filter((c) => !isSalary(c.key) && !removedGoal(c, statementMonth(x)))
       );
       form(
         "\u05E2\u05E8\u05D9\u05DB\u05EA \u05E2\u05E1\u05E7\u05D4",
@@ -9893,6 +9932,10 @@ ${suffix}`;
             cat: f.category,
             person: +f.person
           };
+          if (removedGoal(cat(updated.cat), statementMonth({ ...x, ...updated }))) {
+            $("#edit-tip").textContent = "\u05D4\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF \u05D4\u05D5\u05E1\u05E8 \u05D1\u05D7\u05D5\u05D3\u05E9 \u05D4\u05D6\u05D4. \u05D1\u05D7\u05E8\u05D5 \u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4 \u05D0\u05D7\u05E8\u05EA.";
+            return;
+          }
           const changed = duplicateKey(x) !== duplicateKey(updated) || x.cat !== updated.cat;
           Object.assign(x, updated);
           if (changed) recheck(x);
@@ -11196,7 +11239,7 @@ ${suffix}`;
   var val = (n, cl = "") => `<bdi dir="ltr" class="num ${cl}" ${hidden ? "" : "data-amount=" + n}>${hidden ? "\u2022\u2022\u2022\u2022" : money(n)}</bdi>`;
   var opt = (v, n, s) => `<option value="${esc(v)}" ${s == v ? "selected" : ""}>${esc(n)}</option>`;
   var options = (arr, s) => arr.map((n, i) => opt(i, n, s)).join("");
-  var catopts = (k, arr = data().cats) => Object.keys(groups).map((t) => {
+  var catopts = (k, arr = data().cats.filter((c) => !removedGoal(c) || c.key === k || data().rows.some((r) => r.cat === c.key))) => Object.keys(groups).map((t) => {
     let cs = arr.filter((c) => c.type === t);
     return cs.length ? `<optgroup label="${groups[t]}">${cs.map((c) => opt(c.key, c.name, k)).join("")}</optgroup>` : "";
   }).join("");
@@ -11375,7 +11418,7 @@ ${suffix}`;
         \u05E9\u05D5\u05E4\u05E8\u05E1\u05DC: '<em class="shop">\u05E9</em>',
         \u05E4\u05D6: '<em class="paz">\u05E4\u05D6</em>'
       };
-      let logo = Object.hasOwn(logos, r.name.toLowerCase()) ? logos[r.name.toLowerCase()] : `<em style="--c:${isIn ? "#119d7b" : c.type === "save" ? "#9367da" : palette[c.name.length % 6]}">${icon(c.icon, 22)}</em>`;
+      let logo = c.type === "save" ? `<em style="--c:${goalColor(c)}">${icon(c.icon, 22)}</em>` : Object.hasOwn(logos, r.name.toLowerCase()) ? logos[r.name.toLowerCase()] : `<em style="--c:${isIn ? "#119d7b" : c.type === "save" ? "#9367da" : palette[c.name.length % 6]}">${icon(c.icon, 22)}</em>`;
       return btn(
         isSalary(r.cat) ? "salaries:" + r.date.slice(0, 7) : "edit:" + r.id,
         `${logo}<span class="desc"><strong dir="auto">${esc(r.name)}</strong><small>${esc(c.name === r.name ? types[c.type] : c.name)} \xB7 ${people[r.person]}${r.maxDay ? r.installment ? " \xB7 \u05EA\u05E9\u05DC\u05D5\u05DD MAX" : " \xB7 MAX" : ""}</small></span><span class="cost"><bdi dir="ltr" class="num ${v > 0 ? "green" : c.type === "save" ? "purple" : ""}">${hidden ? "\u2022\u2022\u2022\u2022" : (v > 0 ? "+" : "\u2212") + money(Math.abs(v))}</bdi><small>${dateText}</small></span>`,
@@ -11405,11 +11448,12 @@ ${suffix}`;
       '<span class="pay-title">' + icon("banknote", 21) + '\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E7\u05D1\u05D5\u05E2\u05D5\u05EA</span><span class="pay-value">' + val(p.i + p.g) + icon("pencil", 16) + "</span>",
       "card salary-card"
     ) + budgetBar() + Object.keys(groups).map((g) => {
-      let list = data().cats.filter((c) => c.type === g && !isSalary(c.key)), good = expense(list[0]), s = sum(list, (c) => p[c.key] || 0), u = sum(list, (c) => actual(c.key));
+      const past = g === "save" ? rows().filter((r) => removedGoal(cat(r.cat))) : [];
+      const list = data().cats.filter((c) => c.type === g && !isSalary(c.key) && !removedGoal(c)), good = expense({ type: g }), s = sum(list, (c) => p[c.key] || 0), u = sum(list, (c) => actual(c.key)) + sum(past);
       return `<details class="card btable fold"><summary><span class="gname"><span class="gicon">${icon({ income: "trending-up", fixed: "house", variable: "shopping-cart", debt: "credit-card", save: "piggy-bank" }[g] || "tag", 19)}</span>${g === "income" ? "\u05D4\u05DB\u05E0\u05E1\u05D5\u05EA \u05E0\u05D5\u05E1\u05E4\u05D5\u05EA" : groups[g]}</span><span class="planline">\u05EA\u05DB\u05E0\u05D5\u05DF ${val(s)}</span></summary><div class="between heading"><small>\u05DC\u05D7\u05E6\u05D5 \u05E2\u05DC \u05E1\u05DB\u05D5\u05DD \u05D1\u05E4\u05D5\u05E2\u05DC \u05DB\u05D3\u05D9 \u05DC\u05D1\u05D3\u05D5\u05E7 \u05DE\u05D4 \u05E0\u05E8\u05E9\u05DD.</small>${btn("newcat:" + g, icon("plus", 17) + "\u05D4\u05D5\u05E1\u05E4\u05D4", "link")}</div><div class="brow meta"><span>\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4</span><span>\u05EA\u05DB\u05E0\u05D5\u05DF (\u20AA)</span><span>\u05D1\u05E4\u05D5\u05E2\u05DC</span><span>\u05D4\u05E4\u05E8\u05E9</span></div>` + list.map((c) => {
         let v = actual(c.key), target = p[c.key] || 0, d = (target - v) * (good ? 1 : -1);
-        return `<div class="brow">${btn("cat:" + c.key, icon(c.icon, 18) + "<span>" + esc(c.name) + "</span>", "cname")}<span class="planedit"><input ${hidden ? "disabled" : ""} type="${hidden ? "password" : "text"}" inputmode="decimal" autocomplete="off" class="amt" value="${hidden ? "" : target ? amountText(target) : "0"}" placeholder="0" enterkeyhint="done" data-plan="${c.key}" data-orig="${target}" aria-label="\u05EA\u05DB\u05E0\u05D5\u05DF ${esc(c.name)}"></span>${btn("actual:" + c.key, val(v) + icon("pencil", 14), "act")}${val(d, d < 0 ? "bad" : d ? "green" : "")}</div>`;
-      }).join("") + `<div class="brow sum">\u05E1\u05D4\u05F4\u05DB ${val(s)}${val(u)}${val((s - u) * (good ? 1 : -1))}</div></details>`;
+        return `<div class="brow">${btn("cat:" + c.key, (g === "save" ? '<span class="goal-mark" style="--c:' + goalColor(c) + '">' + icon(c.icon, 18) + "</span>" : icon(c.icon, 18)) + "<span>" + esc(c.name) + "</span>", "cname")}<span class="planedit"><input ${hidden ? "disabled" : ""} type="${hidden ? "password" : "text"}" inputmode="decimal" autocomplete="off" class="amt" value="${hidden ? "" : target ? amountText(target) : "0"}" placeholder="0" enterkeyhint="done" data-plan="${c.key}" data-orig="${target}" aria-label="\u05EA\u05DB\u05E0\u05D5\u05DF ${esc(c.name)}"></span>${btn("actual:" + c.key, val(v) + icon("pencil", 14), "act")}${val(d, d < 0 ? "bad" : d ? "green" : "")}</div>`;
+      }).join("") + (past.length ? `<div class="brow past-savings"><span>\u05D7\u05E1\u05DB\u05D5\u05E0\u05D5\u05EA \u05E9\u05D4\u05D5\u05E1\u05E8\u05D5</span><span>\u2014</span>${btn("pastSavings", val(sum(past)), "act")}${val(sum(past))}</div>` : "") + `<div class="brow sum">\u05E1\u05D4\u05F4\u05DB ${val(s)}${val(u)}${val((s - u) * (good ? 1 : -1))}</div></details>`;
     }).join("");
   }
   var segFilter = "";
@@ -11439,23 +11483,45 @@ ${suffix}`;
  ${throughDay < 31 ? btn("reset", "\u05D9\u05DE\u05D9\u05DD 1\u2013" + throughDay + icon("x", 14), "demo") : ""}${segFilter ? btn("reset", (segments[segFilter] || "\u05E9\u05D0\u05E8 \u05D4\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA") + icon("x", 14), "demo") : ""}<div id="results">${results()}</div></section>`;
   }
   var saved = (k) => cat(k).opening + sum(data().rows.filter((r) => r.cat === k && r.date.slice(0, 7) <= month));
-  function goalCards(n) {
-    return data().cats.filter((c) => c.type === "save").slice(0, n).map((c, i) => {
-      let v = saved(c.key), pct = c.goal ? Math.round(100 * v / c.goal) : 0;
-      return `<div class="goal" style="--c:${palette[i % 6]}"><div class="between"><h3>${icon(c.icon, 21)} ${esc(c.name)}</h3>${ib("cat:" + c.key, "pencil", "\u05E2\u05E8\u05D9\u05DB\u05EA \u05D9\u05E2\u05D3")}</div>
- <div class="between">${val(v)}<small>${c.goal ? "\u05DE\u05EA\u05D5\u05DA " + val(c.goal) : "\u05DC\u05DC\u05D0 \u05EA\u05E7\u05E8\u05D4"}</small></div>
- <div class="track"><i style="width:${Math.min(Math.max(pct, 0), 100)}%"></i></div><div class="between"><small>${c.goal ? pct + "% \u05DE\u05D4\u05D9\u05E2\u05D3" : ""}</small>${btn("actual:" + c.key, "\u05D4\u05E4\u05E7\u05D3\u05D5\u05EA \u05D5\u05DE\u05E9\u05D9\u05DB\u05D5\u05EA", "link")}</div></div>`;
-    }).join("");
+  function goalCard(c) {
+    const v = saved(c.key), pct = c.goal ? Math.round(100 * v / c.goal) : 0;
+    return `<div class="goal" style="--c:${goalColor(c)}">
+    <div class="between">
+      <h3><span class="goal-badge">${icon(c.icon, 21)}</span>${esc(c.name)}</h3>
+      <div class="goal-actions">
+        ${ib("cat:" + c.key, "pencil", "\u05E2\u05E8\u05D9\u05DB\u05EA " + c.name)}
+        ${ib("removeGoal:" + c.key, "trash-2", "\u05D4\u05E1\u05E8\u05EA " + c.name)}
+      </div>
+    </div>
+    <div class="between">${val(v)}<small>${c.goal ? "\u05DE\u05EA\u05D5\u05DA " + val(c.goal) : "\u05DC\u05DC\u05D0 \u05EA\u05E7\u05E8\u05D4"}</small></div>
+    <div class="track"><i style="width:${Math.min(Math.max(pct, 0), 100)}%"></i></div>
+    <div class="between"><small>${c.goal ? pct + "% \u05DE\u05D4\u05D9\u05E2\u05D3" : ""}</small>${btn("actual:" + c.key, "\u05D4\u05E4\u05E7\u05D3\u05D5\u05EA \u05D5\u05DE\u05E9\u05D9\u05DB\u05D5\u05EA", "link")}</div>
+  </div>`;
+  }
+  function removedGoalsPanel(list) {
+    if (!list.length) return "";
+    return `<details class="removed-goals"><summary>\u05D7\u05E1\u05DB\u05D5\u05E0\u05D5\u05EA \u05E9\u05D4\u05D5\u05E1\u05E8\u05D5 (${list.length})</summary>
+    ${list.map((c) => `<div class="between" style="--c:${goalColor(c)}">
+      <h3><span class="goal-badge">${icon(c.icon)}</span>${esc(c.name)}</h3>
+      ${btn("restoreGoal:" + c.key, icon("undo-2", 17) + "\u05D4\u05D7\u05D6\u05E8\u05D4", "link", "\u05D4\u05D7\u05D6\u05E8\u05EA " + c.name)}
+    </div>`).join("")}</details>`;
+  }
+  function reservePanel(c) {
+    if (!c) return "";
+    const recent = history(4).slice(0, 3).map((m) => m.out).filter((v) => v > 0), avg = recent.length ? sum(recent, (v) => v) / recent.length : 0;
+    return `<section class="card stack"><h2>\u05DB\u05DE\u05D4 \u05D6\u05DE\u05DF \u05DE\u05DB\u05E1\u05D4 ${esc(c.name)}?</h2><div class="tip">${avg ? (hidden ? "\u2022\u2022\u2022\u2022" : (saved(c.key) / avg).toFixed(1)) + " \u05D7\u05D5\u05D3\u05E9\u05D9 \u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \xB7 \u05DC\u05E4\u05D9 \u05DE\u05DE\u05D5\u05E6\u05E2 \u05E9\u05DC " + val(Math.round(avg)) + " \u05D1\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05E2\u05DD \u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \u05DE\u05EA\u05D5\u05DA \u05E9\u05DC\u05D5\u05E9\u05EA \u05D4\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05E7\u05D5\u05D3\u05DE\u05D9\u05DD." : "\u05DC\u05D0 \u05E0\u05E8\u05E9\u05DE\u05D5 \u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \u05D1\u05E9\u05DC\u05D5\u05E9\u05EA \u05D4\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05E7\u05D5\u05D3\u05DE\u05D9\u05DD."}</div></section>`;
   }
   function goals() {
-    let cs = data().cats.filter((c) => c.type === "save"), t = totals();
-    let recent = history(4).slice(0, 3).map((m) => m.out).filter((v) => v > 0), avg = recent.length ? sum(recent, (v) => v) / recent.length : 0, reserve = saved("sos");
+    const cs = activeGoals(), t = totals(), removed = data().cats.filter((c) => removedGoal(c));
     return planningTabs() + '<p class="why">\u05DB\u05D3\u05D9 \u05DC\u05E8\u05D0\u05D5\u05EA \u05DB\u05DE\u05D4 \u05DB\u05D1\u05E8 \u05E6\u05D1\u05E8\u05EA\u05DD, \u05D4\u05D2\u05D3\u05D9\u05E8\u05D5 \u05DC\u05DB\u05DC \u05D9\u05E2\u05D3 \u05D9\u05EA\u05E8\u05EA \u05E4\u05EA\u05D9\u05D7\u05D4 \u05D5\u05E8\u05E9\u05DE\u05D5 \u05E8\u05E7 \u05D4\u05E4\u05E7\u05D3\u05D5\u05EA \u05D5\u05DE\u05E9\u05D9\u05DB\u05D5\u05EA \u05E9\u05D1\u05D9\u05E6\u05E2\u05EA\u05DD \u05DE\u05D0\u05D6.</p>' + summary([
-      ["\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF \u05DE\u05E6\u05D8\u05D1\u05E8", sum(cs, (c) => saved(c.key))],
+      [removed.length ? "\u05E1\u05DA \u05D4\u05D9\u05E2\u05D3\u05D9\u05DD \u05D4\u05E4\u05E2\u05D9\u05DC\u05D9\u05DD" : "\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF \u05DE\u05E6\u05D8\u05D1\u05E8", sum(cs, (c) => saved(c.key))],
       ["\u05D4\u05E4\u05E7\u05D3\u05D5\u05EA \u05E0\u05D8\u05D5 \u05D4\u05D7\u05D5\u05D3\u05E9", t.sav],
       ["\u05E9\u05D9\u05E2\u05D5\u05E8 \u05D7\u05D9\u05E1\u05DB\u05D5\u05DF", t.inc ? t.rate + "%" : "\u2014"],
       ["\u05D9\u05E2\u05D3 \u05D7\u05D5\u05D3\u05E9\u05D9", totals(month, true).sav]
-    ]) + `<section class="card">${heading("\u05D4\u05D9\u05E2\u05D3\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5", "newcat:save", "\u05D9\u05E2\u05D3 \u05D7\u05D3\u05E9")}<div class="goalgrid">${goalCards()}</div></section><section class="card stack"><h2>\u05DB\u05DE\u05D4 \u05D6\u05DE\u05DF \u05DE\u05DB\u05E1\u05D4 ${esc(cat("sos").name)}?</h2><div class="tip">${avg ? (hidden ? "\u2022\u2022\u2022\u2022" : (reserve / avg).toFixed(1)) + " \u05D7\u05D5\u05D3\u05E9\u05D9 \u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \xB7 \u05DC\u05E4\u05D9 \u05DE\u05DE\u05D5\u05E6\u05E2 \u05E9\u05DC " + val(Math.round(avg)) + " \u05D1\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05E2\u05DD \u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \u05DE\u05EA\u05D5\u05DA \u05E9\u05DC\u05D5\u05E9\u05EA \u05D4\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05E7\u05D5\u05D3\u05DE\u05D9\u05DD." : "\u05DC\u05D0 \u05E0\u05E8\u05E9\u05DE\u05D5 \u05D4\u05D5\u05E6\u05D0\u05D5\u05EA \u05D1\u05E9\u05DC\u05D5\u05E9\u05EA \u05D4\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05E7\u05D5\u05D3\u05DE\u05D9\u05DD."}</div></section>`;
+    ]) + `<section class="card">${heading("\u05D4\u05D9\u05E2\u05D3\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5", "newcat:save", "\u05D9\u05E2\u05D3 \u05D7\u05D3\u05E9")}
+      ${cs.length ? '<div class="goalgrid">' + cs.map(goalCard).join("") + "</div>" : '<p class="why">\u05D0\u05D9\u05DF \u05DB\u05E8\u05D2\u05E2 \u05D9\u05E2\u05D3\u05D9\u05DD \u05E4\u05E2\u05D9\u05DC\u05D9\u05DD. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D9\u05E6\u05D5\u05E8 \u05D9\u05E2\u05D3 \u05D7\u05D3\u05E9 \u05D0\u05D5 \u05DC\u05D4\u05D7\u05D6\u05D9\u05E8 \u05D7\u05D9\u05E1\u05DB\u05D5\u05DF \u05E9\u05D4\u05D5\u05E1\u05E8.</p>'}
+      ${removedGoalsPanel(removed)}
+    </section>` + reservePanel(cs.find((c) => c.key === "sos"));
   }
   function splitPanel(title, names, field2, entries) {
     const aggr = names.map((name, i) => [
@@ -11572,7 +11638,7 @@ ${suffix}`;
  ${taskButton("add", "pencil", "\u05EA\u05E0\u05D5\u05E2\u05D4 \u05D0\u05D7\u05EA", "\u05E8\u05DB\u05D9\u05E9\u05D4, \u05EA\u05E9\u05DC\u05D5\u05DD \u05D1\u05DE\u05D6\u05D5\u05DE\u05DF \u05D0\u05D5 \u05D4\u05D7\u05D6\u05E8")}
  ${taskButton("import", "credit-card", "\u05E4\u05D9\u05E8\u05D5\u05D8 \u05D0\u05E9\u05E8\u05D0\u05D9 \u05D0\u05D5 \u05D1\u05E0\u05E7", "\u05DE\u05E2\u05DC\u05D9\u05DD \u05E7\u05D1\u05E6\u05D9\u05DD \u05D5\u05D1\u05D5\u05D7\u05E8\u05D9\u05DD \u05D0\u05D9\u05DC\u05D5 \u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05DC\u05E2\u05D3\u05DB\u05DF")}
  ${taskButton("howIncome", "banknote", "\u05D4\u05DB\u05E0\u05E1\u05D4", "\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E7\u05D1\u05D5\u05E2\u05D5\u05EA \u05D0\u05D5 \u05D4\u05DB\u05E0\u05E1\u05D4 \u05E0\u05D5\u05E1\u05E4\u05EA")}
- ${taskButton("deposit", "piggy-bank", "\u05D4\u05E4\u05E7\u05D3\u05D4 \u05DC\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF", "\u05E8\u05D5\u05E9\u05DE\u05D9\u05DD \u05DB\u05E1\u05E3 \u05E9\u05DB\u05D1\u05E8 \u05D4\u05E2\u05D1\u05E8\u05EA\u05DD \u05DC\u05D9\u05E2\u05D3")}
+ ${activeGoals().length ? taskButton("deposit", "piggy-bank", "\u05D4\u05E4\u05E7\u05D3\u05D4 \u05DC\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF", "\u05E8\u05D5\u05E9\u05DE\u05D9\u05DD \u05DB\u05E1\u05E3 \u05E9\u05DB\u05D1\u05E8 \u05D4\u05E2\u05D1\u05E8\u05EA\u05DD \u05DC\u05D9\u05E2\u05D3") : taskButton("deposit", "piggy-bank", "\u05D9\u05E6\u05D9\u05E8\u05EA \u05D7\u05D9\u05E1\u05DB\u05D5\u05DF", "\u05DE\u05D2\u05D3\u05D9\u05E8\u05D9\u05DD \u05D9\u05E2\u05D3 \u05D7\u05D3\u05E9 \u05DC\u05D4\u05E4\u05E7\u05D3\u05D5\u05EA")}
  </div>`
     );
   }
@@ -11924,7 +11990,7 @@ ${suffix}`;
         break;
       case "autoplan":
         if (isAuto()) {
-          data().plans[month] = { ...plan() };
+          data().plans[month] = storedPlan();
           data().manual = { ...data().manual, [month]: true };
         } else {
           delete data().manual[month];
@@ -11996,9 +12062,12 @@ ${suffix}`;
       case "salaries":
         salaries(k || month);
         break;
-      case "deposit":
-        edit(null, "sos");
+      case "deposit": {
+        const goals2 = activeGoals();
+        if (!goals2.length) category(null, "save");
+        else edit(null, goals2.find((c) => c.key === "sos")?.key || goals2[0].key);
         break;
+      }
       case "compare":
         compareDetail();
         break;
@@ -13052,9 +13121,14 @@ ${suffix}`;
       refund: "\u05D6\u05D9\u05DB\u05D5\u05D9 \u05D4\u05D5\u05E6\u05D0\u05D4",
       adjust: "\u05D4\u05D7\u05D6\u05E8 \u05D4\u05DB\u05E0\u05E1\u05D4"
     };
+    const canSaveTo = (c2) => c2.type === "save" && (c2.key === r?.cat || !removedGoal(c2));
+    if (!data().cats.some(canSaveTo)) {
+      delete opts.save;
+      delete opts.withdraw;
+    }
     function cats(k) {
       return data().cats.filter(
-        (c2) => ["save", "withdraw"].includes(k) ? c2.type === "save" : ["income", "adjust"].includes(k) ? c2.type === "income" && !isSalary(c2.key) : expense(c2)
+        (c2) => ["save", "withdraw"].includes(k) ? canSaveTo(c2) : ["income", "adjust"].includes(k) ? c2.type === "income" && !isSalary(c2.key) : expense(c2)
       );
     }
     form(
@@ -13113,12 +13187,46 @@ ${suffix}`;
       `<div class="tip">\u05EA\u05DB\u05E0\u05D5\u05DF ${val(plan()[k] || 0)} \xB7 \u05D1\u05E4\u05D5\u05E2\u05DC ${val(actual(k))}</div><div>${rowList(rr).replace('data-a="add"', 'data-a="newrow:' + k + '"')}</div>${rr.length ? btn("newrow:" + k, icon("plus", 18) + "\u05D4\u05D5\u05E1\u05E4\u05EA \u05EA\u05E0\u05D5\u05E2\u05D4", "primary pill") : ""}`
     );
   }
+  function goalStyleFields(c) {
+    const color = goalColorKey(c);
+    const symbol2 = c?.icon || "target";
+    const symbols = { ...goalIcons };
+    if (!Object.hasOwn(symbols, symbol2)) symbols[symbol2] = "\u05E1\u05DE\u05DC \u05E0\u05D5\u05DB\u05D7\u05D9";
+    const choices = (name, title, values, selected, draw) => `<fieldset class="goal-options"><legend>${title}</legend><div>${Object.entries(values).map(([value, text]) => `<label title="${text}">
+        <input type="radio" name="${name}" value="${value}" aria-label="${text}" ${value === selected ? "checked" : ""}>
+        ${draw(value)}</label>`).join("")}</div></fieldset>`;
+    return `<div class="goal-style" style="--c:${goalColors[color][1]}">
+    <div class="goal-name"><span class="goal-badge">${icon(symbol2, 28)}</span>
+    ${field("\u05E9\u05DD \u05D4\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF", inp("name", c?.name || "", "text", 'maxlength="48" pattern=".*\\S.*" placeholder="\u05DC\u05DE\u05E9\u05DC, \u05D8\u05D9\u05D5\u05DC \u05DC\u05D9\u05E4\u05DF"'))}</div>
+    ${choices("goalIcon", "\u05E1\u05DE\u05DC", symbols, symbol2, (v) => "<span>" + icon(v, 21) + "</span>")}
+    ${choices(
+      "goalColor",
+      "\u05E6\u05D1\u05E2",
+      Object.fromEntries(Object.entries(goalColors).map(([v, [name]]) => [v, name])),
+      color,
+      (v) => '<span class="goal-swatch" style="--swatch:' + goalColors[v][1] + '">' + icon("check", 18) + "</span>"
+    )}
+    </div>`;
+  }
+  function changeGoalStatus(c, restore) {
+    if (c?.type !== "save" || removedGoal(c) !== restore) return;
+    confirmBox(
+      restore ? "\u05D4\u05D7\u05D6\u05E8\u05EA \u05D7\u05D9\u05E1\u05DB\u05D5\u05DF" : "\u05D4\u05E1\u05E8\u05EA \u05D7\u05D9\u05E1\u05DB\u05D5\u05DF",
+      restore ? "\u05DC\u05D4\u05D7\u05D6\u05D9\u05E8 \u05D0\u05EA \u05F4" + esc(c.name) + "\u05F4 \u05DC\u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05D7\u05E1\u05DB\u05D5\u05E0\u05D5\u05EA \u05E2\u05DD \u05D4\u05EA\u05DB\u05E0\u05D5\u05DF \u05D4\u05E9\u05DE\u05D5\u05E8 \u05E9\u05DC\u05D5?" : "\u05DC\u05D4\u05E1\u05D9\u05E8 \u05D0\u05EA \u05F4" + esc(c.name) + "\u05F4 \u05DE\u05D4\u05D7\u05E1\u05DB\u05D5\u05E0\u05D5\u05EA \u05D5\u05DE\u05D4\u05EA\u05DB\u05E0\u05D5\u05DF \u05D4\u05D7\u05DC \u05DE" + label(month) + "? \u05DB\u05DC \u05D4\u05D4\u05E4\u05E7\u05D3\u05D5\u05EA \u05D5\u05D4\u05DE\u05E9\u05D9\u05DB\u05D5\u05EA \u05D9\u05D9\u05E9\u05DE\u05E8\u05D5. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D4\u05D7\u05D6\u05D9\u05E8 \u05D0\u05EA \u05D4\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF \u05D1\u05DB\u05DC \u05E2\u05EA.",
+      () => {
+        if (restore) delete c.archivedFrom;
+        else c.archivedFrom = month;
+        done(restore ? "\u05D4\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF \u05D4\u05D5\u05D7\u05D6\u05E8" : "\u05D4\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF \u05D4\u05D5\u05E1\u05E8");
+      },
+      restore ? "\u05D4\u05D7\u05D6\u05E8\u05EA \u05D4\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF" : "\u05D4\u05E1\u05E8\u05EA \u05D4\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF"
+    );
+  }
   function category(c, g) {
     let save = g === "save", isExpense = expense({ type: g });
     form(
       (c ? "\u05E2\u05E8\u05D9\u05DB\u05EA " : "\u05D4\u05D5\u05E1\u05E4\u05EA ") + (save ? "\u05D9\u05E2\u05D3" : "\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4"),
       `
- ${field("\u05E9\u05DD", inp("name", c?.name || "", "text", 'maxlength="48" pattern=".*\\S.*"'))}
+ ${save ? goalStyleFields(c) : field("\u05E9\u05DD", inp("name", c?.name || "", "text", 'maxlength="48" pattern=".*\\S.*"'))}
  ${field("\u05EA\u05DB\u05E0\u05D5\u05DF \u05D7\u05D5\u05D3\u05E9\u05D9 (\u20AA)", amountInput("p", (plan()[c?.key] || 0) / 100))}
  ${save ? '<div class="fields">' + field("\u05E1\u05DB\u05D5\u05DD \u05D4\u05D9\u05E2\u05D3 (\u20AA)", amountInput("goal", (c?.goal || 0) / 100)) + field("\u05D9\u05EA\u05E8\u05EA \u05E4\u05EA\u05D9\u05D7\u05D4 (\u20AA)", amountInput("opening", (c?.opening || 0) / 100)) + "</div><small>\u05D9\u05EA\u05E8\u05EA \u05D4\u05E4\u05EA\u05D9\u05D7\u05D4 \u05DE\u05EA\u05D5\u05D5\u05E1\u05E4\u05EA \u05DC\u05DB\u05DC \u05D4\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD, \u05DC\u05E4\u05E0\u05D9 \u05D4\u05D4\u05E4\u05E7\u05D3\u05D5\u05EA \u05E9\u05E0\u05E8\u05E9\u05DE\u05D5.</small>" : ""}
  ${isExpense ? field(
@@ -13128,15 +13236,17 @@ ${suffix}`;
           Object.entries(segments).map(([k, n]) => opt(k, n, c?.segment || "other")).join("")
         )
       ) : ""}
- <div class="fields">${field("\u05E9\u05D9\u05D5\u05DA \u05D1\u05E8\u05D9\u05E8\u05EA \u05DE\u05D7\u05D3\u05DC", select("person", options(people, c?.person || 0)))}${field("\u05D0\u05DE\u05E6\u05E2\u05D9 \u05EA\u05E9\u05DC\u05D5\u05DD", select("method", options(methods, c?.method || 0)))}</div>
- <small>\u05E9\u05D9\u05E0\u05D5\u05D9 \u05E9\u05DD \u05D0\u05D5 \u05E7\u05D1\u05D5\u05E6\u05D4 \u05D7\u05DC \u05E2\u05DC \u05DB\u05DC \u05D4\u05D4\u05D9\u05E1\u05D8\u05D5\u05E8\u05D9\u05D4. \u05D4\u05EA\u05DB\u05E0\u05D5\u05DF \u05DE\u05EA\u05D7\u05D9\u05DC \u05D1\u05D7\u05D5\u05D3\u05E9 \u05D4\u05E0\u05D1\u05D7\u05E8.</small>`,
+ ${save ? '<details class="goal-defaults"><summary>\u05D1\u05E8\u05D9\u05E8\u05D5\u05EA \u05DE\u05D7\u05D3\u05DC \u05DC\u05D4\u05E4\u05E7\u05D3\u05D4</summary>' : ""}
+ <div class="fields">${field("\u05E9\u05D9\u05D5\u05DA \u05D1\u05E8\u05D9\u05E8\u05EA \u05DE\u05D7\u05D3\u05DC", select("person", options(people, c?.person || 0)))}${field("\u05D0\u05DE\u05E6\u05E2\u05D9 \u05EA\u05E9\u05DC\u05D5\u05DD", select("method", options(methods, c?.method ?? 0)))}</div>
+ ${save ? "</details>" : "<small>\u05E9\u05D9\u05E0\u05D5\u05D9 \u05E9\u05DD \u05D0\u05D5 \u05E7\u05D1\u05D5\u05E6\u05D4 \u05D7\u05DC \u05E2\u05DC \u05DB\u05DC \u05D4\u05D4\u05D9\u05E1\u05D8\u05D5\u05E8\u05D9\u05D4. \u05D4\u05EA\u05DB\u05E0\u05D5\u05DF \u05DE\u05EA\u05D7\u05D9\u05DC \u05D1\u05D7\u05D5\u05D3\u05E9 \u05D4\u05E0\u05D1\u05D7\u05E8.</small>"}`,
       (f) => {
         let x = {
           name: f.name.trim(),
           key: c?.key || id(),
           type: g,
           segment: f.segment || "other",
-          icon: c?.icon || (save ? "target" : "tag"),
+          icon: save ? f.goalIcon : c?.icon || "tag",
+          ...save ? { goalColor: f.goalColor } : {},
           goal: cents(f.goal || 0),
           opening: cents(f.opening || 0),
           person: +f.person,
@@ -13144,12 +13254,21 @@ ${suffix}`;
         };
         if (c) Object.assign(c, x);
         else data().cats.push(x);
-        setPlan(x.key, cents(f.p));
+        if (!save || !c || cents(f.p) !== (plan()[x.key] || 0))
+          setPlan(x.key, cents(f.p));
         done("\u05D4\u05E9\u05D9\u05E0\u05D5\u05D9\u05D9\u05DD \u05E0\u05E9\u05DE\u05E8\u05D5");
       },
       "\u05E9\u05DE\u05D9\u05E8\u05D4",
-      c && !base.find((b) => b[0] === c.key) && !data().rows.some((r) => r.cat === c.key) ? btn("delcat:" + c.key, "\u05DE\u05D7\u05D9\u05E7\u05D4", "bad") : ""
+      save && c ? btn("removeGoal:" + c.key, icon("trash-2", 17) + "\u05D4\u05E1\u05E8\u05EA \u05D4\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF", "bad goal-remove") : c && !base.find((b) => b[0] === c.key) && !data().rows.some((r) => r.cat === c.key) ? btn("delcat:" + c.key, "\u05DE\u05D7\u05D9\u05E7\u05D4", "bad") : ""
     );
+    if (save) {
+      const style = dlg.querySelector(".goal-style");
+      style.onchange = (e) => {
+        const { name, value } = e.target;
+        if (name === "goalColor") style.style.setProperty("--c", goalColors[value][1]);
+        if (name === "goalIcon") style.querySelector(".goal-badge").innerHTML = icon(value, 28);
+      };
+    }
   }
   function profile() {
     let demo = state.mode === "demo";
@@ -13400,6 +13519,13 @@ ${suffix}`;
       case "cat":
         category(cat(k), cat(k).type);
         break;
+      case "removeGoal":
+      case "restoreGoal":
+        changeGoalStatus(cat(k), a === "restoreGoal");
+        break;
+      case "pastSavings":
+        modal("\u05D4\u05E4\u05E7\u05D3\u05D5\u05EA \u05D5\u05DE\u05E9\u05D9\u05DB\u05D5\u05EA \u05D1\u05D7\u05E1\u05DB\u05D5\u05E0\u05D5\u05EA \u05E9\u05D4\u05D5\u05E1\u05E8\u05D5", rowList(rows().filter((x) => removedGoal(cat(x.cat)))));
+        break;
       case "delcat":
         confirmBox(
           "\u05DE\u05D7\u05D9\u05E7\u05EA \u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4",
@@ -13587,7 +13713,7 @@ ${suffix}`;
     const t = totals(month, true, draft);
     document.querySelectorAll(".budget .summary .num").forEach((el, i) => show(el, [t.inc, t.out, t.sav, t.net][i]));
     for (const group of document.querySelectorAll(".btable")) {
-      let planned = 0, delta = 0;
+      let planned = 0, delta = Number(group.querySelector(".past-savings .num")?.dataset.amount || 0);
       for (const field2 of group.querySelectorAll("[data-plan]")) {
         const key = field2.dataset.plan, target = draft[key] || 0;
         const [actual2, difference] = field2.closest(".brow").querySelectorAll(".num");
