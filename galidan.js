@@ -8427,10 +8427,30 @@ ${suffix}`;
     d.salaries ??= {};
     d.salaries[m] = { ...d.salaries[m], [k]: amount };
   }
+  var billingDay = () => data().billingDay ?? 10;
+  var validDay = (n) => Number.isInteger(n) && n >= 1 && n <= 31;
+  var cycleStart = (m, n) => m + "-" + pad(
+    Math.min(
+      n,
+      new Date(Date.parse(shift(m, 1) + "-01") - 864e5).getUTCDate()
+    )
+  );
+  function cycleRange(m, n) {
+    const end = new Date(Date.parse(cycleStart(shift(m, 1), n)) - 864e5);
+    return short(cycleStart(m, n)) + " \u2013 " + short(end.toISOString().slice(0, 10));
+  }
+  function budgetMonth(r) {
+    const m = r.date.slice(0, 7);
+    if (!r.maxDay || !expense(cat(r.cat))) return m;
+    if (r.installment) return shift(r.billed.slice(0, 7), -1);
+    const first = r.maxDay <= 28 ? r.maxDay : +cycleStart(m, r.maxDay).slice(-2);
+    return +r.date.slice(-2) < first ? shift(m, -1) : m;
+  }
+  var throughDate = (r, m, cutoff) => cutoff === 31 || (r.installment ? r.billed : r.date) <= m + "-" + pad(cutoff);
   function rows(m = month) {
     const d = data(), book = salaryBook();
     const list = d.rows.filter(
-      (r) => (!m || r.date.startsWith(m)) && !(isSalary(r.cat) && Object.hasOwn(d.salaries?.[r.date.slice(0, 7)] ?? {}, r.cat))
+      (r) => (!m || budgetMonth(r) === m) && !(isSalary(r.cat) && Object.hasOwn(d.salaries?.[r.date.slice(0, 7)] ?? {}, r.cat))
     );
     const dates = new Set(m ? [m] : Object.keys(d.salaries ?? {}));
     if (!m) {
@@ -8497,10 +8517,10 @@ ${suffix}`;
     const safe = (s) => typeof s === "string" && s.length < 512, key = (k) => safe(k) && /^[a-z0-9-]+$/.test(k) && !Object.hasOwn(Object.prototype, k), amt = (v) => Number.isSafeInteger(v) && Math.abs(v) < 1e14, ym = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m), who = (a) => [0, 1, 2].includes(a.person) && Number.isInteger(a.method) && !!methods[a.method];
     try {
       let keys = new Set(x.cats.map((c) => c.key));
-      return (x.rentTransfer === void 0 || amt(x.rentTransfer.amount) && x.rentTransfer.amount > 0 && Number.isInteger(x.rentTransfer.day) && x.rentTransfer.day >= 1 && x.rentTransfer.day <= 31) && keys.size === x.cats.length && base.every((b) => keys.has(b[0])) && x.cats.every(
+      return (x.billingDay === void 0 || validDay(x.billingDay)) && (x.rentTransfer === void 0 || amt(x.rentTransfer.amount) && x.rentTransfer.amount > 0 && Number.isInteger(x.rentTransfer.day) && x.rentTransfer.day >= 1 && x.rentTransfer.day <= 31) && keys.size === x.cats.length && base.every((b) => keys.has(b[0])) && x.cats.every(
         (c) => key(c.key) && safe(c.name) && Object.hasOwn(types, c.type) && Object.hasOwn(icons, c.icon) && amt(c.goal) && amt(c.opening) && who(c) && (!c.segment || Object.hasOwn(segments, c.segment))
       ) && new Set(x.rows.map((r) => r.id)).size === x.rows.length && x.rows.every(
-        (r) => keys.has(r.cat) && key(r.id) && safe(r.name) && (r.sourceKey === void 0 || safe(r.sourceKey)) && amt(r.amount) && who(r) && ym(r.date.slice(0, 7)) && new Date(r.date).toISOString().slice(0, 10) === r.date
+        (r) => keys.has(r.cat) && key(r.id) && safe(r.name) && (r.sourceKey === void 0 || safe(r.sourceKey)) && (r.maxDay === void 0 || validDay(r.maxDay)) && (r.batchKey === void 0 || safe(r.batchKey) && !!r.maxDay && !!r.billed) && (r.billed === void 0 || typeof r.billed === "string" && ym(r.billed.slice(0, 7)) && new Date(r.billed).toISOString().slice(0, 10) === r.billed) && (r.installment === void 0 || r.installment === true && !!r.billed && !!r.maxDay) && amt(r.amount) && who(r) && ym(r.date.slice(0, 7)) && new Date(r.date).toISOString().slice(0, 10) === r.date
       ) && (x.salaries === void 0 || x.salaries && typeof x.salaries === "object" && !Array.isArray(x.salaries) && Object.entries(x.salaries).every(
         ([m, rates]) => ym(m) && m >= "1900-01" && m <= "2200-12" && rates && typeof rates === "object" && !Array.isArray(rates) && Object.entries(rates).every(
           ([k, v]) => isSalary(k) && amt(v) && v >= 0 && v <= 99999999900
@@ -8835,7 +8855,7 @@ ${suffix}`;
         detail: [
           "MAX",
           split ? "\u05EA\u05E9\u05DC\u05D5\u05DD " + part : charge < 0 ? "\u05D6\u05D9\u05DB\u05D5\u05D9" : "",
-          split ? "\u05E8\u05DB\u05D9\u05E9\u05D4 " + short(bought) : ""
+          split ? "\u05E8\u05DB\u05D9\u05E9\u05D4 " + short(bought) : "\u05D7\u05D9\u05D5\u05D1 " + short(billed)
         ].filter(Boolean).join(" \xB7 "),
         flag: foreign ? "\u05E1\u05DB\u05D5\u05DD \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D0\u05D9\u05E0\u05D5 \u05D1\u05E9\u05E7\u05DC\u05D9\u05DD \xB7 \u05D9\u05E9 \u05DC\u05D1\u05D3\u05D5\u05E7 \u05D0\u05EA \u05D4\u05E9\u05D5\u05D5\u05D9" : ""
       });
@@ -8906,6 +8926,9 @@ ${suffix}`;
   }
   function tableRows(grid, owner, invert = false) {
     let fields = null, items = [], miss = 0;
+    const maxHeader = grid.slice(0, 5).some(
+      (line) => line.length && /^(?:max|מקס)(?:\s*[-–·]\s*פירוט חיובים)?$/i.test(norm(line[0])) && line.slice(1).every((v) => !norm(v))
+    );
     for (let line of grid) {
       let h = line.map(norm), find = (re) => h.findIndex((v2) => re.test(v2)), first = (...res) => res.map(find).find((i) => i >= 0) ?? -1;
       let date = first(
@@ -8942,6 +8965,7 @@ ${suffix}`;
         cat: income ? "otherin" : guess(n),
         person: owner,
         method: f.debit !== -1 ? 1 : 0,
+        ...maxHeader && f.debit === -1 && f.credit === -1 ? { source: "max" } : {},
         flag: foreign ? "\u05DE\u05D8\u05D1\u05E2 \u05D6\u05E8 \xB7 \u05D9\u05E9 \u05DC\u05D4\u05D6\u05D9\u05DF \u05D0\u05EA \u05E1\u05DB\u05D5\u05DD \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D1\u05E9\u05E7\u05DC\u05D9\u05DD" : income ? "\u05D6\u05DB\u05D5\u05EA \u05D1\u05D1\u05E0\u05E7 \xB7 \u05D1\u05D3\u05E7\u05D5 \u05D0\u05DD \u05D6\u05D5 \u05D4\u05DB\u05E0\u05E1\u05D4 \u05D0\u05D5 \u05D4\u05E2\u05D1\u05E8\u05D4 \u05E4\u05E0\u05D9\u05DE\u05D9\u05EA" : "",
         skip: !!foreign || !!income
       });
@@ -9028,10 +9052,76 @@ ${suffix}`;
   function duplicateKey(x) {
     return [x.date, norm(x.name), x.person, x.amount].join("|");
   }
+  function groupMax(items) {
+    const keys = /* @__PURE__ */ new Map();
+    for (const x of items) {
+      if (x.source !== "max" || !x.billed || !x.sourceKey) continue;
+      const key = JSON.stringify([x.billed, x.cardGroup]);
+      if (!keys.has(key)) keys.set(key, x.sourceKey);
+      x.batchKey = keys.get(key);
+    }
+  }
+  function matchMaxDebits(items, saved2) {
+    const groups2 = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set(), matches = /* @__PURE__ */ new Map();
+    const stored = new Map(
+      saved2.filter((x) => x.batchKey).map((x) => [x.sourceKey, x.batchKey])
+    );
+    const overlap = /* @__PURE__ */ new Map();
+    for (const x of items) {
+      if (x.batchKey && stored.has(x.sourceKey))
+        overlap.set(x.batchKey, stored.get(x.sourceKey));
+    }
+    for (const x of items) {
+      if (overlap.has(x.batchKey)) x.batchKey = overlap.get(x.batchKey);
+    }
+    for (const x of [...items, ...saved2]) {
+      if (!(x.source === "max" || x.maxDay) || !x.billed || !x.sourceKey || seen.has(x.sourceKey))
+        continue;
+      seen.add(x.sourceKey);
+      if (!groups2.has(x.billed)) groups2.set(x.billed, /* @__PURE__ */ new Map());
+      const day2 = groups2.get(x.billed);
+      const group = x.batchKey ?? x.cardGroup;
+      day2.set(group, (day2.get(group) ?? 0) + x.amount);
+    }
+    const bank = /* @__PURE__ */ new Map();
+    for (const x of items) {
+      if (x.method !== 1 || x.amount <= 0 || x.cat === "otherin" || !/(?:^|\s)(?:מקס איט|לאומי קארד|max it)(?:$|[\s־-])|^(?:הרשאה |חיוב )?(?:מקס|MAX)$/i.test(
+        norm(x.name)
+      ))
+        continue;
+      if (!bank.has(x.date)) bank.set(x.date, []);
+      bank.get(x.date).push(x);
+    }
+    for (const [date, debits] of bank) {
+      const amounts2 = [...groups2.get(date)?.values() ?? []];
+      const combined = debits.length === 1 && amounts2.length > 1 && amounts2.reduce((a, b) => a + b, 0) === debits[0].amount;
+      const used = /* @__PURE__ */ new Set();
+      for (const x of debits) {
+        const i = amounts2.indexOf(x.amount);
+        const repeated = x.sourceKey && used.has(x.sourceKey);
+        if (x.sourceKey) used.add(x.sourceKey);
+        if (!repeated && (combined || i >= 0)) {
+          if (i >= 0) amounts2.splice(i, 1);
+          matches.set(x, {
+            matched: true,
+            message: "\u05D7\u05D9\u05D5\u05D1 \u05D1\u05E0\u05E7 \u05EA\u05D5\u05D0\u05DD \u05DC\u05E4\u05D9\u05E8\u05D5\u05D8 MAX \xB7 \u05DC\u05D0 \u05E0\u05E1\u05E4\u05E8 \u05E9\u05D5\u05D1"
+          });
+        } else
+          matches.set(x, {
+            matched: false,
+            message: groups2.has(date) ? "\u05D0\u05D9\u05DF \u05D4\u05EA\u05D0\u05DE\u05D4 \u05DE\u05DC\u05D0\u05D4 \u05DC\u05E1\u05DB\u05D5\u05DD \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D1\u05BEMAX \xB7 \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05D4\u05E4\u05D9\u05E8\u05D5\u05D8. \u05D4\u05D7\u05D9\u05D5\u05D1 \u05DC\u05D0 \u05D9\u05D9\u05E1\u05E4\u05E8 \u05DB\u05D4\u05D5\u05E6\u05D0\u05D4 \u05E0\u05D5\u05E1\u05E4\u05EA" : "\u05D7\u05D9\u05D5\u05D1 \u05DE\u05E8\u05D5\u05DB\u05D6 \xB7 \u05D7\u05E1\u05E8 \u05E4\u05D9\u05E8\u05D5\u05D8 MAX \u05DC\u05DE\u05D5\u05E2\u05D3 \u05D4\u05D7\u05D9\u05D5\u05D1 \xB7 \u05D9\u05D9\u05D1\u05D0\u05D5 \u05D0\u05EA \u05E4\u05D9\u05E8\u05D5\u05D8 \u05D4\u05DB\u05E8\u05D8\u05D9\u05E1. \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D1\u05D1\u05E0\u05E7 \u05DC\u05D0 \u05D9\u05D9\u05E1\u05E4\u05E8 \u05DB\u05D4\u05D5\u05E6\u05D0\u05D4"
+          });
+      }
+    }
+    return matches;
+  }
   function flagDuplicates(items) {
     const saved2 = data().rows;
     const known = new Set(saved2.map(duplicateKey)), exact = new Set(saved2.map((r) => r.sourceKey).filter(Boolean));
-    const legacy = /* @__PURE__ */ new Map(), settlements = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set();
+    const legacy = /* @__PURE__ */ new Map();
+    const byKey = new Map(
+      saved2.filter((r) => r.sourceKey).map((r) => [r.sourceKey, r])
+    );
     const loose = (x, date = x.date) => JSON.stringify([date, norm(x.name), x.amount]);
     for (const r of saved2) {
       if (r.sourceKey) continue;
@@ -9039,20 +9129,18 @@ ${suffix}`;
       if (!legacy.has(key)) legacy.set(key, []);
       legacy.get(key).push(r);
     }
-    for (const x of items) {
-      if (x.source !== "max" || seen.has(x.sourceKey)) continue;
-      seen.add(x.sourceKey);
-      const key = JSON.stringify([x.billed, x.cardGroup]);
-      settlements.set(key, {
-        date: x.billed,
-        amount: (settlements.get(key)?.amount || 0) + x.amount
-      });
-    }
-    const matches = [...settlements.values()];
+    const matches = matchMaxDebits(items, saved2);
     const sal = new Set(
       saved2.filter((r) => isSalary(r.cat)).map((r) => r.date.slice(0, 7) + r.cat)
     );
     for (const x of items) {
+      delete x.matchedDebit;
+      delete x.bankOnly;
+      delete x.existingMonth;
+      if (x.source === "max") {
+        x.maxDay ??= billingDay();
+        if (x.split) x.installment = true;
+      }
       delete x.move;
       x.confirmedDuplicate = false;
       const k = duplicateKey(x), s = x.date.slice(0, 7) + x.cat;
@@ -9060,22 +9148,22 @@ ${suffix}`;
         x.skip = true;
         x.flag = "\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E7\u05D1\u05D5\u05E2\u05D5\u05EA \u05E0\u05DB\u05DC\u05DC\u05D5\u05EA \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA. \u05E1\u05DE\u05E0\u05D5 \u05E8\u05E7 \u05D0\u05DD \u05D6\u05D5 \u05D4\u05DB\u05E0\u05E1\u05D4 \u05E0\u05D5\u05E1\u05E4\u05EA.";
       }
-      if (x.settlement || x.method === 1 && x.amount > 0 && x.cat !== "otherin" && /(?:^|[^a-z])max(?:$|[^a-z])|(?:^|\s)מקס(?:ימום)?(?:\s|$|[-־])|לאומי קארד|כרטיסי? אשראי|חיוב אשראי|ישראכרט|כאל(?:\s|$)/i.test(
+      if (matches.has(x) || x.settlement || x.method === 1 && x.amount > 0 && x.cat !== "otherin" && /(?:^|[^a-z])max(?:$|[^a-z])|(?:^|\s)מקס(?:ימום)?(?:\s|$|[-־])|לאומי קארד|כרטיסי? אשראי|חיוב אשראי|ישראכרט|כאל(?:\s|$)/i.test(
         norm(x.name)
       )) {
         x.skip = true;
-        const match = matches.findIndex(
-          (m) => m.date === x.date && m.amount === x.amount
-        );
-        if (match >= 0) {
-          matches.splice(match, 1);
-          x.flag = "\u05D7\u05D9\u05D5\u05D1 \u05DE\u05E8\u05D5\u05DB\u05D6 \u05EA\u05D5\u05D0\u05DD \u05DC\u05E4\u05D9\u05E8\u05D5\u05D8 MAX \xB7 \u05DC\u05D0 \u05E0\u05E1\u05E4\u05E8 \u05E9\u05D5\u05D1";
+        if (matches.has(x)) {
+          x.bankOnly = true;
+          x.matchedDebit = matches.get(x).matched;
+          x.flag = matches.get(x).message;
         } else
           x.flag = "\u05D7\u05D9\u05D5\u05D1 \u05DE\u05E8\u05D5\u05DB\u05D6 \u05D0\u05E4\u05E9\u05E8\u05D9 \xB7 \u05D0\u05DD \u05D9\u05D9\u05D1\u05D0\u05EA\u05DD \u05D0\u05EA \u05E4\u05D9\u05E8\u05D5\u05D8 \u05D4\u05DB\u05E8\u05D8\u05D9\u05E1, \u05D4\u05E9\u05D0\u05D9\u05E8\u05D5 \u05D0\u05D5\u05EA\u05D5 \u05DE\u05D7\u05D5\u05E5 \u05DC\u05D9\u05D9\u05D1\u05D5\u05D0.";
       }
       let duplicate = known.has(k);
       if (x.sourceKey) {
         x.confirmedDuplicate = exact.has(x.sourceKey);
+        const original = byKey.get(x.sourceKey);
+        if (original) x.existingMonth = budgetMonth(original);
         duplicate = x.confirmedDuplicate;
         if (!duplicate) {
           const old = legacy.get(loose(x))?.shift();
@@ -9304,6 +9392,7 @@ ${suffix}`;
         );
       }
     }
+    groupMax(result.items);
     return { ...result, text };
   }
   function providerLinks(apple = onApple()) {
@@ -9559,7 +9648,15 @@ ${suffix}`;
     };
   }
   var transactionCount = (n) => n === 1 ? "\u05E2\u05E1\u05E7\u05D4 \u05D0\u05D7\u05EA" : n.toLocaleString("en-US") + " \u05E2\u05E1\u05E7\u05D0\u05D5\u05EA";
-  var statementMonth = (x) => x.date.slice(0, 7);
+  var statementMonth = (x) => x.existingMonth || budgetMonth(x);
+  function maxFields(x) {
+    return x.source === "max" ? {
+      maxDay: x.maxDay,
+      billed: x.billed,
+      batchKey: x.batchKey,
+      ...x.split ? { installment: true } : {}
+    } : {};
+  }
   function chooseImportMonths(items, notes = [], texts = [], mode = "card", incomplete = false) {
     const fileNotes = notes.length ? '<div class="file-notes">' + notes.map(esc).join("<br>") + "</div>" : "";
     const source = texts.some(Boolean) ? '<details class="file-details"><summary>\u05D4\u05E6\u05D2\u05EA \u05D8\u05E7\u05E1\u05D8 \u05D4\u05DE\u05E7\u05D5\u05E8</summary><div>' + esc(texts.join("\n")) + "</div></details>" : "";
@@ -9572,6 +9669,7 @@ ${suffix}`;
       return;
     }
     const drafts = items.map((x) => ({ ...x }));
+    const initialDay = billingDay();
     const initialRows = new Set(data().rows.map((r) => r.id));
     const sourceFlags = new Map(
       drafts.map((x) => [x, { flag: x.flag, skip: x.skip }])
@@ -9605,21 +9703,27 @@ ${suffix}`;
     }
     function choose() {
       const months2 = groups2();
+      const bankChecks = drafts.filter((x) => x.bankOnly && !x.dup);
+      const matched = bankChecks.filter((x) => x.matchedDebit).length;
       const info = notes.length ? '<details class="file-details"' + (incomplete ? " open" : "") + "><summary>" + (incomplete ? "\u05D7\u05DC\u05E7 \u05DE\u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05DC\u05D0 \u05E0\u05E7\u05E8\u05D0\u05D5" : "\u05E4\u05E8\u05D8\u05D9 \u05D4\u05E7\u05E8\u05D9\u05D0\u05D4") + " \xB7 " + (notes.length === 1 ? "\u05E7\u05D5\u05D1\u05E5 \u05D0\u05D7\u05D3" : notes.length + " \u05E7\u05D1\u05E6\u05D9\u05DD") + "</summary>" + fileNotes + "</details>" : "";
       modal(
         "\u05D0\u05D9\u05DC\u05D5 \u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05DC\u05E2\u05D3\u05DB\u05DF?",
         `
       <div class="import-top"><span>${drafts.length === 1 ? "\u05D6\u05D5\u05D4\u05EA\u05D4" : "\u05D6\u05D5\u05D4\u05D5"} ${transactionCount(drafts.length)}</span><button class="link" id="toggle-months"></button></div>
       <div class="import-months" role="group" aria-label="\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05DC\u05D9\u05D9\u05D1\u05D5\u05D0">${months2.map(([m, rows2]) => {
-          const dup = rows2.filter((x) => x.dup && !x.confirmedDuplicate).length, seen = rows2.filter((x) => x.confirmedDuplicate).length, check = rows2.filter((x) => x.skip && !x.dup).length;
+          const dup = rows2.filter((x) => x.dup && !x.confirmedDuplicate).length, seen = rows2.filter((x) => x.confirmedDuplicate).length, check = rows2.filter((x) => x.skip && !x.dup && !x.bankOnly).length, bankCount = rows2.filter((x) => x.bankOnly && !x.dup).length;
           const flags = [
             seen ? "\u05DB\u05D1\u05E8 \u05E0\u05E7\u05DC\u05D8\u05D5 \u05D0\u05D5 \u05D7\u05D5\u05D6\u05E8\u05D5\u05EA \u05D1\u05D3\u05D5\u05D7 \xB7 " + seen : "",
             dup ? dup === 1 ? "\u05DB\u05E4\u05D9\u05DC\u05D5\u05EA \u05D0\u05E4\u05E9\u05E8\u05D9\u05EA" : dup + " \u05DB\u05E4\u05D9\u05DC\u05D5\u05D9\u05D5\u05EA \u05D0\u05E4\u05E9\u05E8\u05D9\u05D5\u05EA" : "",
-            check ? check + " \u05DC\u05D1\u05D3\u05D9\u05E7\u05D4" : ""
+            check ? check + " \u05DC\u05D1\u05D3\u05D9\u05E7\u05D4" : "",
+            bankCount ? "\u05DC\u05D4\u05E9\u05D5\u05D5\u05D0\u05D4 \u05D1\u05DC\u05D1\u05D3 \xB7 " + bankCount : "",
+            rows2.some((x) => x.source === "max" && !x.existingMonth) ? "MAX \xB7 " + cycleRange(m, initialDay) : ""
           ].filter(Boolean).join(" \xB7 ");
           return `<label class="import-month"><input type="checkbox" value="${m}" ${chosen.has(m) ? "checked" : ""}><span><strong>${label(m)}</strong>${flags ? "<small>" + flags + "</small>" : ""}</span><b>${transactionCount(rows2.length)}</b></label>`;
         }).join("")}</div>
-      <small>\u05E8\u05DB\u05D9\u05E9\u05D5\u05EA \u05DC\u05E4\u05D9 \u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05E2\u05E1\u05E7\u05D4, \u05EA\u05E9\u05DC\u05D5\u05DE\u05D9\u05DD \u05DC\u05E4\u05D9 \u05DE\u05D5\u05E2\u05D3 \u05D4\u05D7\u05D9\u05D5\u05D1. \u05DB\u05E4\u05D9\u05DC\u05D5\u05D9\u05D5\u05EA \u05D5\u05E9\u05D5\u05E8\u05D5\u05EA \u05D1\u05E1\u05E4\u05E7 \u05D0\u05D9\u05E0\u05DF \u05DE\u05E1\u05D5\u05DE\u05E0\u05D5\u05EA \u05DE\u05E8\u05D0\u05E9.</small>
+      ${drafts.some((x) => x.source === "max") ? "<small>\u05DE\u05D7\u05D6\u05D5\u05E8 MAX \u05DE\u05EA\u05D7\u05D9\u05DC \u05D1\u05BE" + initialDay + " \u05D1\u05D7\u05D5\u05D3\u05E9. \u05EA\u05E9\u05DC\u05D5\u05DE\u05D9\u05DD \u05E0\u05DB\u05DC\u05DC\u05D9\u05DD \u05D1\u05DE\u05D7\u05D6\u05D5\u05E8 \u05E9\u05E0\u05E1\u05D2\u05E8 \u05D1\u05DE\u05D5\u05E2\u05D3 \u05D4\u05D7\u05D9\u05D5\u05D1. \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05D1\u05E0\u05E7 \u05DC\u05E4\u05D9 \u05D4\u05D7\u05D5\u05D3\u05E9 \u05D4\u05E7\u05DC\u05E0\u05D3\u05E8\u05D9.</small>" : ""}
+      ${bankChecks.length ? "<small>\u05D4\u05EA\u05D0\u05DE\u05D5\u05EA \u05DC\u05D7\u05D9\u05D5\u05D1\u05D9 MAX \u05D1\u05D1\u05E0\u05E7 \xB7 " + matched + " \u05DE\u05EA\u05D5\u05DA " + bankChecks.length + " \u05DC\u05E4\u05D9 \u05EA\u05D0\u05E8\u05D9\u05DA \u05D5\u05E1\u05DB\u05D5\u05DD, \u05DB\u05D5\u05DC\u05DC \u05D6\u05D9\u05DB\u05D5\u05D9\u05D9\u05DD. \u05D7\u05D9\u05D5\u05D1\u05D9 \u05D4\u05D1\u05E0\u05E7 \u05DC\u05D0 \u05D9\u05D9\u05E1\u05E4\u05E8\u05D5 \u05E9\u05D5\u05D1.</small>" : ""}
+      <small>\u05DB\u05E4\u05D9\u05DC\u05D5\u05D9\u05D5\u05EA \u05D5\u05E9\u05D5\u05E8\u05D5\u05EA \u05D1\u05E1\u05E4\u05E7 \u05D0\u05D9\u05E0\u05DF \u05DE\u05E1\u05D5\u05DE\u05E0\u05D5\u05EA \u05DE\u05E8\u05D0\u05E9.</small>
       ${info}
       <small role="alert" id="month-limit" hidden></small>
       <button id="review-months" class="primary pill"></button>`
@@ -9660,10 +9764,10 @@ ${suffix}`;
           ([m, rows2]) => `<section><h3>${label(m)}<small>${transactionCount(rows2.length)}</small></h3>${rows2.map((x) => {
             const n = i++;
             return `<div class="statement-row">
-          <label><input type="checkbox" data-row="${n}" aria-label="\u05D9\u05D9\u05D1\u05D5\u05D0 ${esc(x.name)} \xB7 ${short(x.date)}" ${x.selected ? "checked" : ""} ${x.confirmedDuplicate ? "disabled" : ""}></label>
-          <button type="button" data-edit-row="${n}" ${x.confirmedDuplicate || x.move ? "disabled" : ""} aria-label="${x.confirmedDuplicate || x.move ? "" : "\u05E2\u05E8\u05D9\u05DB\u05EA "}${esc(x.name)}" >
+          <label><input type="checkbox" data-row="${n}" aria-label="\u05D9\u05D9\u05D1\u05D5\u05D0 ${esc(x.name)} \xB7 ${short(x.date)}" ${x.selected ? "checked" : ""} ${x.confirmedDuplicate || x.bankOnly ? "disabled" : ""}></label>
+          <button type="button" data-edit-row="${n}" ${x.confirmedDuplicate || x.bankOnly || x.move ? "disabled" : ""} aria-label="${x.confirmedDuplicate || x.bankOnly || x.move ? "" : "\u05E2\u05E8\u05D9\u05DB\u05EA "}${esc(x.name)}" >
             <span class="statement-desc"><strong dir="auto">${esc(x.name)}</strong><small>${short(x.date)} \xB7 ${esc(cat(x.cat).name)} \xB7 ${people[x.person]}</small>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</span>
-            ${val(x.amount, x.amount < 0 ? "green" : "")}${x.confirmedDuplicate || x.move ? "" : icon("pencil", 15)}
+            ${val(x.amount, x.amount < 0 ? "green" : "")}${x.confirmedDuplicate || x.bankOnly || x.move ? "" : icon("pencil", 15)}
           </button>
           ${x.flag ? '<small class="statement-flag">' + esc(x.flag) + "</small>" : ""}
         </div>`;
@@ -9706,9 +9810,11 @@ ${suffix}`;
       recount();
       $("#commit").onclick = () => {
         if (committed || locked) return;
-        const approved = active().filter((x) => x.selected);
+        const approved = active().filter(
+          (x) => x.selected && !x.bankOnly && !x.confirmedDuplicate
+        );
         if (!approved.length || approved.length > 1500) return;
-        if (data().rows.length !== initialRows.size || data().rows.some((r) => !initialRows.has(r.id))) {
+        if (billingDay() !== initialDay || data().rows.length !== initialRows.size || data().rows.some((r) => !initialRows.has(r.id))) {
           toast("\u05D4\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D4\u05E9\u05EA\u05E0\u05D4. \u05D1\u05D7\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D3\u05D5\u05D7 \u05DE\u05D7\u05D3\u05E9");
           return;
         }
@@ -9721,22 +9827,27 @@ ${suffix}`;
           toast("\u05D4\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D4\u05E9\u05EA\u05E0\u05D4. \u05D1\u05D7\u05E8\u05D5 \u05D0\u05EA \u05D4\u05D3\u05D5\u05D7 \u05DE\u05D7\u05D3\u05E9");
           return;
         }
-        const batch = approved.filter((x) => !x.move).map(({ cat: cat2, name, date, amount, person: person2, method, sourceKey }) => ({
-          ...sourceKey ? { sourceKey } : {},
-          id: id(),
-          cat: cat2,
-          name,
-          date,
-          amount,
-          person: person2,
-          method
-        }));
+        const batch = approved.filter((x) => !x.move).map((x) => {
+          const { cat: cat2, name, date, amount, person: person2, method, sourceKey } = x;
+          return {
+            ...maxFields(x),
+            ...sourceKey ? { sourceKey } : {},
+            id: id(),
+            cat: cat2,
+            name,
+            date,
+            amount,
+            person: person2,
+            method
+          };
+        });
         committed = true;
         $("#commit").disabled = true;
         for (const x of moves) {
           const row = data().rows.find((r) => r.id === x.move);
           row.date = x.date;
           row.sourceKey = x.sourceKey;
+          Object.assign(row, maxFields(x));
         }
         for (const x of approved)
           if (!x.move && x.source !== "bank" && expense(cat(x.cat)) && norm(x.name) !== "__proto__")
@@ -11260,7 +11371,7 @@ ${suffix}`;
       let logo = Object.hasOwn(logos, r.name.toLowerCase()) ? logos[r.name.toLowerCase()] : `<em style="--c:${isIn ? "#119d7b" : c.type === "save" ? "#9367da" : palette[c.name.length % 6]}">${icon(c.icon, 22)}</em>`;
       return btn(
         isSalary(r.cat) ? "salaries:" + r.date.slice(0, 7) : "edit:" + r.id,
-        `${logo}<span class="desc"><strong dir="auto">${esc(r.name)}</strong><small>${esc(c.name === r.name ? types[c.type] : c.name)} \xB7 ${people[r.person]}</small></span><span class="cost"><bdi dir="ltr" class="num ${v > 0 ? "green" : c.type === "save" ? "purple" : ""}">${hidden ? "\u2022\u2022\u2022\u2022" : (v > 0 ? "+" : "\u2212") + money(Math.abs(v))}</bdi><small>${r.recurring ? "\u05E7\u05D1\u05D5\u05E2\u05D4 \xB7 " + r.date.slice(5, 7) + "/" + r.date.slice(2, 4) : short(r.date)}</small></span>`,
+        `${logo}<span class="desc"><strong dir="auto">${esc(r.name)}</strong><small>${esc(c.name === r.name ? types[c.type] : c.name)} \xB7 ${people[r.person]}${r.maxDay ? r.installment ? " \xB7 \u05EA\u05E9\u05DC\u05D5\u05DD MAX" : " \xB7 MAX" : ""}</small></span><span class="cost"><bdi dir="ltr" class="num ${v > 0 ? "green" : c.type === "save" ? "purple" : ""}">${hidden ? "\u2022\u2022\u2022\u2022" : (v > 0 ? "+" : "\u2212") + money(Math.abs(v))}</bdi><small>${r.recurring ? "\u05E7\u05D1\u05D5\u05E2\u05D4 \xB7 " + r.date.slice(5, 7) + "/" + r.date.slice(2, 4) : short(r.date)}</small></span>`,
         "row"
       );
     }).join("") : empty("\u05D0\u05D9\u05DF \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05DC\u05D4\u05E6\u05D2\u05D4");
@@ -11299,12 +11410,19 @@ ${suffix}`;
     let rr = rows(scope === "month" ? month : null);
     return rr.filter((r) => {
       let c = cat(r.cat);
-      return +r.date.slice(-2) <= throughDay && (person === "all" || person == r.person) && (!catFilter || catFilter === c.key) && (!segFilter || segFilter.split(",").includes(c.segment || "other")) && (filter === "all" || (filter === "out" ? expense(c) : c.type === filter)) && [r.name, c.name, methods[r.method], short(r.date)].join(" ").toLowerCase().includes(query.toLowerCase());
+      return throughDate(r, month, throughDay) && (person === "all" || person == r.person) && (!catFilter || catFilter === c.key) && (!segFilter || segFilter.split(",").includes(c.segment || "other")) && (filter === "all" || (filter === "out" ? expense(c) : c.type === filter)) && [r.name, c.name, methods[r.method], short(r.date)].join(" ").toLowerCase().includes(query.toLowerCase());
     });
+  }
+  function maxPeriodNote(list, m) {
+    const days = new Set(
+      list.filter((r) => r.maxDay && expense(cat(r.cat))).map((r) => r.maxDay)
+    );
+    if (!days.size) return "";
+    return '<p class="why">' + (days.size === 1 ? '\u05DE\u05D7\u05D6\u05D5\u05E8 MAX \xB7 <bdi dir="ltr">' + cycleRange(m, [...days][0]) + "</bdi>" : "\u05E2\u05E1\u05E7\u05D0\u05D5\u05EA MAX \u05DE\u05E9\u05D5\u05D9\u05DB\u05D5\u05EA \u05DC\u05E4\u05D9 \u05DE\u05D5\u05E2\u05D3 \u05D4\u05D7\u05D9\u05D5\u05D1 \u05E9\u05E0\u05E9\u05DE\u05E8 \u05D1\u05DB\u05DC \u05D9\u05D9\u05D1\u05D5\u05D0") + "</p>";
   }
   function results() {
     let list = filtered();
-    return `<div class="between note"><span>${list.length} \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \xB7 \u05E0\u05D8\u05D5 ${val(sum(list, (r) => r.amount * (cat(r.cat).type === "income" ? 1 : -1)))}</span>${btn("csv", icon("download", 16) + "\u05D9\u05D9\u05E6\u05D5\u05D0 CSV", "link")}</div>${rowList(list)}`;
+    return `<div class="between note"><span>${list.length} \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \xB7 \u05E0\u05D8\u05D5 ${val(sum(list, (r) => r.amount * (cat(r.cat).type === "income" ? 1 : -1)))}</span>${btn("csv", icon("download", 16) + "\u05D9\u05D9\u05E6\u05D5\u05D0 CSV", "link")}</div>${scope === "month" ? maxPeriodNote(list, month) : ""}${rowList(list)}`;
   }
   function transactions() {
     const active = filter !== "all" || scope !== "month" || person !== "all" || catFilter || segFilter || throughDay < 31;
@@ -11348,14 +11466,14 @@ ${suffix}`;
   function trends() {
     const list = period ? history(period) : [
       ...new Set(
-        rows(null).map((r) => r.date.slice(0, 7)).filter((m) => m <= month)
+        rows(null).map(budgetMonth).filter((m) => m <= month)
       )
     ].sort().map((m) => ({ m, ...totals(m) })), max = Math.max(
       1,
       ...list.flatMap((r) => [r.inc, r.out, r.sav].map(Math.abs))
     ), obj = { inc: "\u05D4\u05DB\u05E0\u05E1\u05D5\u05EA", out: "\u05D4\u05D5\u05E6\u05D0\u05D5\u05EA", sav: "\u05D7\u05D9\u05E1\u05DB\u05D5\u05DF" }, colors = ["#13ae97", "#fa947c", "#9884ea"];
     const selected = new Set(list.map((t) => t.m)), entries = data().rows.filter(
-      (r) => selected.has(r.date.slice(0, 7)) && expense(cat(r.cat))
+      (r) => selected.has(budgetMonth(r)) && expense(cat(r.cat))
     );
     return `<div class="between"><h2>\u05E1\u05D9\u05DB\u05D5\u05DD \u05DC\u05EA\u05E7\u05D5\u05E4\u05D4</h2><select id="period" aria-label="\u05EA\u05E7\u05D5\u05E4\u05D4">${[3, 6, 12, 24].map((n) => opt(n, n + " \u05D7\u05D5\u05D3\u05E9\u05D9\u05DD", period)).join("") + opt(0, "\u05DE\u05D0\u05D6 \u05D4\u05D4\u05EA\u05D7\u05DC\u05D4 \u05E2\u05D3 \u05D4\u05D7\u05D5\u05D3\u05E9 \u05D4\u05E0\u05D1\u05D7\u05E8", period)}</select></div>` + summary([
       ...Object.entries(obj).map(([k, n]) => [n, sum(list, (t) => t[k])]),
@@ -11606,7 +11724,7 @@ ${suffix}`;
     let byCat = /* @__PURE__ */ new Map();
     for (const r of rows(m)) {
       let c = cat(r.cat);
-      if (expense(c) && +r.date.slice(-2) <= cutoff)
+      if (expense(c) && throughDate(r, m, cutoff))
         byCat.set(c, (byCat.get(c) || 0) + r.amount);
     }
     return [...byCat].map(([c, v]) => ({ c, v })).sort((a, b) => b.v - a.v);
@@ -11793,6 +11911,9 @@ ${suffix}`;
         break;
       case "quick":
         quick();
+        break;
+      case "billingDay":
+        billingOptions();
         break;
       case "planningHelp":
         budgetOptions();
@@ -12947,6 +13068,7 @@ ${suffix}`;
  ${field("\u05E9\u05DD \u05D4\u05EA\u05E0\u05D5\u05E2\u05D4", inp("name", r?.name || "", "text", 'maxlength="120" placeholder="' + esc(c.name) + '"').replace("required", ""))}
  <div class="fields">${field("\u05E9\u05D9\u05D5\u05DA", select("person", options(people, r?.person ?? c.person)))}${field("\u05D0\u05DE\u05E6\u05E2\u05D9 \u05EA\u05E9\u05DC\u05D5\u05DD", select("method", options(methods, r?.method ?? c.method)))}</div>
  ${field("\u05EA\u05D0\u05E8\u05D9\u05DA", inp("date", r?.date || day(month), "date", 'min="1900-01-01" max="2200-12-31"'))}
+ ${r?.maxDay ? "<small>MAX \xB7 " + (r.installment ? "\u05EA\u05E9\u05DC\u05D5\u05DD \xB7 " : "") + label(budgetMonth(r)) + (r.billed ? " \xB7 \u05D7\u05D9\u05D5\u05D1 \u05D1\u05D1\u05E0\u05E7 " + short(r.billed) : "") + "</small>" : ""}
  `,
       (f) => {
         let v = cents(f.amount) * (["refund", "withdraw", "adjust"].includes(f.kind) ? -1 : 1);
@@ -12961,7 +13083,7 @@ ${suffix}`;
         };
         if (r) Object.assign(r, obj);
         else data().rows.push(obj);
-        month = f.date.slice(0, 7);
+        month = budgetMonth(r || obj);
         done("\u05D4\u05EA\u05E0\u05D5\u05E2\u05D4 \u05E0\u05E9\u05DE\u05E8\u05D4");
       },
       "\u05E9\u05DE\u05D9\u05E8\u05EA \u05EA\u05E0\u05D5\u05E2\u05D4",
@@ -13133,9 +13255,10 @@ ${suffix}`;
   }
   function csv() {
     let list = [
-      ["\u05EA\u05D0\u05E8\u05D9\u05DA", "\u05E9\u05DD", "\u05E1\u05D5\u05D2", "\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4", "\u05E9\u05D9\u05D5\u05DA", "\u05D0\u05DE\u05E6\u05E2\u05D9 \u05EA\u05E9\u05DC\u05D5\u05DD", "\u05E1\u05DB\u05D5\u05DD \u05D1\u05E9\u05E7\u05DC\u05D9\u05DD"],
+      ["\u05EA\u05D0\u05E8\u05D9\u05DA", "\u05D7\u05D5\u05D3\u05E9 \u05EA\u05E7\u05E6\u05D9\u05D1", "\u05E9\u05DD", "\u05E1\u05D5\u05D2", "\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4", "\u05E9\u05D9\u05D5\u05DA", "\u05D0\u05DE\u05E6\u05E2\u05D9 \u05EA\u05E9\u05DC\u05D5\u05DD", "\u05E1\u05DB\u05D5\u05DD \u05D1\u05E9\u05E7\u05DC\u05D9\u05DD"],
       ...filtered().map((r) => [
         r.recurring ? r.date.slice(0, 7) : r.date,
+        budgetMonth(r),
         r.name,
         types[cat(r.cat).type],
         cat(r.cat).name,
@@ -13505,6 +13628,29 @@ ${suffix}`;
     if (e.target.closest("#planbar button") && document.activeElement?.matches("[data-plan]"))
       e.preventDefault();
   });
+  function billingOptions() {
+    const choices = Array.from(
+      { length: 31 },
+      (_, i) => opt(i + 1, i + 1 + " \u05D1\u05D7\u05D5\u05D3\u05E9", billingDay())
+    ).join("");
+    form(
+      "\u05DE\u05D5\u05E2\u05D3 \u05D7\u05D9\u05D5\u05D1 MAX",
+      field("\u05D9\u05D5\u05DD \u05EA\u05D7\u05D9\u05DC\u05EA \u05D4\u05DE\u05D7\u05D6\u05D5\u05E8", select("billingDay", choices)) + '<div class="tip" id="cycle-example" aria-live="polite"></div><small>\u05D4\u05E9\u05D9\u05E0\u05D5\u05D9 \u05D9\u05D7\u05D5\u05DC \u05E8\u05E7 \u05E2\u05DC \u05E2\u05E1\u05E7\u05D0\u05D5\u05EA MAX \u05D7\u05D3\u05E9\u05D5\u05EA \u05E9\u05EA\u05D9\u05D9\u05D1\u05D0\u05D5. \u05E2\u05E1\u05E7\u05D0\u05D5\u05EA \u05E9\u05DB\u05D1\u05E8 \u05E0\u05E9\u05DE\u05E8\u05D5, \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05D1\u05E0\u05E7 \u05D5\u05D4\u05D6\u05E0\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA \u05D9\u05D9\u05E9\u05D0\u05E8\u05D5 \u05D1\u05D7\u05D5\u05D3\u05E9 \u05E9\u05DC\u05D4\u05DF.</small><small>\u05D1\u05D7\u05D5\u05D3\u05E9 \u05E7\u05E6\u05E8 \u05D4\u05DE\u05D7\u05D6\u05D5\u05E8 \u05DE\u05EA\u05D7\u05D9\u05DC \u05D1\u05D9\u05D5\u05DD \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF \u05D0\u05DD \u05D4\u05DE\u05D5\u05E2\u05D3 \u05E9\u05E0\u05D1\u05D7\u05E8 \u05D0\u05D9\u05E0\u05D5 \u05E7\u05D9\u05D9\u05DD.</small>',
+      (f) => {
+        const n = Number(f.billingDay);
+        if (!validDay(n)) return;
+        data().billingDay = n;
+        done("\u05DE\u05D5\u05E2\u05D3 \u05D4\u05D7\u05D9\u05D5\u05D1 \u05E0\u05E9\u05DE\u05E8 \u05DC\u05D9\u05D9\u05D1\u05D5\u05D0 \u05D4\u05D1\u05D0");
+      },
+      "\u05E9\u05DE\u05D9\u05E8\u05D4",
+      btn("planningHelp", "\u05D7\u05D6\u05E8\u05D4 \u05DC\u05D0\u05E4\u05E9\u05E8\u05D5\u05D9\u05D5\u05EA \u05D4\u05EA\u05E7\u05E6\u05D9\u05D1", "link")
+    );
+    const picker2 = $("#f-billingDay");
+    picker2.onchange = () => {
+      $("#cycle-example").innerHTML = "\u05E8\u05DB\u05D9\u05E9\u05D5\u05EA MAX \u05E9\u05DC " + label(month) + '<br><bdi dir="ltr">' + cycleRange(month, +picker2.value) + "</bdi>";
+    };
+    picker2.onchange();
+  }
   function budgetOptions() {
     const on = isAuto(), row = (a, ic, title, desc) => {
       const content = `<span class="opticon">${icon(ic, 22)}</span><span class="opttext"><strong>${title}</strong><small>${desc}</small></span>`;
@@ -13517,6 +13663,11 @@ ${suffix}`;
         "sparkles",
         "\u05EA\u05DB\u05E0\u05D5\u05DF \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9",
         on ? "\u05D4\u05E1\u05DB\u05D5\u05DE\u05D9\u05DD \u05E9\u05DC " + label(month) + " \u05DE\u05DE\u05E9\u05D9\u05DB\u05D9\u05DD \u05DC\u05D1\u05D3 \u05DC\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05D1\u05D0\u05D9\u05DD, \u05E2\u05D3 \u05E9\u05EA\u05E9\u05E0\u05D5 \u05D7\u05D5\u05D3\u05E9 \u05DE\u05E1\u05D5\u05D9\u05DD." : "\u05DB\u05D1\u05D5\u05D9: " + label(month) + " \u05E2\u05D5\u05DE\u05D3 \u05D1\u05E4\u05E0\u05D9 \u05E2\u05E6\u05DE\u05D5 \u05D5\u05DC\u05D0 \u05DE\u05DE\u05E9\u05D9\u05DA \u05DC\u05D7\u05D5\u05D3\u05E9\u05D9\u05DD \u05D4\u05D1\u05D0\u05D9\u05DD."
+      ) + row(
+        "billingDay",
+        "calendar-days",
+        "\u05DE\u05D5\u05E2\u05D3 \u05D7\u05D9\u05D5\u05D1 MAX",
+        billingDay() + " \u05D1\u05D7\u05D5\u05D3\u05E9 \xB7 \u05DC\u05D9\u05D9\u05D1\u05D5\u05D0 \u05D4\u05D1\u05D0"
       ) + row(
         "copy",
         "copy",
