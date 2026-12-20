@@ -8527,14 +8527,6 @@ ${suffix}`;
   ].map(
     ([x, y], i) => `<rect x="${x}" y="${y}" width="2" height="2" style="--phase:${(i - 8) * 125}ms"/>`
   ).join("")}</svg>`;
-  async function withLoadingScreen(read) {
-    const timer = setTimeout(loadingScreen, 140);
-    try {
-      return await read;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
   var ghost = (width, height = 12) => `<i aria-hidden="true" class="skeleton" style="width:${width};height:${height}px"></i>`;
   function skeletonRows(count, cards = false) {
     return Array.from(
@@ -8547,15 +8539,6 @@ ${suffix}`;
   }
   function loadingBlock(label2, count = 2) {
     return `<div class="loading-block" role="status"><div class="load-caption">${spin}${label2}</div>${skeletonRows(count)}</div>`;
-  }
-  function loadingScreen() {
-    $("#app").innerHTML = `<div class="wrap skeleton-page">
-    <div class="bar">${ghost("25%", 30)}${ghost("30%", 34)}</div>
-    <div class="toolbar">${ghost("36%", 26)}${ghost("28%", 38)}</div>
-    <div class="content">
-      <div class="card skeleton-hero"><div class="skeleton skeleton-scene"></div><div>${ghost("34%")}${ghost("54%", 34)}${ghost("73%")}</div></div>
-      <div class="card">${loadingBlock("\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD \u05D0\u05EA \u05D4\u05EA\u05E7\u05E6\u05D9\u05D1\u2026", 3)}</div>
-    </div></div>`;
   }
   async function boundedRead(read) {
     let timer;
@@ -9824,6 +9807,9 @@ ${suffix}`;
     note: ""
   });
   var voucherKey = (s) => s.replace(/[\s-]/g, "").toUpperCase();
+  function copiedVoucherCode(raw) {
+    return /^[\d\s-]+$/.test(raw) ? raw.replace(/[\s-]/g, "") : raw;
+  }
   function displayVoucherCode(raw) {
     if (!/^\d[\d -]*\d$/.test(raw)) return raw;
     const digits = voucherKey(raw);
@@ -10331,14 +10317,17 @@ ${suffix}`;
     "ib glass spaces-toggle",
     "\u05D4\u05DE\u05E8\u05D7\u05D1\u05D9\u05DD \u05E9\u05DC Galidan"
   );
-  function spaces() {
+  function spaceTiles(active = "") {
     const tile = (key, name, subtitle) => {
-      const current = tab === "coupons" === (key === "coupons");
+      const current = active === key;
       return `<button type="button" class="space-tile ${key}" data-a="space:${key}" ${current ? 'aria-current="true"' : ""}>${current ? '<span class="space-tick">' + icon("check", 15) + "</span>" : ""}${spaceIcon(key)}<strong dir="ltr">${name}</strong><small>${subtitle}</small></button>`;
     };
+    return `<div class="space-grid">${tile("finance", "Finance", "\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D5\u05EA\u05E0\u05D5\u05E2\u05D5\u05EA")}${tile("coupons", "Coupons", "\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05D5\u05E9\u05D5\u05D1\u05E8\u05D9\u05DD")}</div>`;
+  }
+  function spaces() {
     modal(
       "\u05D4\u05DE\u05E8\u05D7\u05D1\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5",
-      `<div class="space-grid">${tile("finance", "Finance", "\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D5\u05EA\u05E0\u05D5\u05E2\u05D5\u05EA")}${tile("coupons", "Coupons", "\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05D5\u05E9\u05D5\u05D1\u05E8\u05D9\u05DD")}</div><div class="space-sign">${symbol} Galidan</div>`
+      spaceTiles(tab === "coupons" ? "coupons" : "finance") + `<div class="space-sign">${symbol} Galidan</div>`
     );
   }
   function clearWallet() {
@@ -10357,16 +10346,23 @@ ${suffix}`;
     }
     if (a === "space") {
       if (k === "coupons" && tab !== "coupons") {
-        financeTab = tab;
+        financeTab = tab === "spaces" ? "home" : tab;
         clearWallet();
         go("coupons");
         refreshWallet(true);
-      } else if (k === "finance" && tab === "coupons") {
-        closeModal();
-        clearWallet();
-        tab = financeTab;
-        render();
-        window.scrollTo(0, 0);
+      } else if (k === "finance" && (tab === "coupons" || tab === "spaces")) {
+        if (hosted && !state.rev) {
+          clearWallet();
+          tab = "home";
+          welcome();
+        } else if (tab === "spaces") go("home");
+        else {
+          closeModal();
+          clearWallet();
+          tab = financeTab;
+          render();
+          window.scrollTo(0, 0);
+        }
       } else closeModal();
       return true;
     }
@@ -10864,6 +10860,12 @@ ${suffix}`;
     };
     repair.scrollIntoView?.({ block: "nearest" });
   }
+  function copyWholeVoucher(event, displayed, raw) {
+    if (!event.clipboardData || !displayed || displayed !== displayVoucherCode(raw))
+      return;
+    event.clipboardData.setData("text/plain", copiedVoucherCode(raw));
+    event.preventDefault();
+  }
   function voucherForm(x, row = null, relative = 0, review = false) {
     const text = (k, label2, extra = "", type = "text") => field(
       label2,
@@ -10898,6 +10900,11 @@ ${suffix}`;
     const input = form2.elements.code;
     if ($("#scan-qr-preview"))
       showVoucherQR($("#scan-qr-preview"), x.code, x.qrGrid);
+    input.oncopy = (e) => copyWholeVoucher(
+      e,
+      input.value.slice(input.selectionStart, input.selectionEnd),
+      input.value
+    );
     let insertedGroups = false;
     const rawCode = () => {
       const value = input.value.trim();
@@ -11010,9 +11017,10 @@ ${suffix}`;
   <button class="link" id="hide-code">${icon("eye-off", 17)}\u05D4\u05E1\u05EA\u05E8\u05D4</button>`;
       if (x.qrGrid) showVoucherQR($("#voucher-qr"), x.code, x.qrGrid);
       $("#hide-code").onclick = concealCoupon;
+      $(".coupon-code bdi").oncopy = (e) => copyWholeVoucher(e, window.getSelection()?.toString(), x.code);
       $("#copy-code").onclick = async () => {
         try {
-          await navigator.clipboard.writeText(x.code);
+          await navigator.clipboard.writeText(copiedVoucherCode(x.code));
           $("#copy-code")?.setAttribute("aria-label", "\u05D4\u05E7\u05D5\u05D3 \u05D4\u05D5\u05E2\u05EA\u05E7");
           if ($("#copy-code")) $("#copy-code").innerHTML = icon("check");
         } catch {
@@ -11121,6 +11129,7 @@ ${suffix}`;
     return '<i class="lens" style="--n:' + count + ";--i:" + selected + ";--from:" + (selected - previous) + '"></i>';
   }
   function render() {
+    if (hosted && tab === "spaces") return showSpacePicker();
     if (tab === "coupons") return renderWallet();
     const before = captureView();
     let openGroups = lastTab === tab && tab === "budget" ? Array.from(document.querySelectorAll("details.btable"), (el) => el.open) : [];
@@ -12300,21 +12309,57 @@ ${suffix}`;
   function supportsPasskeys() {
     return !!window.PublicKeyCredential && typeof navigator.credentials?.get === "function" && typeof navigator.credentials?.create === "function";
   }
-  function signInScreen(message = "", busy = false) {
+  var autoKey = "galidan:" + new URL(homeUrl).pathname + ":auto-passkey";
+  function autoPrompt(value) {
+    try {
+      if (value === null) localStorage.removeItem(autoKey);
+      else if (value !== void 0) localStorage.setItem(autoKey, value);
+      return localStorage.getItem(autoKey);
+    } catch {
+      return null;
+    }
+  }
+  function rememberPasskey() {
+    if (autoPrompt() !== "off") autoPrompt("on");
+  }
+  function spaceMark() {
+    return `<div class="arrival-mark" aria-hidden="true">${symbol}</div><strong class="arrival-name" dir="ltr">Galidan</strong>`;
+  }
+  function showSpacePicker() {
+    if ($("#space-picker")) return;
+    $("#app").innerHTML = `<main class="space-entry" id="space-picker">
+    <section aria-labelledby="space-heading">
+      ${spaceMark()}
+      <h1 id="space-heading">\u05DC\u05D0\u05D9\u05D6\u05D4 \u05DE\u05E8\u05D7\u05D1 \u05E0\u05DB\u05E0\u05E1\u05D9\u05DD?</h1>
+      ${spaceTiles()}
+      ${btn("logout", icon("log-out", 16) + "\u05D9\u05E6\u05D9\u05D0\u05D4 \u05DE\u05D4\u05D7\u05E9\u05D1\u05D5\u05DF", "link picker-logout")}
+    </section>
+  </main>`;
+    window.scrollTo(0, 0);
+  }
+  function checkingAccess(cancel) {
+    $("#app").innerHTML = `<main class="space-entry"><section>
+    ${spaceMark()}
+    <p role="status">${spin}${cancel ? "\u05DE\u05DE\u05EA\u05D9\u05E0\u05D9\u05DD \u05DC\u05D0\u05D9\u05E9\u05D5\u05E8 \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8\u2026" : "\u05E4\u05D5\u05EA\u05D7\u05D9\u05DD \u05D0\u05EA \u05D4\u05DE\u05E8\u05D7\u05D1\u05D9\u05DD\u2026"}</p>
+    ${cancel ? '<button type="button" class="link" id="stop-quick">\u05D0\u05E4\u05E9\u05E8\u05D5\u05D9\u05D5\u05EA \u05DB\u05E0\u05D9\u05E1\u05D4 \u05E0\u05D5\u05E1\u05E4\u05D5\u05EA</button>' : ""}
+  </section></main>`;
+    if (cancel) $("#stop-quick").onclick = cancel;
+  }
+  function signInScreen(message = "") {
     const quick2 = supportsPasskeys();
     $("#app").innerHTML = `<main class="gate">
     <section class="entry"><div class="horizon" aria-hidden="true"></div>
     <div class="entry-copy">${brandMark()}
-    <h1>\u05D4\u05EA\u05E7\u05E6\u05D9\u05D1 \u05E9\u05DC\u05E0\u05D5</h1>
-    <p>${quick2 ? "\u05D9\u05E9 \u05DC\u05DB\u05DD \u05DE\u05E4\u05EA\u05D7 \u05D2\u05D9\u05E9\u05D4? \u05D4\u05D9\u05DB\u05E0\u05E1\u05D5 \u05E2\u05DD <bdi>Face ID</bdi>, \u05D8\u05D1\u05D9\u05E2\u05EA \u05D0\u05E6\u05D1\u05E2 \u05D0\u05D5 \u05E7\u05D5\u05D3 \u05D4\u05DE\u05DB\u05E9\u05D9\u05E8. \u05D1\u05E4\u05E2\u05DD \u05D4\u05E8\u05D0\u05E9\u05D5\u05E0\u05D4 \u05D4\u05D9\u05DB\u05E0\u05E1\u05D5 \u05E2\u05DD Google." : "\u05D4\u05D9\u05DB\u05E0\u05E1\u05D5 \u05E2\u05DD \u05D7\u05E9\u05D1\u05D5\u05DF Google \u05E9\u05DC\u05DB\u05DD \u05DB\u05D3\u05D9 \u05DC\u05E8\u05D0\u05D5\u05EA \u05D5\u05DC\u05E2\u05D3\u05DB\u05DF \u05D0\u05EA \u05D4\u05EA\u05E7\u05E6\u05D9\u05D1 \u05D4\u05DE\u05E9\u05D5\u05EA\u05E3."}</p>
-    ${quick2 && !busy ? '<button type="button" class="primary pill quick-login" id="quick">' + icon("face-id", 23) + "\u05DB\u05E0\u05D9\u05E1\u05D4 \u05DE\u05D4\u05D9\u05E8\u05D4</button>" : ""}
-    <button type="button" class="google-login" id="google" ${busy ? "disabled" : ""}>
-    ${busy ? spin : `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <h1>\u05D4\u05DE\u05E8\u05D7\u05D1\u05D9\u05DD \u05E9\u05DC\u05E0\u05D5</h1>
+    <p>${quick2 ? "\u05D9\u05E9 \u05DC\u05DB\u05DD \u05DE\u05E4\u05EA\u05D7 \u05D2\u05D9\u05E9\u05D4? \u05D4\u05D9\u05DB\u05E0\u05E1\u05D5 \u05E2\u05DD <bdi>Face ID</bdi>, \u05D8\u05D1\u05D9\u05E2\u05EA \u05D0\u05E6\u05D1\u05E2 \u05D0\u05D5 \u05E7\u05D5\u05D3 \u05D4\u05DE\u05DB\u05E9\u05D9\u05E8. \u05D1\u05E4\u05E2\u05DD \u05D4\u05E8\u05D0\u05E9\u05D5\u05E0\u05D4 \u05D4\u05D9\u05DB\u05E0\u05E1\u05D5 \u05E2\u05DD Google." : "\u05D4\u05D9\u05DB\u05E0\u05E1\u05D5 \u05E2\u05DD \u05D7\u05E9\u05D1\u05D5\u05DF Google \u05E9\u05DC\u05DB\u05DD \u05DB\u05D3\u05D9 \u05DC\u05E4\u05EA\u05D5\u05D7 \u05D0\u05EA \u05D4\u05DE\u05E8\u05D7\u05D1\u05D9\u05DD \u05D4\u05DE\u05E9\u05D5\u05EA\u05E4\u05D9\u05DD \u05E9\u05DC\u05DB\u05DD."}</p>
+    ${quick2 ? '<button type="button" class="primary pill quick-login" id="quick">' + icon("face-id", 23) + "\u05DB\u05E0\u05D9\u05E1\u05D4 \u05DE\u05D4\u05D9\u05E8\u05D4</button>" : ""}
+    <button type="button" class="google-login" id="google">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.57c2.09-1.92 3.27-4.75 3.27-8.09Z"/>
       <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.76c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"/>
       <path fill="#FBBC05" d="M5.84 14.11a6.6 6.6 0 0 1 0-4.22V7.05H2.18a11.02 11.02 0 0 0 0 9.9z"/>
       <path fill="#EA4335" d="M12 5.36c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.56 10.56 0 0 0 12 1a11 11 0 0 0-9.82 6.05l3.66 2.84C6.71 7.29 9.14 5.36 12 5.36Z"/>
-    </svg>`}${busy ? "\u05D1\u05D5\u05D3\u05E7\u05D9\u05DD \u05D4\u05E8\u05E9\u05D0\u05D4\u2026" : "\u05DB\u05E0\u05D9\u05E1\u05D4 \u05E2\u05DD Google"}</button>
+    </svg>\u05DB\u05E0\u05D9\u05E1\u05D4 \u05E2\u05DD Google</button>
     ${message ? '<p class="gate-error" role="alert">' + esc(message) + "</p>" : ""}
     <small>${icon("lock-keyhole", 15)} \u05D4\u05D2\u05D9\u05E9\u05D4 \u05DE\u05D5\u05D2\u05D1\u05DC\u05EA \u05DC\u05E9\u05E0\u05D9 \u05D7\u05E9\u05D1\u05D5\u05E0\u05D5\u05EA \u05DE\u05D0\u05D5\u05E9\u05E8\u05D9\u05DD</small>
     </div></section></main>`;
@@ -12456,6 +12501,10 @@ ${suffix}`;
       <div id="key-list" aria-live="polite">${loadingBlock("\u05D8\u05D5\u05E2\u05E0\u05D9\u05DD \u05DE\u05E4\u05EA\u05D7\u05D5\u05EA\u2026", 1)}</div>
       ${supportsPasskeys() ? '<button type="button" class="setting-row" id="add-key" disabled><span class="setting-icon">' + icon("face-id", 21) + '</span><span class="setting-label">\u05D4\u05D5\u05E1\u05E4\u05EA \u05DE\u05E4\u05EA\u05D7 \u05D2\u05D9\u05E9\u05D4<small>\u05E8\u05E7 \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8 \u05D0\u05D9\u05E9\u05D9</small></span></button>' : '<p class="key-unavailable">\u05DC\u05D4\u05D5\u05E1\u05E4\u05EA \u05DE\u05E4\u05EA\u05D7 \u05D2\u05D9\u05E9\u05D4, \u05E4\u05EA\u05D7\u05D5 \u05D0\u05EA \u05D4\u05D0\u05EA\u05E8 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF \u05E9\u05EA\u05D5\u05DE\u05DA \u05D1\u05DE\u05E4\u05EA\u05D7\u05D5\u05EA \u05D2\u05D9\u05E9\u05D4.</p>'}
     </div>
+    ${supportsPasskeys() ? `<div class="setting-group" id="auto-pref" hidden>
+      <label class="setting-row"><span class="setting-icon">${icon("face-id", 21)}</span>
+      <span class="setting-label">\u05D1\u05E7\u05E9\u05EA \u05DB\u05E0\u05D9\u05E1\u05D4 \u05D1\u05E4\u05EA\u05D9\u05D7\u05D4<small>\u05D4\u05E6\u05D2\u05EA \u05D1\u05E7\u05E9\u05EA \u05D0\u05D9\u05DE\u05D5\u05EA \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF \u05D4\u05D6\u05D4 \u05D1\u05DC\u05D1\u05D3</small></span>
+      ${nativeToggle("auto-passkey", autoPrompt() === "on", "\u05D1\u05E7\u05E9\u05EA \u05DB\u05E0\u05D9\u05E1\u05D4 \u05D1\u05E4\u05EA\u05D9\u05D7\u05D4")}</label></div>` : ""}
     <div role="status" id="key-status">${esc(message)}</div>
     ${settingsBack()}
     </div>`
@@ -12467,6 +12516,18 @@ ${suffix}`;
       if (!active()) return;
       if (error || !Array.isArray(keys)) throw Error();
       list.replaceChildren();
+      const preference = $("#auto-pref");
+      if (preference && keys.length) {
+        preference.hidden = false;
+        const toggle = preference.querySelector("input");
+        toggle.onchange = () => {
+          const requested = toggle.checked ? "on" : "off";
+          const saved2 = autoPrompt(requested);
+          toggle.checked = saved2 === "on";
+          toggle.setAttribute("aria-checked", String(toggle.checked));
+          status.textContent = saved2 === requested ? "" : "\u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05DC\u05E9\u05DE\u05D5\u05E8 \u05D0\u05EA \u05D4\u05D4\u05E2\u05D3\u05E4\u05D4 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF \u05D4\u05D6\u05D4.";
+        };
+      }
       if (!keys.length) list.textContent = "\u05E2\u05D3\u05D9\u05D9\u05DF \u05D0\u05D9\u05DF \u05DE\u05E4\u05EA\u05D7\u05D5\u05EA \u05D2\u05D9\u05E9\u05D4 \u05D1\u05D7\u05E9\u05D1\u05D5\u05DF \u05D4\u05D6\u05D4.";
       for (const key of keys) {
         const row = document.createElement("div");
@@ -12492,7 +12553,10 @@ ${suffix}`;
             let result = "\u05D4\u05D4\u05E1\u05E8\u05D4 \u05DC\u05D0 \u05D0\u05D5\u05E9\u05E8\u05D4. \u05D1\u05D3\u05E7\u05D5 \u05D0\u05EA \u05E8\u05E9\u05D9\u05DE\u05EA \u05D4\u05DE\u05E4\u05EA\u05D7\u05D5\u05EA \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1.";
             try {
               const { error: error2 } = await auth.passkey.delete({ passkeyId: key.id });
-              if (!error2) result = "\u05DE\u05E4\u05EA\u05D7 \u05D4\u05D2\u05D9\u05E9\u05D4 \u05D4\u05D5\u05E1\u05E8.";
+              if (!error2) {
+                if (autoPrompt() === "on") autoPrompt(null);
+                result = "\u05DE\u05E4\u05EA\u05D7 \u05D4\u05D2\u05D9\u05E9\u05D4 \u05D4\u05D5\u05E1\u05E8.";
+              }
             } catch {
             }
             if (remove.isConnected && dlg.open && !ending && !locked)
@@ -12511,7 +12575,10 @@ ${suffix}`;
         let result = "\u05D4\u05D5\u05E1\u05E4\u05EA \u05D4\u05DE\u05E4\u05EA\u05D7 \u05DC\u05D0 \u05D4\u05D5\u05E9\u05DC\u05DE\u05D4. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05E0\u05E1\u05D5\u05EA \u05E9\u05D5\u05D1 \u05D0\u05D5 \u05DC\u05D4\u05DE\u05E9\u05D9\u05DA \u05E2\u05DD Google.";
         try {
           const { error: error2 } = await auth.registerPasskey();
-          if (!error2) result = "\u05DE\u05E4\u05EA\u05D7 \u05D4\u05D2\u05D9\u05E9\u05D4 \u05E0\u05D5\u05E1\u05E3. \u05D1\u05E4\u05E2\u05DD \u05D4\u05D1\u05D0\u05D4 \u05D1\u05D7\u05E8\u05D5 \u05F4\u05DB\u05E0\u05D9\u05E1\u05D4 \u05DE\u05D4\u05D9\u05E8\u05D4\u05F4.";
+          if (!error2) {
+            rememberPasskey();
+            result = autoPrompt() === "on" ? "\u05DE\u05E4\u05EA\u05D7 \u05D4\u05D2\u05D9\u05E9\u05D4 \u05E0\u05D5\u05E1\u05E3. \u05D1\u05E4\u05EA\u05D9\u05D7\u05D4 \u05D4\u05D1\u05D0\u05D4 \u05E0\u05D1\u05E7\u05E9 \u05D0\u05D9\u05E9\u05D5\u05E8 \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8." : "\u05DE\u05E4\u05EA\u05D7 \u05D4\u05D2\u05D9\u05E9\u05D4 \u05E0\u05D5\u05E1\u05E3. \u05D1\u05E4\u05E2\u05DD \u05D4\u05D1\u05D0\u05D4 \u05D1\u05D7\u05E8\u05D5 \u05F4\u05DB\u05E0\u05D9\u05E1\u05D4 \u05DE\u05D4\u05D9\u05E8\u05D4\u05F4.";
+          }
         } catch {
         }
         if (active()) showKeys(result);
@@ -12546,11 +12613,12 @@ ${suffix}`;
         new Promise((r) => setTimeout(r, 2500))
       ]);
     } finally {
-      location.replace(homeUrl);
+      location.replace(homeUrl + "?signed-out=1");
     }
   }
   async function load() {
     const params = new URLSearchParams(location.search), code = params.get("code");
+    const signedOut = params.has("signed-out");
     const rejected = params.has("error") || location.hash.includes("error=");
     window.history.replaceState(null, "", homeUrl);
     if (window.top !== window.self || !window.isSecureContext) {
@@ -12558,21 +12626,42 @@ ${suffix}`;
       return;
     }
     auth = createAuth();
-    if (!code)
-      return signInScreen(
-        rejected ? "\u05D4\u05DB\u05E0\u05D9\u05E1\u05D4 \u05DC\u05D0 \u05D4\u05D5\u05E9\u05DC\u05DE\u05D4. \u05D1\u05D7\u05E8\u05D5 \u05D7\u05E9\u05D1\u05D5\u05DF \u05DE\u05D0\u05D5\u05E9\u05E8 \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1." : ""
+    if (rejected)
+      return signInScreen("\u05D4\u05DB\u05E0\u05D9\u05E1\u05D4 \u05DC\u05D0 \u05D4\u05D5\u05E9\u05DC\u05DE\u05D4. \u05D1\u05D7\u05E8\u05D5 \u05D7\u05E9\u05D1\u05D5\u05DF \u05DE\u05D0\u05D5\u05E9\u05E8 \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1.");
+    if (code) return enterHousehold(code);
+    if (!signedOut && supportsPasskeys() && autoPrompt() === "on") {
+      if (!document.hidden) return enterHousehold(void 0, true);
+      signInScreen();
+      const initial = $("#quick");
+      document.addEventListener(
+        "visibilitychange",
+        () => {
+          if (!document.hidden && initial?.isConnected && !initial.disabled && autoPrompt() === "on")
+            enterHousehold(void 0, true);
+        },
+        { once: true }
       );
-    return enterHousehold(code);
+      return;
+    }
+    signInScreen();
   }
-  async function enterHousehold(code) {
-    signInScreen("", true);
+  async function enterHousehold(code, automatic = false) {
+    const controller = automatic ? new AbortController() : null;
+    const stop = () => controller.abort();
+    const timer = automatic ? setTimeout(stop, 45e3) : null;
+    checkingAccess(automatic ? stop : null);
     let authenticated = false;
     try {
-      const { data: login, error } = code ? await auth.exchangeCodeForSession(code) : await auth.signInWithPasskey();
-      if (error || !login?.session) throw Error("denied");
+      const { data: login, error } = code ? await auth.exchangeCodeForSession(code) : await auth.signInWithPasskey(
+        controller ? { options: { signal: controller.signal } } : void 0
+      );
+      clearTimeout(timer);
+      if (error || !login?.session || controller?.signal.aborted)
+        throw Error("denied");
       authenticated = true;
+      if (automatic) checkingAccess();
       lastActivity = Date.now();
-      const result = await withLoadingScreen(readBudget());
+      const result = await readBudget();
       slot = result.slot;
       remote = true;
       state = {
@@ -12585,15 +12674,21 @@ ${suffix}`;
       lastGood = structuredClone(state);
       month = defaultMonth();
       document.documentElement.classList.add("skeleton-art");
-      if (!state.rev) welcome();
-      else render();
+      if (!code) rememberPasskey();
+      tab = "spaces";
+      showSpacePicker();
       loadArtwork();
-      if (code && supportsPasskeys()) offerPasskey();
+      if (code && supportsPasskeys()) {
+        for (const tile of document.querySelectorAll("#space-picker .space-tile"))
+          tile.addEventListener("click", offerPasskey, { once: true });
+      }
     } catch (e) {
+      clearTimeout(timer);
       state = lastGood = null;
       slot = null;
       await auth.signOut({ scope: "local" }).catch(() => {
       });
+      if (automatic && !authenticated) return signInScreen();
       return signInScreen(
         !code && !authenticated ? "\u05D4\u05DB\u05E0\u05D9\u05E1\u05D4 \u05D4\u05DE\u05D4\u05D9\u05E8\u05D4 \u05DC\u05D0 \u05D4\u05D5\u05E9\u05DC\u05DE\u05D4. \u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1 \u05D0\u05D5 \u05D4\u05D9\u05DB\u05E0\u05E1\u05D5 \u05E2\u05DD Google." : e.message === "denied" ? "\u05D0\u05D9\u05DF \u05D2\u05D9\u05E9\u05D4. \u05D1\u05D7\u05E8\u05D5 \u05D7\u05E9\u05D1\u05D5\u05DF \u05DE\u05D0\u05D5\u05E9\u05E8 \u05D5\u05E0\u05E1\u05D5 \u05E9\u05D5\u05D1." : "\u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05DC\u05D8\u05E2\u05D5\u05DF \u05D0\u05EA \u05D4\u05EA\u05E7\u05E6\u05D9\u05D1. \u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05DC\u05D0 \u05E9\u05D5\u05E0\u05D5. \u05E0\u05E1\u05D5 \u05DC\u05D4\u05EA\u05D7\u05D1\u05E8 \u05E9\u05D5\u05D1."
       );
@@ -12652,7 +12747,7 @@ ${suffix}`;
       state.real = result.body.real;
       state.started = result.body.started;
       lastGood = structuredClone(state);
-      if (state.mode === "real" && tab !== "coupons") render();
+      if (state.mode === "real" && tab !== "coupons" && tab !== "spaces") render();
       return true;
     } catch (e) {
       if (e.message === "denied") return leaveHousehold(true);
@@ -13552,7 +13647,7 @@ ${suffix}`;
       run = null;
       resetPull();
     }, blocked = function() {
-      return !state || locked || pending || walletBusy || dlg.open || hasPlanDraft() || document.hidden || temporary || document.activeElement?.matches(
+      return !state || tab === "spaces" || locked || pending || walletBusy || dlg.open || hasPlanDraft() || document.hidden || temporary || document.activeElement?.matches(
         "input:not([type=checkbox]),textarea,select,[contenteditable=true]"
       );
     };
