@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="he" dir="rtl"><head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src data:; connect-src 'self' https://xjbcczqefjyldzjkawjb.supabase.co blob:; img-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ksF5NzFoaZB2wx6GkU7o6jQqQ/08ecBsVdrzzzuW7oM='; style-src 'self' 'unsafe-inline'; font-src data:; connect-src 'self' https://xjbcczqefjyldzjkawjb.supabase.co blob:; img-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="robots" content="noindex,nofollow">
@@ -9,7 +9,49 @@
 <meta name="theme-color" content="#f1f1f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="gi-180.png"><link rel="icon" href="gi-192.png">
-<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="galidan.css?v=c30ff9e075df">
+<script id="appearance-init">// Runs before styles and before sign-in. This device preference never enters a budget or backup.
+;(() => {
+  const root = document.documentElement
+  const key = 'galidan:' + new URL('./', location.href).pathname + ':appearance'
+  const system = window.matchMedia?.('(prefers-color-scheme: dark)')
+  function apply(value) {
+    const mode = value === 'dark' || value === 'light' ? value : 'system'
+    const dark = mode === 'system' ? !!system?.matches : mode === 'dark'
+    root.dataset.appearance = mode
+    root.dataset.theme = dark ? 'dark' : 'light'
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#101217' : '#f1f1f5'
+    const choice = document.querySelector('.appearance input[value="' + mode + '"]')
+    if (choice) choice.checked = true
+  }
+  function loadPreference() {
+    try {
+      apply(localStorage.getItem(key))
+    } catch {
+      apply(root.dataset.appearance)
+    }
+  }
+  loadPreference()
+  system?.addEventListener?.('change', () => {
+    if (root.dataset.appearance === 'system') apply('system')
+  })
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) loadPreference()
+  })
+  window.addEventListener('storage', (e) => {
+    if (e.key === key || e.key === null) loadPreference()
+  })
+  document.addEventListener('change', (e) => {
+    if (!e.target.matches?.('.appearance input[name="appearance"]:checked')) return
+    apply(e.target.value)
+    try {
+      localStorage.setItem(key, root.dataset.appearance)
+    } catch {
+      // Storage may be disabled. Keep this tab usable until it is closed.
+    }
+  })
+})()
+</script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="galidan.css?v=7f64cdba3581">
 <title>Galidan</title></head><body>
 <div id="app"><div class="gate-wait" role="status" aria-label="מתחברים ל־Galidan"><i class="skeleton" aria-hidden="true" style="width:112px;height:18px"></i></div></div>
 <dialog id="dialog"></dialog><div id="toast" role="status"></div>
@@ -1307,4 +1349,4 @@ INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
 LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
 OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.</template>
-<script src="galidan.js?v=fd1697000ad3"></script></body></html>
+<script src="galidan.js?v=2e934fe3c131"></script></body></html>

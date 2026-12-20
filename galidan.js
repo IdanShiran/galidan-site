@@ -10533,6 +10533,7 @@ ${suffix}`;
           "\u05D4\u05D0\u05E8\u05E0\u05E7 \u05D4\u05DE\u05E9\u05D5\u05EA\u05E3",
           `<div class="settings-content"><div class="settings-context"><strong>${hosted ? accountCaption() : "\u05EA\u05E6\u05D5\u05D2\u05D4 \u05DE\u05E7\u05D5\u05DE\u05D9\u05EA"}</strong>
       <p>${couponRemote() ? "\u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05D6\u05DE\u05D9\u05E0\u05D9\u05DD \u05DC\u05E2\u05D9\u05D3\u05DF \u05D5\u05DC\u05D2\u05DC. \u05D4\u05DD \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD \u05D1\u05E0\u05E4\u05E8\u05D3 \u05DE\u05D4\u05D2\u05D9\u05D1\u05D5\u05D9\u05D9\u05DD \u05E9\u05DC Finance." : "\u05D4\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD \u05D1\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05D6\u05D5 \u05D6\u05DE\u05E0\u05D9\u05D9\u05DD \u05D1\u05DC\u05D1\u05D3."}</p></div>
+      ${appearancePicker()}
       <section class="setting-group">${hosted ? passkeyRow() : ""}${settingRow("help", "circle-help", "\u05D0\u05D9\u05DA \u05DE\u05E9\u05EA\u05DE\u05E9\u05D9\u05DD \u05D1\u05E7\u05D5\u05E4\u05D5\u05E0\u05D9\u05DD?")}${settingRow("spaces", "layers", "\u05D4\u05D7\u05DC\u05E4\u05EA \u05DE\u05E8\u05D7\u05D1")}</section>
       ${hosted ? btn("logout", icon("log-out", 18) + "\u05D9\u05E6\u05D9\u05D0\u05D4 \u05DE\u05D4\u05D7\u05E9\u05D1\u05D5\u05DF", "settings-logout") : ""}</div>`
         );
@@ -11555,7 +11556,7 @@ ${suffix}`;
       (t) => btn(
         "goto:" + t.m,
         Object.keys(obj).map(
-          (k, i) => `<i style="height:${Math.abs(t[k]) * 88 / max}%;background:${colors[i]};${t[k] < 0 ? "opacity:.4;border:1px dashed black" : ""}"></i>`
+          (k, i) => `<i style="height:${Math.abs(t[k]) * 88 / max}%;background:${colors[i]};${t[k] < 0 ? "opacity:.4;border:1px dashed var(--ink)" : ""}"></i>`
         ).join("") + "<small>" + t.m.slice(5) + "/" + t.m.slice(2, 4) + "</small>",
         "",
         label(t.m)
@@ -13298,6 +13299,29 @@ ${suffix}`;
       "link settings-back"
     );
   }
+  function appearancePicker() {
+    const scene = (night) => `<svg class="${night ? "night" : "day"}" viewBox="0 0 64 34" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">
+    <path fill="${night ? "#212449" : "#83cced"}" d="M0 0h64v34H0z"/>
+    <path fill="${night ? "#40427b" : "#b5e5f3"}" d="M0 13h64v11H0z"/>
+    <path fill="${night ? "#755fa3" : "#ffe0a2"}" d="M0 18h64v6H0z"/>
+    ${night ? '<path fill="#fff1ba" d="M46 4h4v1h-2v2h-1v3h1v2h2v1h4v1h-2v1h-6v-1h-2v-2h-1V7h1V5h2zM13 5h1v3h-1zM12 6h3v1h-3zM31 9h1v1h-1zM55 5h1v1h-1zM37 3h1v1h-1zM20 11h1v1h-1z"/>' : '<path fill="#fff6bb" d="M14 5h6v1h2v2h1v6h-1v2h-2v1h-6v-1h-2v-2h-1V8h1V6h2z"/><path fill="#fff" d="M34 10h4V8h3V6h6v2h3v2h5v2H34zM3 13h4v-2h5v2h5v1H3z"/>'}
+    <path fill="${night ? "#464676" : "#7295ad"}" d="M0 20h8v-2h6v2h7v1h6v-2h5v-2h5v-2h5v2h5v2h7v2h10v4H0z"/>
+    <path fill="${night ? "#484784" : "#6bb5d1"}" d="M0 23h64v11H0z"/>
+    <path fill="${night ? "#b79fe6" : "#ffe6ad"}" d="M16 24h32v1H16zM22 27h18v1H22zM30 30h7v1h-7z"/>
+    <path fill="${night ? "#1a213f" : "#306d70"}" d="M0 15h4v2h4v2h4v2h4v2h6v2h5v1H8v2H0zM64 16h-4v3h-3v2h-4v3h-4v2h-5v1h-4v2h11v2h13z"/>
+    <path fill="${night ? "#12162e" : "#1f5553"}" d="M0 26h8v2h6v2h5v2h7v2H0zM64 28h-8v2h-7v2h-5v2h20zM5 25V10h1v15zm-3-7h7v2H2zm1-3h5v2H3zm1-3h3v2H4z"/>
+  </svg>`;
+    const current = document.documentElement.dataset.appearance || "system";
+    const choices = [["system", "\u05DC\u05E4\u05D9 \u05D4\u05DE\u05DB\u05E9\u05D9\u05E8"], ["light", "\u05D1\u05D4\u05D9\u05E8"], ["dark", "\u05DB\u05D4\u05D4"]];
+    return `<fieldset class="setting-group appearance">
+    <legend>\u05DE\u05E8\u05D0\u05D4</legend>
+    ${choices.map(([value, name]) => `<label>
+      <input type="radio" name="appearance" value="${value}" ${value === current ? "checked" : ""}>
+      <span class="sky-preview" aria-hidden="true">${value !== "dark" ? scene(false) : ""}${value !== "light" ? scene(true) : ""}</span>
+      <span class="sky-label">${name}${icon("check", 14)}</span>
+    </label>`).join("")}
+  </fieldset>`;
+  }
   function settings() {
     const demo = state.mode === "demo";
     const caption = hosted ? accountCaption() : temporary ? "\u05E9\u05DE\u05D9\u05E8\u05D4 \u05D6\u05DE\u05E0\u05D9\u05EA \u05D1\u05DC\u05D1\u05D3" : remote ? "\u05E9\u05DE\u05D9\u05E8\u05D4 \u05D1\u05DE\u05D7\u05E9\u05D1 \u05D4\u05D1\u05D9\u05EA\u05D9" : "\u05E9\u05DE\u05D9\u05E8\u05D4 \u05D1\u05DE\u05DB\u05E9\u05D9\u05E8 \u05D4\u05D6\u05D4";
@@ -13311,6 +13335,7 @@ ${suffix}`;
       <span class="setting-value">\u05D4\u05D7\u05DC\u05E4\u05D4</span>${icon("chevron-left", 17)}`,
         "setting-row settings-account"
       )}
+    ${appearancePicker()}
     <section aria-label="\u05D4\u05E2\u05D3\u05E4\u05D5\u05EA \u05D5\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD" class="setting-group">
       ${settingRow("salaries", "banknote", "\u05DE\u05E9\u05DB\u05D5\u05E8\u05D5\u05EA \u05E7\u05D1\u05D5\u05E2\u05D5\u05EA", hidden ? "\u2022\u2022\u2022\u2022" : money(sum(Object.values(salaryAt(month)), (v) => v)))}
       ${hosted ? passkeyRow() : ""}
