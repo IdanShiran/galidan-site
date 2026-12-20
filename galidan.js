@@ -8429,24 +8429,26 @@ ${suffix}`;
   }
   var billingDay = () => data().billingDay ?? 10;
   var validDay = (n) => Number.isInteger(n) && n >= 1 && n <= 31;
-  var cycleStart = (m, n) => m + "-" + pad(
+  var billingDate = (m, n) => m + "-" + pad(
     Math.min(
       n,
       new Date(Date.parse(shift(m, 1) + "-01") - 864e5).getUTCDate()
     )
   );
   function cycleRange(m, n) {
-    const end = new Date(Date.parse(cycleStart(shift(m, 1), n)) - 864e5);
-    return short(cycleStart(m, n)) + " \u2013 " + short(end.toISOString().slice(0, 10));
+    const end = new Date(Date.parse(billingDate(m, n)) - 864e5);
+    return short(billingDate(shift(m, -1), n)) + " \u2013 " + short(end.toISOString().slice(0, 10));
   }
-  function budgetMonth(r) {
+  var maxExpense = (r) => !!r.maxDay && expense(cat(r.cat));
+  function budgetDate(r) {
+    if (!maxExpense(r)) return r.date;
+    if (r.billed) return r.billed;
     const m = r.date.slice(0, 7);
-    if (!r.maxDay || !expense(cat(r.cat))) return m;
-    if (r.installment) return shift(r.billed.slice(0, 7), -1);
-    const first = r.maxDay <= 28 ? r.maxDay : +cycleStart(m, r.maxDay).slice(-2);
-    return +r.date.slice(-2) < first ? shift(m, -1) : m;
+    const due = billingDate(m, r.maxDay);
+    return r.date < due ? due : billingDate(shift(m, 1), r.maxDay);
   }
-  var throughDate = (r, m, cutoff) => cutoff === 31 || (r.installment ? r.billed : r.date) <= m + "-" + pad(cutoff);
+  var budgetMonth = (r) => budgetDate(r).slice(0, 7);
+  var throughDate = (r, m, cutoff) => cutoff === 31 || budgetDate(r) <= m + "-" + pad(cutoff);
   function rows(m = month) {
     const d = data(), book = salaryBook();
     const list = d.rows.filter(
@@ -8477,7 +8479,9 @@ ${suffix}`;
         });
       }
     }
-    return list.reverse().sort((a, b) => b.date.localeCompare(a.date));
+    return list.reverse().sort(
+      (a, b) => budgetDate(b).localeCompare(budgetDate(a)) || b.date.localeCompare(a.date)
+    );
   }
   var isAuto = (m = month) => !data().manual?.[m];
   var plan = (m = month) => {
@@ -8942,7 +8946,8 @@ ${suffix}`;
         /סכום|amount|^חיוב$/
       ), debit = find(/חובה|^debit$/), credit = find(/זכות|^credit$/), currency = first(/מטבע (ה?חיוב|לחיוב)/, /^מטבע$|^currency$/);
       if (date >= 0 && name >= 0 && Math.max(amount, debit, credit) >= 0) {
-        fields = { date, name, amount, debit, credit, currency };
+        const due = find(/^(?:תאריך ה?חיוב|מועד ה?חיוב|billing date|charge date)$/);
+        fields = { date, name, amount, debit, credit, currency, due };
         continue;
       }
       if (!fields) continue;
@@ -8965,7 +8970,7 @@ ${suffix}`;
         cat: income ? "otherin" : guess(n),
         person: owner,
         method: f.debit !== -1 ? 1 : 0,
-        ...maxHeader && f.debit === -1 && f.credit === -1 ? { source: "max" } : {},
+        ...maxHeader && f.debit === -1 && f.credit === -1 ? { source: "max", billed: getDate(line[f.due]) || void 0 } : {},
         flag: foreign ? "\u05DE\u05D8\u05D1\u05E2 \u05D6\u05E8 \xB7 \u05D9\u05E9 \u05DC\u05D4\u05D6\u05D9\u05DF \u05D0\u05EA \u05E1\u05DB\u05D5\u05DD \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D1\u05E9\u05E7\u05DC\u05D9\u05DD" : income ? "\u05D6\u05DB\u05D5\u05EA \u05D1\u05D1\u05E0\u05E7 \xB7 \u05D1\u05D3\u05E7\u05D5 \u05D0\u05DD \u05D6\u05D5 \u05D4\u05DB\u05E0\u05E1\u05D4 \u05D0\u05D5 \u05D4\u05E2\u05D1\u05E8\u05D4 \u05E4\u05E0\u05D9\u05DE\u05D9\u05EA" : "",
         skip: !!foreign || !!income
       });
@@ -9717,11 +9722,12 @@ ${suffix}`;
             dup ? dup === 1 ? "\u05DB\u05E4\u05D9\u05DC\u05D5\u05EA \u05D0\u05E4\u05E9\u05E8\u05D9\u05EA" : dup + " \u05DB\u05E4\u05D9\u05DC\u05D5\u05D9\u05D5\u05EA \u05D0\u05E4\u05E9\u05E8\u05D9\u05D5\u05EA" : "",
             check ? check + " \u05DC\u05D1\u05D3\u05D9\u05E7\u05D4" : "",
             bankCount ? "\u05DC\u05D4\u05E9\u05D5\u05D5\u05D0\u05D4 \u05D1\u05DC\u05D1\u05D3 \xB7 " + bankCount : "",
-            rows2.some((x) => x.source === "max" && !x.existingMonth) ? "MAX \xB7 " + cycleRange(m, initialDay) : ""
+            rows2.some((x) => maxExpense(x) && x.billed) ? "MAX \xB7 \u05DC\u05E4\u05D9 \u05D7\u05D9\u05D5\u05D1 \u05D1\u05D1\u05E0\u05E7" : "",
+            rows2.some((x) => maxExpense(x) && !x.billed) ? "MAX \xB7 \u05D7\u05D9\u05D5\u05D1 \u05DE\u05E9\u05D5\u05E2\u05E8" : ""
           ].filter(Boolean).join(" \xB7 ");
           return `<label class="import-month"><input type="checkbox" value="${m}" ${chosen.has(m) ? "checked" : ""}><span><strong>${label(m)}</strong>${flags ? "<small>" + flags + "</small>" : ""}</span><b>${transactionCount(rows2.length)}</b></label>`;
         }).join("")}</div>
-      ${drafts.some((x) => x.source === "max") ? "<small>\u05DE\u05D7\u05D6\u05D5\u05E8 MAX \u05DE\u05EA\u05D7\u05D9\u05DC \u05D1\u05BE" + initialDay + " \u05D1\u05D7\u05D5\u05D3\u05E9. \u05EA\u05E9\u05DC\u05D5\u05DE\u05D9\u05DD \u05E0\u05DB\u05DC\u05DC\u05D9\u05DD \u05D1\u05DE\u05D7\u05D6\u05D5\u05E8 \u05E9\u05E0\u05E1\u05D2\u05E8 \u05D1\u05DE\u05D5\u05E2\u05D3 \u05D4\u05D7\u05D9\u05D5\u05D1. \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05D1\u05E0\u05E7 \u05DC\u05E4\u05D9 \u05D4\u05D7\u05D5\u05D3\u05E9 \u05D4\u05E7\u05DC\u05E0\u05D3\u05E8\u05D9.</small>" : ""}
+      ${drafts.some(maxExpense) ? "<small>\u05E2\u05E1\u05E7\u05D0\u05D5\u05EA MAX, \u05EA\u05E9\u05DC\u05D5\u05DE\u05D9\u05DD \u05D5\u05D6\u05D9\u05DB\u05D5\u05D9\u05D9\u05DD \u05DE\u05D5\u05E6\u05D2\u05D9\u05DD \u05D1\u05D7\u05D5\u05D3\u05E9 \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D1\u05D1\u05E0\u05E7 \u05DC\u05E4\u05D9 \u05D4\u05D3\u05D5\u05D7. \u05DB\u05E9\u05D7\u05E1\u05E8 \u05EA\u05D0\u05E8\u05D9\u05DA \u05D7\u05D9\u05D5\u05D1, \u05D4\u05D7\u05D5\u05D3\u05E9 \u05DE\u05D7\u05D5\u05E9\u05D1 \u05DC\u05E4\u05D9 \u05D4\u05BE" + initialDay + " \u05D1\u05D7\u05D5\u05D3\u05E9.</small>" : ""}
       ${bankChecks.length ? "<small>\u05D4\u05EA\u05D0\u05DE\u05D5\u05EA \u05DC\u05D7\u05D9\u05D5\u05D1\u05D9 MAX \u05D1\u05D1\u05E0\u05E7 \xB7 " + matched + " \u05DE\u05EA\u05D5\u05DA " + bankChecks.length + " \u05DC\u05E4\u05D9 \u05EA\u05D0\u05E8\u05D9\u05DA \u05D5\u05E1\u05DB\u05D5\u05DD, \u05DB\u05D5\u05DC\u05DC \u05D6\u05D9\u05DB\u05D5\u05D9\u05D9\u05DD. \u05D7\u05D9\u05D5\u05D1\u05D9 \u05D4\u05D1\u05E0\u05E7 \u05DC\u05D0 \u05D9\u05D9\u05E1\u05E4\u05E8\u05D5 \u05E9\u05D5\u05D1.</small>" : ""}
       <small>\u05DB\u05E4\u05D9\u05DC\u05D5\u05D9\u05D5\u05EA \u05D5\u05E9\u05D5\u05E8\u05D5\u05EA \u05D1\u05E1\u05E4\u05E7 \u05D0\u05D9\u05E0\u05DF \u05DE\u05E1\u05D5\u05DE\u05E0\u05D5\u05EA \u05DE\u05E8\u05D0\u05E9.</small>
       ${info}
@@ -11361,6 +11367,7 @@ ${suffix}`;
   function rowList(rr) {
     return rr.length ? rr.map((r) => {
       let c = cat(r.cat), isIn = c.type === "income", sgn = isIn ? 1 : -1, v = sgn * r.amount;
+      const dateText = r.recurring ? "\u05E7\u05D1\u05D5\u05E2\u05D4 \xB7 " + r.date.slice(5, 7) + "/" + r.date.slice(2, 4) : maxExpense(r) ? (r.billed ? "\u05D7\u05D9\u05D5\u05D1 " : "\u05DE\u05E9\u05D5\u05E2\u05E8 ") + short(budgetDate(r)) : short(r.date);
       let logos = {
         wolt: '<em class="wolt">Wolt</em>',
         netflix: '<em class="netflix">N</em>',
@@ -11371,7 +11378,7 @@ ${suffix}`;
       let logo = Object.hasOwn(logos, r.name.toLowerCase()) ? logos[r.name.toLowerCase()] : `<em style="--c:${isIn ? "#119d7b" : c.type === "save" ? "#9367da" : palette[c.name.length % 6]}">${icon(c.icon, 22)}</em>`;
       return btn(
         isSalary(r.cat) ? "salaries:" + r.date.slice(0, 7) : "edit:" + r.id,
-        `${logo}<span class="desc"><strong dir="auto">${esc(r.name)}</strong><small>${esc(c.name === r.name ? types[c.type] : c.name)} \xB7 ${people[r.person]}${r.maxDay ? r.installment ? " \xB7 \u05EA\u05E9\u05DC\u05D5\u05DD MAX" : " \xB7 MAX" : ""}</small></span><span class="cost"><bdi dir="ltr" class="num ${v > 0 ? "green" : c.type === "save" ? "purple" : ""}">${hidden ? "\u2022\u2022\u2022\u2022" : (v > 0 ? "+" : "\u2212") + money(Math.abs(v))}</bdi><small>${r.recurring ? "\u05E7\u05D1\u05D5\u05E2\u05D4 \xB7 " + r.date.slice(5, 7) + "/" + r.date.slice(2, 4) : short(r.date)}</small></span>`,
+        `${logo}<span class="desc"><strong dir="auto">${esc(r.name)}</strong><small>${esc(c.name === r.name ? types[c.type] : c.name)} \xB7 ${people[r.person]}${r.maxDay ? r.installment ? " \xB7 \u05EA\u05E9\u05DC\u05D5\u05DD MAX" : " \xB7 MAX" : ""}</small></span><span class="cost"><bdi dir="ltr" class="num ${v > 0 ? "green" : c.type === "save" ? "purple" : ""}">${hidden ? "\u2022\u2022\u2022\u2022" : (v > 0 ? "+" : "\u2212") + money(Math.abs(v))}</bdi><small>${dateText}</small></span>`,
         "row"
       );
     }).join("") : empty("\u05D0\u05D9\u05DF \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05DC\u05D4\u05E6\u05D2\u05D4");
@@ -11410,19 +11417,16 @@ ${suffix}`;
     let rr = rows(scope === "month" ? month : null);
     return rr.filter((r) => {
       let c = cat(r.cat);
-      return throughDate(r, month, throughDay) && (person === "all" || person == r.person) && (!catFilter || catFilter === c.key) && (!segFilter || segFilter.split(",").includes(c.segment || "other")) && (filter === "all" || (filter === "out" ? expense(c) : c.type === filter)) && [r.name, c.name, methods[r.method], short(r.date)].join(" ").toLowerCase().includes(query.toLowerCase());
+      return throughDate(r, month, throughDay) && (person === "all" || person == r.person) && (!catFilter || catFilter === c.key) && (!segFilter || segFilter.split(",").includes(c.segment || "other")) && (filter === "all" || (filter === "out" ? expense(c) : c.type === filter)) && [r.name, c.name, methods[r.method], short(r.date), short(budgetDate(r))].join(" ").toLowerCase().includes(query.toLowerCase());
     });
   }
-  function maxPeriodNote(list, m) {
-    const days = new Set(
-      list.filter((r) => r.maxDay && expense(cat(r.cat))).map((r) => r.maxDay)
-    );
-    if (!days.size) return "";
-    return '<p class="why">' + (days.size === 1 ? '\u05DE\u05D7\u05D6\u05D5\u05E8 MAX \xB7 <bdi dir="ltr">' + cycleRange(m, [...days][0]) + "</bdi>" : "\u05E2\u05E1\u05E7\u05D0\u05D5\u05EA MAX \u05DE\u05E9\u05D5\u05D9\u05DB\u05D5\u05EA \u05DC\u05E4\u05D9 \u05DE\u05D5\u05E2\u05D3 \u05D4\u05D7\u05D9\u05D5\u05D1 \u05E9\u05E0\u05E9\u05DE\u05E8 \u05D1\u05DB\u05DC \u05D9\u05D9\u05D1\u05D5\u05D0") + "</p>";
+  function maxPeriodNote(list) {
+    if (!list.some(maxExpense)) return "";
+    return '<p class="why">\u05E2\u05E1\u05E7\u05D0\u05D5\u05EA MAX \u05DE\u05D5\u05E6\u05D2\u05D5\u05EA \u05DC\u05E4\u05D9 \u05D7\u05D5\u05D3\u05E9 \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D1\u05D1\u05E0\u05E7. \u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05E2\u05E1\u05E7\u05D4 \u05DE\u05D5\u05E4\u05D9\u05E2 \u05D1\u05E4\u05E8\u05D8\u05D9 \u05D4\u05EA\u05E0\u05D5\u05E2\u05D4.</p>';
   }
   function results() {
     let list = filtered();
-    return `<div class="between note"><span>${list.length} \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \xB7 \u05E0\u05D8\u05D5 ${val(sum(list, (r) => r.amount * (cat(r.cat).type === "income" ? 1 : -1)))}</span>${btn("csv", icon("download", 16) + "\u05D9\u05D9\u05E6\u05D5\u05D0 CSV", "link")}</div>${scope === "month" ? maxPeriodNote(list, month) : ""}${rowList(list)}`;
+    return `<div class="between note"><span>${list.length} \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \xB7 \u05E0\u05D8\u05D5 ${val(sum(list, (r) => r.amount * (cat(r.cat).type === "income" ? 1 : -1)))}</span>${btn("csv", icon("download", 16) + "\u05D9\u05D9\u05E6\u05D5\u05D0 CSV", "link")}</div>${scope === "month" ? maxPeriodNote(list) : ""}${rowList(list)}`;
   }
   function transactions() {
     const active = filter !== "all" || scope !== "month" || person !== "all" || catFilter || segFilter || throughDay < 31;
@@ -13067,8 +13071,8 @@ ${suffix}`;
  ${field("\u05E7\u05D8\u05D2\u05D5\u05E8\u05D9\u05D4", select("cat", catopts(c.key, cats(kind))))}
  ${field("\u05E9\u05DD \u05D4\u05EA\u05E0\u05D5\u05E2\u05D4", inp("name", r?.name || "", "text", 'maxlength="120" placeholder="' + esc(c.name) + '"').replace("required", ""))}
  <div class="fields">${field("\u05E9\u05D9\u05D5\u05DA", select("person", options(people, r?.person ?? c.person)))}${field("\u05D0\u05DE\u05E6\u05E2\u05D9 \u05EA\u05E9\u05DC\u05D5\u05DD", select("method", options(methods, r?.method ?? c.method)))}</div>
- ${field("\u05EA\u05D0\u05E8\u05D9\u05DA", inp("date", r?.date || day(month), "date", 'min="1900-01-01" max="2200-12-31"'))}
- ${r?.maxDay ? "<small>MAX \xB7 " + (r.installment ? "\u05EA\u05E9\u05DC\u05D5\u05DD \xB7 " : "") + label(budgetMonth(r)) + (r.billed ? " \xB7 \u05D7\u05D9\u05D5\u05D1 \u05D1\u05D1\u05E0\u05E7 " + short(r.billed) : "") + "</small>" : ""}
+ ${field(r?.maxDay && !r.installment ? "\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05E2\u05E1\u05E7\u05D4" : "\u05EA\u05D0\u05E8\u05D9\u05DA", inp("date", r?.date || day(month), "date", 'min="1900-01-01" max="2200-12-31"'))}
+ ${r && maxExpense(r) ? "<small>MAX \xB7 " + (r.installment ? "\u05EA\u05E9\u05DC\u05D5\u05DD \xB7 " : "") + label(budgetMonth(r)) + (r.billed ? " \xB7 \u05D7\u05D9\u05D5\u05D1 \u05D1\u05D1\u05E0\u05E7 " : " \xB7 \u05D7\u05D9\u05D5\u05D1 \u05DE\u05E9\u05D5\u05E2\u05E8 ") + short(budgetDate(r)) + "</small>" : ""}
  `,
       (f) => {
         let v = cents(f.amount) * (["refund", "withdraw", "adjust"].includes(f.kind) ? -1 : 1);
@@ -13635,7 +13639,7 @@ ${suffix}`;
     ).join("");
     form(
       "\u05DE\u05D5\u05E2\u05D3 \u05D7\u05D9\u05D5\u05D1 MAX",
-      field("\u05D9\u05D5\u05DD \u05EA\u05D7\u05D9\u05DC\u05EA \u05D4\u05DE\u05D7\u05D6\u05D5\u05E8", select("billingDay", choices)) + '<div class="tip" id="cycle-example" aria-live="polite"></div><small>\u05D4\u05E9\u05D9\u05E0\u05D5\u05D9 \u05D9\u05D7\u05D5\u05DC \u05E8\u05E7 \u05E2\u05DC \u05E2\u05E1\u05E7\u05D0\u05D5\u05EA MAX \u05D7\u05D3\u05E9\u05D5\u05EA \u05E9\u05EA\u05D9\u05D9\u05D1\u05D0\u05D5. \u05E2\u05E1\u05E7\u05D0\u05D5\u05EA \u05E9\u05DB\u05D1\u05E8 \u05E0\u05E9\u05DE\u05E8\u05D5, \u05EA\u05E0\u05D5\u05E2\u05D5\u05EA \u05D1\u05E0\u05E7 \u05D5\u05D4\u05D6\u05E0\u05D4 \u05D9\u05D3\u05E0\u05D9\u05EA \u05D9\u05D9\u05E9\u05D0\u05E8\u05D5 \u05D1\u05D7\u05D5\u05D3\u05E9 \u05E9\u05DC\u05D4\u05DF.</small><small>\u05D1\u05D7\u05D5\u05D3\u05E9 \u05E7\u05E6\u05E8 \u05D4\u05DE\u05D7\u05D6\u05D5\u05E8 \u05DE\u05EA\u05D7\u05D9\u05DC \u05D1\u05D9\u05D5\u05DD \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF \u05D0\u05DD \u05D4\u05DE\u05D5\u05E2\u05D3 \u05E9\u05E0\u05D1\u05D7\u05E8 \u05D0\u05D9\u05E0\u05D5 \u05E7\u05D9\u05D9\u05DD.</small>',
+      field("\u05D9\u05D5\u05DD \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D4\u05DE\u05E9\u05D5\u05E2\u05E8", select("billingDay", choices)) + '<div class="tip" id="cycle-example" aria-live="polite"></div><small>\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05D7\u05D9\u05D5\u05D1 \u05D1\u05D3\u05D5\u05D7 MAX \u05E7\u05D5\u05D1\u05E2 \u05D1\u05D0\u05D9\u05D6\u05D4 \u05D7\u05D5\u05D3\u05E9 \u05EA\u05D5\u05E4\u05D9\u05E2 \u05D4\u05E2\u05E1\u05E7\u05D4. \u05D4\u05D4\u05D2\u05D3\u05E8\u05D4 \u05EA\u05E9\u05DE\u05E9 \u05E8\u05E7 \u05DC\u05D9\u05D9\u05D1\u05D5\u05D0 \u05D7\u05D3\u05E9 \u05DC\u05DC\u05D0 \u05EA\u05D0\u05E8\u05D9\u05DA \u05D7\u05D9\u05D5\u05D1.</small><small>\u05D1\u05D7\u05D5\u05D3\u05E9 \u05E7\u05E6\u05E8 \u05D4\u05DE\u05D7\u05D6\u05D5\u05E8 \u05DE\u05EA\u05D7\u05D9\u05DC \u05D1\u05D9\u05D5\u05DD \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF \u05D0\u05DD \u05D4\u05DE\u05D5\u05E2\u05D3 \u05E9\u05E0\u05D1\u05D7\u05E8 \u05D0\u05D9\u05E0\u05D5 \u05E7\u05D9\u05D9\u05DD.</small>',
       (f) => {
         const n = Number(f.billingDay);
         if (!validDay(n)) return;
@@ -13647,7 +13651,7 @@ ${suffix}`;
     );
     const picker2 = $("#f-billingDay");
     picker2.onchange = () => {
-      $("#cycle-example").innerHTML = "\u05E8\u05DB\u05D9\u05E9\u05D5\u05EA MAX \u05E9\u05DC " + label(month) + '<br><bdi dir="ltr">' + cycleRange(month, +picker2.value) + "</bdi>";
+      $("#cycle-example").innerHTML = "\u05D8\u05D5\u05D5\u05D7 \u05E8\u05DB\u05D9\u05E9\u05D5\u05EA \u05DE\u05E9\u05D5\u05E2\u05E8 \u05DC\u05D7\u05D9\u05D5\u05D1 \u05D1" + label(month) + '<br><bdi dir="ltr">' + cycleRange(month, +picker2.value) + "</bdi>";
     };
     picker2.onchange();
   }
